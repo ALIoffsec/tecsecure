@@ -252,7 +252,7 @@ export function WorkCarousel({ posts, showLink = false }: { posts: WorkPost[]; s
     </div>
     </div>}
 
-    {showLink && <div className="work-more"><Link className="button secondary" href="/work">{c.seeAll} →</Link></div>}
+    {showLink && <div className="work-more"><Link className="button secondary" href="/work">{c.seeAll}</Link></div>}
     {zoom && <MediaLightbox source={`/api/media/${current.mediaId}`} title={current.title} counter={`${active + 1} / ${count}`} prevLabel={c.prev} nextLabel={c.next}
       onPrev={count > 1 ? () => step(-1) : undefined} onNext={count > 1 ? () => step(1) : undefined} onClose={() => setZoom(false)} />}
   </div>;

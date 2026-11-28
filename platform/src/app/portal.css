@@ -171,7 +171,6 @@
 
 /* Waiting: the shape of a real row */
 #app-shell .cab-skel { min-height: 56px; border-radius: 14px; background: var(--glass-control); animation: tma-pulse 1.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { #app-shell .cab-skel { animation: none; } }
 html[data-motion="off"] #app-shell .cab-skel { animation: none; }
 
 /* Dialogs */
@@ -375,6 +374,5 @@ dialog.account-menu .account-menu-out { padding-top: 6px; border-top: .5px solid
 #app-shell .cab-money-coin { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); color: #04121b; font-size: .62rem; font-weight: 800; }
 #app-shell .cab-money-card .cab-money-amount { font-weight: 300; }
 
-/* Motion: everything is instant when motion is off (site setting) or reduced (system) */
+/* Motion: everything is instant when motion is off (site setting) */
 html[data-motion="off"] #app-shell :is(.activity-bar, .learn-xp-fill, .learn-radar-shape), html[data-motion="off"] dialog.account-menu .account-menu-panel { animation: none; transition: none; }
-@media (prefers-reduced-motion: reduce) { #app-shell :is(.activity-bar, .learn-xp-fill, .learn-radar-shape), dialog.account-menu .account-menu-panel { animation: none; transition: none; } }

@@ -257,7 +257,7 @@ h2 { font-size: clamp(1.8rem, 4vw, 2.8rem); letter-spacing: -.045em; }
   right: max(16px, env(safe-area-inset-right, 0px) + 16px);
   display: grid;
   width: min(420px, calc(100vw - 32px));
-  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
   gap: 10px;
   overflow-y: auto;
   pointer-events: none;
@@ -2089,7 +2089,7 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
     top: calc(env(safe-area-inset-top, 0px) + 68px);
     right: max(10px, env(safe-area-inset-right, 0px) + 10px);
     width: min(420px, calc(100vw - 20px));
-    max-height: calc(100vh - 84px);
+    max-height: calc(100dvh - 84px);
     gap: 8px;
   }
 
@@ -2274,4 +2274,3 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
   #app-shell .learn-level-card { padding: 16px; }
 }
 html[data-motion="off"] #app-shell :is(.learn-xp-fill, .learn-radar-shape, .learn-segments-indicator, .learn-home-title) { animation: none; transition: none; }
-@media (prefers-reduced-motion: reduce) { #app-shell :is(.learn-xp-fill, .learn-radar-shape, .learn-segments-indicator, .learn-home-title) { animation: none; transition: none; } }

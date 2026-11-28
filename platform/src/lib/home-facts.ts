@@ -49,7 +49,7 @@ export const mainServices: Record<Locale, { id: MainServiceId; href: string; tit
     { id: "cctv", href: "/ru/uslugi/ustanovka-videonablyudeniya-tashkent", title: "Видеонаблюдение", hook: "IP-камеры для офиса, магазина, склада и дома", includes: ["Осмотр объекта и точки камер", "Расчёт камер, NVR и дисков", "Монтаж, настройка и просмотр с телефона"] },
     { id: "network", href: "/ru/uslugi/lokalnaya-set-i-wifi-dlya-ofisa", title: "Сеть и Wi-Fi для офиса", hook: "Стабильный интернет и Wi-Fi на весь офис", includes: ["Проверка сети и покрытия Wi-Fi", "Кабель, коммутаторы и точки доступа", "Разделение гостевой и рабочей сети"] },
     { id: "audit", href: "/ru/uslugi/audit-kiberbezopasnosti", title: "Аудит кибербезопасности", hook: "Найдём слабые места раньше злоумышленников", includes: ["Согласование охвата и письменного разрешения", "Проверка сети, серверов и приложений", "Уровни риска и план исправлений"] },
-    { id: "support", href: "/ru/uslugi/it-podderzhka-dlya-kompanii", title: "Ежемесячная IT-поддержка", hook: "Вместо штатного айтишника — ежемесячный сервис", includes: ["Удалённая и выездная помощь", "Мониторинг и контроль резервных копий", "Ежемесячный отчёт о состоянии"] }
+    { id: "support", href: "/ru/uslugi/it-podderzhka-dlya-kompanii", title: "Ежемесячная IT-поддержка", hook: "Ежемесячный сервис вместо штатного айтишника", includes: ["Удалённая и выездная помощь", "Мониторинг и контроль резервных копий", "Ежемесячный отчёт о состоянии"] }
   ],
   en: [
     { id: "cctv", href: "/xizmat/toshkentda-videokuzatuv-ornatish", title: "Video surveillance", hook: "IP cameras for offices, shops, warehouses and homes", includes: ["Site survey and camera points", "Cameras, NVR and storage sizing", "Installation, setup and phone viewing"] },

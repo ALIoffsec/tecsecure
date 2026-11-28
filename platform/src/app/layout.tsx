@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./journeys.css";
 import "./liquid-glass.css";
@@ -12,6 +12,7 @@ import "./liquid-ui.css";
 import "./liquid-search.css";
 import "./growth.css";
 import "./portal.css";
+import "./ios.css";
 import "./tma.css";
 import { SiteNav } from "@/components/site-nav";
 import { PageBackLink } from "@/components/page-back-link";
@@ -53,6 +54,17 @@ export const metadata: Metadata = {
     ],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }]
   }
+};
+
+/** iPhone: the page reaches the screen edges (the CSS keeps content inside the safe areas). */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" }
+  ]
 };
 
 export const dynamic = "force-dynamic";

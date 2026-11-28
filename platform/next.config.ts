@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
   },
   poweredByHeader: false,
   output: "standalone",
+  // The server deploy builds into a side folder (NEXT_DIST_DIR) and swaps it in, so the live site keeps serving during a build.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
     return [
       {

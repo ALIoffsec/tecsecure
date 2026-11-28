@@ -35,7 +35,7 @@ const uz = {
   transferOff: "Hozircha mavjud emas", prepayNeedsPrice: "Narxi kelishiladigan mahsulot bor: qabul qilganda to‘lang", walletShort: "Hamyonda mablag‘ yetarli emas",
   transferSteps: ["Bank ilovangizdan quyidagi kartaga pul o‘tkazing", "O‘tkazma chekini rasm qilib yuklang", "Buyurtmani tasdiqlang"],
   toTransfer: "O‘tkaziladigan summa", receipt: "To‘lov cheki", transferNote: "Izoh (ixtiyoriy)", transferNotePlaceholder: "Masalan, karta egasining ismi", receiptRequired: "Davom etish uchun to‘lov chekini yuklang.",
-  afterPayment: "To‘lovdan keyingi balans", topUp: "Hamyonni to‘ldirish →",
+  afterPayment: "To‘lovdan keyingi balans", topUp: "Hamyonni to‘ldirish",
 };
 export const checkoutCopy: Record<Locale, typeof uz> = {
   uz,
@@ -74,7 +74,7 @@ export const checkoutCopy: Record<Locale, typeof uz> = {
     transferOff: "Пока недоступно", prepayNeedsPrice: "Есть товар с ценой по запросу: оплатите при получении", walletShort: "В кошельке недостаточно средств",
     transferSteps: ["Переведите деньги на карту ниже в приложении банка", "Загрузите фото чека о переводе", "Подтвердите заказ"],
     toTransfer: "Сумма перевода", receipt: "Чек об оплате", transferNote: "Комментарий (необязательно)", transferNotePlaceholder: "Например, имя владельца карты", receiptRequired: "Чтобы продолжить, загрузите чек об оплате.",
-    afterPayment: "Баланс после оплаты", topUp: "Пополнить кошелёк →",
+    afterPayment: "Баланс после оплаты", topUp: "Пополнить кошелёк",
   },
   en: {
     steps: ["Cart", "Delivery", "Payment"], stepsLabel: "Order steps",
@@ -111,6 +111,6 @@ export const checkoutCopy: Record<Locale, typeof uz> = {
     transferOff: "Not available yet", prepayNeedsPrice: "One product has no fixed price: pay on delivery", walletShort: "Not enough money in your wallet",
     transferSteps: ["Transfer the money to the card below in your bank app", "Upload a photo of the transfer receipt", "Confirm the order"],
     toTransfer: "Amount to transfer", receipt: "Payment receipt", transferNote: "Note (optional)", transferNotePlaceholder: "For example, the card holder’s name", receiptRequired: "Upload the payment receipt to continue.",
-    afterPayment: "Balance after payment", topUp: "Top up your wallet →",
+    afterPayment: "Balance after payment", topUp: "Top up your wallet",
   },
 };

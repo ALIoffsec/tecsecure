@@ -222,7 +222,7 @@ export function WorkProjectList({ posts }: { posts: WorkStory[] }) {
         {cover && <img src={mediaUrl(cover, 960)} srcSet={mediaSrcSet(cover, [480, 960, 1280])} sizes="(max-width: 1240px) 100vw, 1200px" alt="" loading="lazy" decoding="async" onError={event => { event.currentTarget.style.display = "none"; }} />}
         <strong>{post.title}</strong>
         {post.location && <span className="small muted">{post.location}</span>}
-        <span className="text-link small">{c.more} →</span>
+        <span className="text-link small ios-see-all">{c.more}</span>
       </Link>;
     })}</div>
   </section>;

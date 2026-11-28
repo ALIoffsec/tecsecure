@@ -188,7 +188,7 @@ export function SearchField({ id, name = "q", scope = "all", defaultValue = "", 
         <Link className="button secondary" href="/request-service" onClick={finish}>{c.askUs}</Link>
       </div>}
 
-      {clean && data && data.total > 0 && <Link className="search-all" href={fullResults(clean)} onClick={finish}>{c.all} ({data.total}) →</Link>}
+      {clean && data && data.total > 0 && <Link className="search-all" href={fullResults(clean)} onClick={finish}>{c.all} ({data.total})</Link>}
     </div>}
   </div>;
 }
