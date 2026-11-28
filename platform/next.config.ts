@@ -28,13 +28,16 @@ const csp = (scripts: string[], frames: string[] = ["'self'"]) => [
 const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
-    cpus: 2,
+    // The server has 1 GB of RAM; its deploy can lower the build workers with NEXT_BUILD_CPUS.
+    cpus: Number(process.env.NEXT_BUILD_CPUS) || 2,
     // Styles arrive inside the HTML instead of three render-blocking requests (PageSpeed: ~0.9 s on mobile).
     // Trade-off: CSS is no longer cached separately; production builds only.
     inlineCss: true,
     // The dev disk cache left pages reloading in an endless loop after a server restart.
     turbopackFileSystemCacheForDev: false
   },
+  // tsc runs in CI and locally; the server build skips it (NEXT_SKIP_TYPECHECK=1) only to save memory.
+  typescript: { ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === "1" },
   poweredByHeader: false,
   output: "standalone",
   // The server deploy builds into a side folder (NEXT_DIST_DIR) and swaps it in, so the live site keeps serving during a build.
