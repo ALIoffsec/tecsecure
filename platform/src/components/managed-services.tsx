@@ -26,7 +26,7 @@ export function ManagedServices({ services }: { services: PublishedService[] }) 
           <div className="managed-service-icon" aria-hidden="true"><UiIcon name={icon} size={25} /></div>
           <h3><Link className="card-link" href={inquiryHref(t(title))}>{t(title)}</Link></h3>
           <p>{t(description)}</p>
-          <Link className="text-link ios-see-all" href={inquiryHref(t(title))}>{journeyCopy[locale].discuss}</Link>
+          <Link className="text-link" href={inquiryHref(t(title))}>{journeyCopy[locale].discuss} →</Link>
         </article>
       ))}
       {services.map((service) => (
@@ -34,7 +34,7 @@ export function ManagedServices({ services }: { services: PublishedService[] }) 
           <h3><Link className="card-link" href={`/services/${service.slug}`}>{service.name}</Link></h3>
           <p>{service.description}</p>
           <div className="card-media-static"><MediaGallery media={service.media} title={service.name} firstOnly /></div>
-          <Link className="text-link ios-see-all" href={`/contact?service=${encodeURIComponent(service.id)}`}>{journeyCopy[locale].discuss}</Link>
+          <Link className="text-link" href={`/contact?service=${encodeURIComponent(service.id)}`}>{journeyCopy[locale].discuss} →</Link>
         </article>
       ))}
     </div>

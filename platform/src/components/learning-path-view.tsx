@@ -60,7 +60,7 @@ export function LearningPathView({ path }: { path: LearningPath }) {
             const moduleStatus = progress.moduleProgress(module);
             return (
               <li className="panel-card card learn-path-item" key={module.slug}>
-                <span className="learn-step" aria-hidden="true">{index + 1}</span>
+                <span className="learn-step" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <div className="learn-path-item-body">
                   <LearningCardArt category={module.category} slug={module.slug} title={pick(module.title)} />
                   <div className="learn-tags">

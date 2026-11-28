@@ -124,7 +124,7 @@ export function LearningCatalog(props: LearningCatalogProps) {
           <section className="learn-entry-section" id="start">
             <h2>{entry.helpTitle}</h2>
             <div className="journey-grid">
-              {[[entry.beginner, entry.beginnerDesc, "/learning/paths"], [entry.topic, entry.topicDesc, "/learning/modules"], [entry.practice, entry.practiceDesc, "/learning/practice"]].map(([title, description, href]) => <Link className="panel-card journey-card" href={href} key={href}><h3>{title}</h3><p className="muted">{description}</p><span className="text-link ios-see-all">{entry.more}</span></Link>)}
+              {[[entry.beginner, entry.beginnerDesc, "/learning/paths"], [entry.topic, entry.topicDesc, "/learning/modules"], [entry.practice, entry.practiceDesc, "/learning/practice"]].map(([title, description, href]) => <Link className="panel-card journey-card" href={href} key={href}><h3>{title}</h3><p className="muted">{description}</p><span className="text-link">{entry.more} →</span></Link>)}
             </div>
           </section>
 
@@ -137,32 +137,32 @@ export function LearningCatalog(props: LearningCatalogProps) {
               <Link className="learn-catalog-tile card" href="/learning/paths">
                 <span className="learn-catalog-tile-heading"><UiIcon name="network" /><strong>{tx.catalogPaths}</strong></span>
                 <p>{tx.catalogPathsDescription}</p>
-                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}</span>
+                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}<span aria-hidden="true">→</span></span>
               </Link>
               <Link className="learn-catalog-tile card" href="/learning/modules">
                 <span className="learn-catalog-tile-heading"><UiIcon name="book" /><strong>{tx.catalogModules}</strong></span>
                 <p>{tx.catalogModulesDescription}</p>
-                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}</span>
+                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}<span aria-hidden="true">→</span></span>
               </Link>
               <Link className="learn-catalog-tile card" href="/learning/practice/labs">
                 <span className="learn-catalog-tile-heading"><UiIcon name="toolbox" /><strong>{tx.catalogLabs}</strong></span>
                 <p>{tx.catalogLabsDescription}</p>
-                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}</span>
+                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}<span aria-hidden="true">→</span></span>
               </Link>
               <Link className="learn-catalog-tile card" href="/learning/certifications">
                 <span className="learn-catalog-tile-heading"><UiIcon name="clipboard" /><strong>{tx.catalogExams}</strong></span>
                 <p>{tx.catalogExamsDescription}</p>
-                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}</span>
+                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}<span aria-hidden="true">→</span></span>
               </Link>
               <Link className="learn-catalog-tile card" href="/learning/ctf">
                 <span className="learn-catalog-tile-heading"><UiIcon name="shield" /><strong>{tx.catalogCtf}</strong></span>
                 <p>{tx.catalogCtfDescription}</p>
-                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}</span>
+                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}<span aria-hidden="true">→</span></span>
               </Link>
               <Link className="learn-catalog-tile card" href="/learning">
                 <span className="learn-catalog-tile-heading"><UiIcon name="user" /><strong>{tx.catalogProgress}</strong></span>
                 <p>{tx.catalogMyPractice}</p>
-                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}</span>
+                <span className="learn-catalog-tile-action">{tx.learningHomeOpenSection}<span aria-hidden="true">→</span></span>
               </Link>
             </nav>
           </section>

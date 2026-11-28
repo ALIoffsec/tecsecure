@@ -78,7 +78,7 @@ export function ExamView({ exam, price, listPrice, tecBalance, modules, labs, ha
       <p className="exam-score">{result.scorePercent}%</p>
       <p className="muted">{result.correctCount}/{result.total} to‘g‘ri · o‘tish balli {result.passPercent}%{result.expired ? " · vaqt tugagan" : ""}</p>
       {result.certificateCode && <Link className="htb-cert exam-result-cert" href={`/verify/${result.certificateCode}`} style={{ "--cert-accent": exam.accent } as CSSProperties}>
-        <i /><span><b>{exam.acronym}</b><strong>{exam.credential}</strong><small>Sertifikatni ochish va tekshirish</small></span>
+        <i /><span><b>{exam.acronym}</b><strong>{exam.credential}</strong><small>Sertifikatni ochish va tekshirish →</small></span>
       </Link>}
       {result.review.length > 0 && <div className="exam-review"><h2>Xatolar tahlili</h2>
         {result.review.map((item) => <article key={item.id}><p><strong>{item.text}</strong></p><p className="lab-ok">To‘g‘ri javob: {item.correctOption}</p><p className="muted">{item.explanation}</p></article>)}

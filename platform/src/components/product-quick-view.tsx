@@ -38,7 +38,7 @@ export function ProductQuickView({ text, product, iconOnly = false }: { text: Pr
           <p>{text[locale].description}</p>
           {specs.length > 0 && <dl>{specs.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
           <AddToCartButton product={{ productId: product.id, name: product.name, slug: product.slug, categorySlug: product.categorySlug }} disabled={product.stockStatus === "OUT_OF_STOCK"} />
-          <Link className="button secondary" href={`/products/${product.slug}`} onClick={() => setOpen(false)}>{c.details}</Link>
+          <Link className="button secondary" href={`/products/${product.slug}`} onClick={() => setOpen(false)}>{c.details}<span aria-hidden="true">→</span></Link>
         </div>
       </div>
     </SiteDialog>}
