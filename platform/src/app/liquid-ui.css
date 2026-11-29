@@ -364,3 +364,27 @@ html { scroll-padding-top: 90px; }
 #app-shell .admin-bot-facts dd { margin: 0; overflow-wrap: anywhere; }
 #app-shell .admin-bot-problems { margin: 0; padding-left: 18px; color: #e5484d; font-size: .85rem; }
 @media (max-width: 520px) { #app-shell .admin-bot-facts { grid-template-columns: 1fr; } }
+
+/* ---------- Page on its way: the top line and the skeletons ---------- */
+#app-shell .nav-progress { position: fixed; inset: 0 0 auto; z-index: 90; height: 3px; pointer-events: none; background: var(--accent); box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); transform: scaleX(0); transform-origin: left; opacity: 0; }
+#app-shell .nav-progress[data-state="run"] { opacity: 1; transform: scaleX(.82); transition: transform 6s cubic-bezier(.1, .7, .2, 1), opacity 120ms linear; }
+#app-shell .nav-progress[data-state="done"] { opacity: 0; transform: scaleX(1); transition: transform 180ms ease-out, opacity 260ms linear 120ms; }
+#app-shell .route-skel { display: grid; gap: 14px; padding-block: 24px 40px; }
+#app-shell .route-skel-cabinet { padding-block: 0; }
+#app-shell .skel { display: block; border-radius: 14px; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 7%, transparent) 50%, transparent 70%) 0 0 / 220% 100%, var(--glass-control); border: var(--ios-hair, .5px) solid var(--glass-edge); animation: skel-shimmer 1.4s linear infinite; }
+#app-shell .skel-title { width: min(340px, 60%); height: 34px; }
+#app-shell .skel-line { width: min(520px, 85%); height: 14px; border-radius: 999px; }
+#app-shell .skel-bar { height: 44px; border-radius: 999px; }
+#app-shell .skel-row { height: 64px; }
+#app-shell .skel-card { height: 240px; border-radius: var(--radius); }
+#app-shell .route-skel-shop .skel-card { height: 300px; }
+#app-shell .route-skel-rows { display: grid; gap: 8px; margin-top: 6px; }
+#app-shell .route-skel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-top: 6px; }
+@keyframes skel-shimmer { from { background-position: 120% 0, 0 0; } to { background-position: -120% 0, 0 0; } }
+@media (max-width: 900px) { #app-shell .route-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } #app-shell .skel-card { height: 200px; } }
+html[data-motion="off"] #app-shell .skel { animation: none; }
+
+/* ---------- Header: the account link opens the profile, the chevron beside it opens the menu ---------- */
+#app-shell .portal-account-more { min-width: 34px; padding-inline: 6px; }
+#app-shell .portal-account-more svg { transform: rotate(90deg); }
+@media (max-width: 760px) { #app-shell .portal-account-more { display: none; } }

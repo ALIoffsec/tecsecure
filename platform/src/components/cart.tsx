@@ -107,7 +107,7 @@ export function AddToCartButton({ product, disabled }: { product: Omit<CartLine,
     </div>;
   }
   return <div className="shop-cart-action" ref={root}>
-    <Link className="button shop-add-to-cart" href="/cart" onClick={(event) => { if (Date.now() - addedAt.current < DOUBLE_TAP_MS) event.preventDefault(); }}>
+    <Link className="button shop-add-to-cart" data-no-progress href="/cart" onClick={(event) => { if (Date.now() - addedAt.current < DOUBLE_TAP_MS) event.preventDefault(); }}>
       <CartIcon />
       <span className="shop-add-label">{c.goToCart}</span>
     </Link>

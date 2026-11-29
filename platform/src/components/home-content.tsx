@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSitePreferences } from "./site-preferences";
-import { HomeHero } from "./home-hero";
+import { HomeHero, type HeroProduct } from "./home-hero";
 import { WorkCarousel } from "./work-carousel";
 import { UiIcon } from "./ui-icon";
 import { useLearningCatalog } from "./learning-catalog-context";
@@ -60,9 +60,14 @@ export function HomeContent({ contact, work, products, facts, brands }: {
   const modules = catalog.modules;
   const lessonTotal = modules.reduce((total, module) => total + module.sections.length, 0);
   const featuredCourses = [...modules].sort((a, b) => Number(b.modulePriceTec === 0) - Number(a.modulePriceTec === 0)).slice(0, 8);
+  // Shop products with a photo, for the hero stack.
+  const heroProducts: HeroProduct[] = products.flatMap(product => {
+    const image = product.assets.find(asset => asset.mimeType.startsWith("image/"));
+    return image ? [{ id: product.id, name: product.name, imageId: image.id }] : [];
+  });
   const trust = ([[facts.trust.projects, h.projects], [facts.trust.years, h.years], [facts.trust.clients, h.clients], [facts.trust.warranty, h.warrantyLabel]] as [string, string][]).filter(([value]) => value);
   return <div className="home-page">
-    <HomeHero />
+    <HomeHero products={heroProducts} />
 
     <section className="section home-main-services"><div className="container">
       <div className="section-head"><div><span className="eyebrow">{c.services}</span><h2>{h.servicesTitle}</h2></div><p>{h.servicesNote}</p></div>

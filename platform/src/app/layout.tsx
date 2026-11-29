@@ -13,7 +13,9 @@ import "./liquid-search.css";
 import "./growth.css";
 import "./portal.css";
 import "./tma.css";
+import { Suspense } from "react";
 import { SiteNav } from "@/components/site-nav";
+import { NavProgress } from "@/components/nav-progress";
 import { PageBackLink } from "@/components/page-back-link";
 import { FontLoader } from "@/components/font-loader";
 import { SiteFooter, SitePreferencesProvider, preferenceBootstrapScript } from "@/components/site-preferences";
@@ -58,18 +60,19 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [content, siteBlocks, designSetting] = isPreviewMode
-    ? [[], [] as SiteBlockRecord[], null] as const
-    : await Promise.all([
-      prisma.contentOverride.findMany({ select: { locale: true, key: true, value: true } }),
-      prisma.siteBlock.findMany({ where: { enabled: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
-      prisma.siteSetting.findUnique({ where: { key: "siteDesign" }, select: { value: true } })
-    ]);
-  const design = isSiteDesign(designSetting?.value) ? designSetting.value : "liquid";
-  const [modules, paths] = await Promise.all([
+  // One round of queries for every page: site texts, blocks, design and the learning catalogue together.
+  const [[content, siteBlocks, designSetting], modules, paths] = await Promise.all([
+    isPreviewMode
+      ? Promise.resolve([[], [] as SiteBlockRecord[], null] as const)
+      : Promise.all([
+        prisma.contentOverride.findMany({ select: { locale: true, key: true, value: true } }),
+        prisma.siteBlock.findMany({ where: { enabled: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
+        prisma.siteSetting.findUnique({ where: { key: "siteDesign" }, select: { value: true } })
+      ]),
     getPublishedLearningDocuments("module"),
     getPublishedLearningDocuments("path")
   ]);
+  const design = isSiteDesign(designSetting?.value) ? designSetting.value : "liquid";
   const learningCatalog = { modules: modules.map(toLearningModulePreview), paths };
   const overrides: Partial<Record<Locale, Partial<Record<MessageKey, string>>>> = {};
   for (const item of content) {
@@ -96,6 +99,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <LearningCatalogProvider data={learningCatalog}>
                 <ProductCompareProvider>
                 <TelegramBridge />
+                <Suspense fallback={null}><NavProgress /></Suspense>
                 <SiteChrome><SiteNav /><PageBackLink /></SiteChrome>
                 <main id="main-content" tabIndex={-1}>{children}</main>
                 <SiteChrome><SiteBlocksRenderer blocks={siteBlocks} /><SiteFooter /><HelpPanel /></SiteChrome>

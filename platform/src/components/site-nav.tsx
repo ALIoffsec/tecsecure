@@ -53,6 +53,8 @@ function ShopCartButton({ typing }: { typing: boolean }) {
   </Link>;
 }
 
+const accountMenuLabel = { uz: "Hisob menyusi", ru: "Меню аккаунта", en: "Account menu" } as const;
+
 export function SiteNav() {
   const { locale, setLocale, theme, setTheme, t, openCookieSettings } = useSitePreferences();
   const c = siteCopy[locale];
@@ -120,12 +122,14 @@ export function SiteNav() {
           </div>)}
         </nav>
         <div className="portal-tools">
-          <Link className="portal-icon-link portal-search-trigger" href="/search" aria-label={c.nav.search} title={c.nav.search} onClick={event => { if (event.metaKey || event.ctrlKey) return; event.preventDefault(); setSearching(true); }}>
+          <Link className="portal-icon-link portal-search-trigger" data-no-progress href="/search" aria-label={c.nav.search} title={c.nav.search} onClick={event => { if (event.metaKey || event.ctrlKey) return; event.preventDefault(); setSearching(true); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
             <span className="portal-search-label">{c.search.trigger}</span><kbd>Ctrl K</kbd>
           </Link>
           <HelpHeaderButton />
-          <AccountMenu className="portal-account" label={c.nav.account}><UiIcon name="user" /><span>{c.nav.account}</span></AccountMenu>
+          {/* One click opens the profile; the small chevron beside it opens the account menu (as the phone's dock does). */}
+          <Link className="portal-account" href="/portal" aria-current={pathname.startsWith("/portal") ? "page" : undefined}><UiIcon name="user" /><span>{c.nav.account}</span></Link>
+          <AccountMenu className="portal-icon-link portal-account-more" label={accountMenuLabel[locale]}><UiIcon name="chevronRight" size={14} /></AccountMenu>
           <button ref={toggle} type="button" className="portal-icon-link portal-menu-toggle" aria-expanded={open} aria-controls="portal-menu" aria-label={open ? c.nav.close : c.nav.menu} onClick={() => setOpen(value => !value)}>
             <span className="portal-burger" data-open={open} aria-hidden="true"><i /><i /></span>
           </button>

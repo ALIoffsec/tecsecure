@@ -106,7 +106,7 @@
   background: radial-gradient(110px 70px at var(--lx, 50%) var(--ly, -18%), #ffffff26, transparent 72%), color-mix(in srgb, var(--danger) 12%, transparent);
   box-shadow: inset 0 1px 1px #ffffff59, 0 10px 20px -16px #01061ac7;
 }
-#app-shell :is(.shop-chip.is-active, .service-category-tab.active, .admin-management-category.active, .shop-compare-button[aria-pressed="true"], .feature-hero-selector button[aria-pressed="true"]) {
+#app-shell :is(.shop-chip.is-active, .service-category-tab.active, .admin-management-category.active, .shop-compare-button[aria-pressed="true"], .feature-hero-selector button[aria-pressed="true"], .feature-hero-selector a[aria-current]) {
   border-color: color-mix(in srgb, var(--accent) 60%, var(--glass-edge));
   background:
     radial-gradient(110px 70px at var(--lx, 50%) var(--ly, -18%), #ffffff40, transparent 72%),
@@ -158,19 +158,31 @@ html[data-refract] #app-shell .brand-glass-pane {
 #app-shell .brand-hero::before { content: ""; position: absolute; inset: -10% 0 auto; height: 120%; z-index: -1; pointer-events: none; opacity: .55; background: radial-gradient(ellipse 46% 52% at 78% 40%, #1b8fd44d, transparent 72%); transition: opacity var(--t-slow) var(--ease-lux); }
 #app-shell .brand-hero[data-direction="1"]::before { background: radial-gradient(ellipse 46% 52% at 78% 40%, #7b56d852, transparent 72%); }
 #app-shell .brand-hero[data-direction="2"]::before { background: radial-gradient(ellipse 46% 52% at 78% 40%, #12a59a4d, transparent 72%); }
-#app-shell .hero-wheel-scene { position: relative; aspect-ratio: 1 / .94; width: 100%; overflow: hidden; container-type: inline-size; border-radius: 40px; -webkit-mask-image: radial-gradient(ellipse 58% 60% at 50% 46%, #000 70%, transparent 100%); mask-image: radial-gradient(ellipse 58% 60% at 50% 46%, #000 70%, transparent 100%); }
-#app-shell :is(.hero-wheel, .hero-wheel-back) { position: absolute; transition: transform 1000ms var(--ease-lux); will-change: transform; }
-#app-shell .hero-wheel { left: 50%; top: 92%; width: 0; height: 0; }
-#app-shell .hero-wheel-item { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: rotate(var(--spoke)); }
-#app-shell .hero-wheel-pane { position: absolute; left: -29cqw; top: -80cqw; width: 58cqw; aspect-ratio: 1 / 1.16; display: flex; flex-direction: column; justify-content: space-between; padding: 6cqw; border-radius: 34px; transition: filter var(--t-slow) var(--ease-lux), opacity var(--t-slow) var(--ease-lux); }
-#app-shell .hero-wheel-pane[data-current="false"] { opacity: 0; }
-#app-shell .hero-wheel-pane > svg { align-self: center; width: 38%; height: auto; color: var(--accent); filter: drop-shadow(0 6px 14px #0348); }
-#app-shell .hero-wheel-back { left: 50%; top: 42%; width: 74%; aspect-ratio: 1; translate: -50% -50%; }
-#app-shell .hero-wheel-back i { position: absolute; border-radius: 50%; box-shadow: inset 8px 10px 26px #ffffff59, inset -10px -14px 30px #02143a66; }
-#app-shell .hero-wheel-back i:nth-child(1) { left: 44%; top: -2%; width: 62%; height: 62%; background: radial-gradient(circle at 30% 25%, #a4f4f6, #2f97c4 55%, #2e5a9e); }
-#app-shell .hero-wheel-back i:nth-child(2) { left: -4%; top: 46%; width: 50%; height: 50%; background: radial-gradient(circle at 30% 25%, #c0aafc, #7c54cf 55%, #413c94); }
-#app-shell .hero-wheel-back i:nth-child(3) { left: 62%; top: 66%; width: 30%; height: 30%; background: radial-gradient(circle at 30% 25%, #9ff3dc, #1ea99a 58%, #14607c); }
-#app-shell .feature-hero-selector button { border-radius: 999px; }
+/* Hero stack: real services, courses and products on glass cards (only the front card blurs). */
+#app-shell .hero-real-stage { position: relative; width: 100%; aspect-ratio: 1 / .94; }
+#app-shell .hero-real-card {
+  position: absolute; left: 14%; right: 14%; top: 16%; display: grid; align-content: start; gap: 8px; min-height: 62%; padding: 18px; overflow: hidden;
+  color: var(--text); border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 26px; background: var(--glass-fill);
+  box-shadow: inset 0 1px 0 #ffffff59, 0 24px 60px -20px #00000080, var(--glass-shadow);
+  transition: transform 420ms var(--ios-spring, cubic-bezier(.32, .72, 0, 1)), opacity 320ms linear;
+}
+#app-shell .hero-real-card[data-place="front"] { z-index: 3; -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); }
+#app-shell .hero-real-card[data-place="next"] { z-index: 2; transform: translateY(-9%) scale(.93); opacity: .72; }
+#app-shell .hero-real-card[data-place="after"] { z-index: 1; transform: translateY(-17%) scale(.86); opacity: .4; }
+#app-shell .hero-real-card[data-place="gone"] { z-index: 4; transform: translateY(26%) rotate(-5deg) scale(.96); opacity: 0; pointer-events: none; }
+#app-shell .hero-real-card[data-place="hidden"] { z-index: 0; transform: translateY(-22%) scale(.8); opacity: 0; }
+#app-shell .hero-real[data-spinning] .hero-real-card { transition-duration: 160ms, 140ms; }
+:root[data-theme="light"] #app-shell .hero-real-card { box-shadow: inset 0 1px 0 #ffffffcc, 0 20px 50px -24px #354a7a40; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { #app-shell .hero-real-card { background: var(--surface); } }
+#app-shell .hero-real-card strong { font-size: 1.15rem; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; }
+#app-shell .hero-real-card small { color: var(--muted); font-size: .9rem; line-height: 1.4; }
+#app-shell .hero-real-icon { display: grid; width: 52px; height: 52px; place-items: center; margin-bottom: 6px; border-radius: 14px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+#app-shell .hero-real-card .learn-card-art { height: auto; aspect-ratio: 520 / 180; margin: -18px -18px 6px; }
+#app-shell .hero-real-photo { display: grid; aspect-ratio: 4 / 3; place-items: center; margin: -8px -8px 4px; padding: 12px; border-radius: 18px; background: #fff; }
+#app-shell .hero-real-photo img { width: auto; max-width: 100%; height: auto; max-height: 100%; object-fit: contain; }
+#app-shell .feature-hero-selector a { text-decoration: none; transition: transform 200ms var(--ios-spring, ease); }
+#app-shell .feature-hero-selector a:active { transform: scale(.97); }
+#app-shell .feature-hero-selector :is(button, a) { border-radius: 999px; }
 #app-shell .feature-hero-detail { animation: glass-arrive var(--t-slow) var(--ease-lux); }
 
 /* ---------- Sign in: the supplied sliding window, on glass ---------- */
@@ -312,7 +324,7 @@ html[data-refract] #app-shell .brand-glass-pane {
   #app-shell .footer-brand { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) {
-  #app-shell .hero-wheel-scene { width: min(100%, 360px); justify-self: center; margin-inline: auto; }
+  #app-shell .hero-real-stage { width: min(100%, 360px); justify-self: center; margin-inline: auto; }
   #app-shell .feature-not-found { padding-top: 250px; }
   #app-shell .feature-lamp { width: 220px; margin-left: -110px; }
   #app-shell .feature-lamp-cable { height: 160px; }

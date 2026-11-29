@@ -378,3 +378,9 @@ dialog.account-menu .account-menu-out { padding-top: 6px; border-top: .5px solid
 /* Motion: everything is instant when motion is off (site setting) or reduced (system) */
 html[data-motion="off"] #app-shell :is(.activity-bar, .learn-xp-fill, .learn-radar-shape), html[data-motion="off"] dialog.account-menu .account-menu-panel { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { #app-shell :is(.activity-bar, .learn-xp-fill, .learn-radar-shape), dialog.account-menu .account-menu-panel { animation: none; transition: none; } }
+
+/* Side menu: notifications sit under the groups (the inner pages no longer repeat the identity line). */
+#app-shell .cab-nav-extra { margin-top: 10px; }
+/* The name at the top of the account menu opens the profile. */
+dialog.account-menu a.account-menu-who { border-radius: 14px; color: var(--text); text-decoration: none; transition: background-color 150ms; }
+dialog.account-menu a.account-menu-who:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }

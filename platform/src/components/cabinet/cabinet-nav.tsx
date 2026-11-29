@@ -13,7 +13,9 @@ export type CabinetNavState = { show: Partial<Record<CabinetSection, boolean>>; 
  * The cabinet's side menu on a computer, in the same three groups as the avatar menu. On a phone the home
  * tiles and the avatar menu lead to every section instead. Counts are only for things waiting on the customer.
  */
-export function CabinetNav({ state }: { state: CabinetNavState }) {
+const bellWords = { uz: "Bildirishnomalar", ru: "Уведомления", en: "Notifications" } as const;
+
+export function CabinetNav({ state, unread = 0 }: { state: CabinetNavState; unread?: number }) {
   const pathname = usePathname();
   const { locale } = useSitePreferences();
   const labels = cabinetLabels[locale];
@@ -35,6 +37,13 @@ export function CabinetNav({ state }: { state: CabinetNavState }) {
         })}
       </ul>
     </div>)}
+    <ul className="cab-nav-extra">
+      <li><Link className="cab-nav-item" href="/portal/notifications" aria-current={pathname.startsWith("/portal/notifications") ? "page" : undefined}>
+        <span className="cab-nav-icon"><UiIcon name="bell" /></span>
+        <span className="cab-nav-label">{bellWords[locale]}</span>
+        {unread > 0 && <span className="cab-nav-count">{unread > 9 ? "9+" : unread}</span>}
+      </Link></li>
+    </ul>
     <div className="cab-nav-signout"><AccountSessionActions compact /></div>
   </nav>;
 }

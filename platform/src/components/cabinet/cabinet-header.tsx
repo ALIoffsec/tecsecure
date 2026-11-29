@@ -19,7 +19,8 @@ export type HomeHead = { walletMinor: number; tec: number; level: number; levelX
 /**
  * The cabinet's head. On the home page it is the identity card: the avatar (opens the account menu), the
  * name (the page's one h1), the masked phone, the bell, and two numbers — the wallet and TEC with the
- * learning level. On inner pages a compact line, shown on a computer only.
+ * learning level. Inner pages draw no identity of their own (the side menu and the page title are
+ * enough); only the staff note stays.
  */
 export function CabinetHeader({ user, unread, home }: { user: CabinetUser; unread: number; home?: HomeHead }) {
   const { locale } = useSitePreferences();
@@ -52,11 +53,7 @@ export function CabinetHeader({ user, unread, home }: { user: CabinetUser; unrea
           <small>{w.level(home.level, home.levelXp, home.levelSpan)}</small>
         </Link>
       </div>
-    </header> : <header className="cab-head is-inner">
-      {avatar}
-      <span className="cab-identity"><strong>{user.name}</strong>{(user.maskedPhone ?? user.contact) && <small>{user.maskedPhone ?? user.contact}</small>}</span>
-      {bell}
-    </header>}
+    </header> : null}
     {user.staff && <p className="notice cab-staff-note">{w.staff} <Link href="/admin">{w.panel}</Link></p>}
   </>;
 }

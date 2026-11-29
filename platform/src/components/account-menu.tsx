@@ -75,10 +75,10 @@ export function AccountMenu({ who, children, className, label }: { who?: Who; ch
           if (moved > 80) close();
         }}>
         <div className="account-menu-grabber" aria-hidden="true"><span /></div>
-        {person && <div className="account-menu-who">
+        {person && <Link className="account-menu-who" href="/portal" onClick={close}>
           <span className="cab-avatar" aria-hidden="true">{person.name.slice(0, 1).toUpperCase()}</span>
           <span><strong>{person.name}</strong>{person.maskedPhone && <small>{person.maskedPhone}</small>}</span>
-        </div>}
+        </Link>}
         {groups.map(group => <section key={group.key} className="account-menu-group" aria-label={labels.groups[group.key]}>
           <h2>{labels.groups[group.key]}</h2>
           <ul>{group.items.map(item => <li key={item.href}>

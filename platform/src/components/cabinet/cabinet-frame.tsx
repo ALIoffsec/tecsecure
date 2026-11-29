@@ -15,7 +15,7 @@ export function CabinetFrame({ user, nav, unread, children }: { user: CabinetUse
   const pathname = usePathname();
   return <div className="container page-shell customer-portal cab-portal">
     <div className="cab-workspace">
-      <aside className="cab-side"><CabinetNav state={nav} /></aside>
+      <aside className="cab-side"><CabinetNav state={nav} unread={unread} /></aside>
       <div className="cab-content">
         {pathname !== "/portal" && <CabinetHeader user={user} unread={unread} />}
         {children}

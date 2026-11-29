@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isAdminAccessActive } from "@/lib/admin-access";
@@ -99,7 +100,11 @@ export async function countOtherSessions(userId: string): Promise<number> {
   return prisma.session.count({ where: { userId, expiresAt: { gt: new Date() }, ...(token ? { tokenHash: { not: hashToken(token) } } : {}) } });
 }
 
-export async function getCurrentUser(): Promise<AuthUser | null> {
+/**
+ * The signed-in user, looked up once per server render (the layout and the page used to ask separately).
+ * Outside a render, as in route handlers, every call reads the session again.
+ */
+export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
 
@@ -129,7 +134,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
       ? session.user.permissions.filter((value): value is AdminModule => typeof value === "string" && adminModules.includes(value as AdminModule))
       : []
   };
-}
+});
 
 export async function requireUser(returnTo?: string): Promise<AuthUser> {
   const user = await getCurrentUser();
