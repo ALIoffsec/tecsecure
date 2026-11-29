@@ -1,6 +1,6 @@
 import { permanentRedirect } from "next/navigation";
 
-/** "My learning" is now the learning home itself. */
+/** The personal learning dashboard is now "My learning" in the profile. */
 export default function LearningDashboardPage() {
-  permanentRedirect("/learning");
+  permanentRedirect("/portal/learning");
 }

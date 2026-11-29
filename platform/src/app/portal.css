@@ -48,7 +48,6 @@
 #app-shell .cab-nav-icon { display: grid; width: 28px; height: 28px; place-items: center; }
 #app-shell .cab-nav-label { min-width: 0; overflow-wrap: anywhere; }
 #app-shell .cab-nav-count { min-width: 22px; padding: 2px 6px; border-radius: 999px; background: var(--glass-control); color: var(--text); font-size: .78rem; font-weight: 800; text-align: center; }
-#app-shell .cab-nav-signout { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); }
 
 /* Home: what waits on the customer (the "under review" badge colours), the latest order, the section cards */
 #app-shell .cab-h2 { margin: 0 0 10px; font-size: 1.05rem; }
@@ -142,6 +141,15 @@
 
 /* Settings: one row per item, name and state on the left, one action on the right */
 #app-shell .cab-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; min-height: 56px; }
+#app-shell .cab-setting-row .cab-setting-text { flex: 1; }
+#app-shell .cab-setting-text strong { font-size: 1.0625rem; font-weight: 500; }
+#app-shell .cab-setting-text small { color: var(--muted); font-size: .88rem; }
+#app-shell .cab-group-row.is-static { flex-wrap: wrap; cursor: default; }
+#app-shell .cab-group-row.is-static:is(:hover, :active) { background: transparent; transform: none; }
+#app-shell .cab-warn-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #e8b030; }
+#app-shell .cab-settings-section { display: grid; gap: 8px; margin-bottom: 18px; }
+#app-shell .cab-settings-section > h2 { margin: 0 12px; color: var(--muted); font-size: .8rem; font-weight: 600; }
+#app-shell .cab-settings-section > p { margin: 0 12px; color: var(--muted); }
 #app-shell .cab-setting-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 #app-shell .cab-setting-action { flex: none; position: relative; z-index: 2; }
 #app-shell .cab-setting-action .button { min-height: 44px; }
@@ -171,7 +179,6 @@
 
 /* Waiting: the shape of a real row */
 #app-shell .cab-skel { min-height: 56px; border-radius: 14px; background: var(--glass-control); animation: tma-pulse 1.2s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { #app-shell .cab-skel { animation: none; } }
 html[data-motion="off"] #app-shell .cab-skel { animation: none; }
 
 /* Dialogs */
@@ -335,52 +342,51 @@ html[data-tma] #app-shell :is(.help-fab, .help-header-button) { display: none; }
 #app-shell .activity-bars li:focus-visible .activity-bar { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 
-/* Account menu: a glass popover beside the button on a computer, a bottom sheet on a phone */
-dialog.account-menu { position: fixed; inset: var(--menu-top, 72px) var(--menu-right, 16px) auto auto; width: min(320px, calc(100vw - 24px)); max-height: calc(100dvh - var(--menu-top, 72px) - 16px); margin: 0; padding: 0; overflow: visible; border: 0; background: transparent; color: var(--text); }
-dialog.account-menu::backdrop { background: #0000002e; }
-dialog.account-menu .account-menu-panel { max-height: inherit; overflow-y: auto; padding: 10px; border: .5px solid var(--glass-edge); border-radius: 22px; background: var(--glass-overlay); box-shadow: inset 0 1px 0 #ffffff59, 0 30px 70px -20px #000000a0; -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); transform-origin: top right; animation: menu-in 320ms cubic-bezier(.32, .72, 0, 1) both; }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { dialog.account-menu .account-menu-panel { background: var(--surface); } }
-dialog.account-menu .account-menu-grabber { display: none; }
-dialog.account-menu .account-menu-who { display: flex; align-items: center; gap: 10px; padding: 6px 6px 12px; }
-dialog.account-menu .account-menu-who > span:last-child { display: grid; min-width: 0; }
-dialog.account-menu .account-menu-who small { color: var(--muted); }
-dialog.account-menu .account-menu-group { margin: 0 0 10px; }
-dialog.account-menu .account-menu-group h2 { margin: 0 8px 4px; color: var(--muted); font-size: .7rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-dialog.account-menu .account-menu-group ul { margin: 0; padding: 0; overflow: hidden; border-radius: 14px; background: var(--glass-control); list-style: none; }
-dialog.account-menu .account-menu-group li + li a { border-top: .5px solid var(--glass-edge); }
-dialog.account-menu .account-menu-group a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; color: var(--text); text-decoration: none; transition: background-color 160ms; }
-dialog.account-menu .account-menu-group a:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-dialog.account-menu .account-menu-label { flex: 1; }
-dialog.account-menu .account-menu-chevron { display: grid; color: var(--muted); }
-dialog.account-menu .account-menu-icon { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 8px; color: #fff; }
-dialog.account-menu .tone-blue { background: #2f6fd6; }
-dialog.account-menu .tone-grey { background: #6b7484; }
-dialog.account-menu .tone-orange { background: #c96f1a; }
-dialog.account-menu .tone-teal { background: #18857c; }
-dialog.account-menu .tone-green { background: #23834a; }
-dialog.account-menu .tone-violet { background: #6a4cc4; }
-dialog.account-menu .tone-gold { background: #9a7215; }
-dialog.account-menu .account-menu-out { padding-top: 6px; border-top: .5px solid var(--glass-edge); }
-@keyframes menu-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
-@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@media (max-width: 900px) {
-  dialog.account-menu { inset: auto 0 0 0; width: 100vw; max-width: none; max-height: 88dvh; }
-  dialog.account-menu .account-menu-panel { max-height: 88dvh; padding: 6px 14px calc(16px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; animation-name: sheet-in; }
-  dialog.account-menu .account-menu-grabber { display: grid; place-items: center; height: 24px; cursor: grab; touch-action: none; }
-  dialog.account-menu .account-menu-grabber span { width: 38px; height: 5px; border-radius: 3px; background: var(--muted); opacity: .5; }
-}
+/* The profile's menu as iOS grouped lists: coloured squares, 0.5px separators, chevrons, sign out in red */
+#app-shell .cab-group { margin: 0; padding: 0; overflow: hidden; list-style: none; border: var(--ios-hair) solid var(--glass-edge); border-radius: 14px; background: var(--glass-control); }
+#app-shell .cab-group > li + li { border-top: var(--ios-hair) solid var(--glass-edge); }
+#app-shell .cab-group-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; color: var(--text); font: inherit; text-align: left; text-decoration: none; border: 0; background: transparent; cursor: pointer; transition: background-color 150ms, transform 200ms var(--ios-spring); }
+#app-shell .cab-group-row:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+#app-shell .cab-group-row:active { transform: scale(.97); }
+#app-shell .cab-group-row[aria-current="page"] { background: color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; }
+#app-shell .cab-group-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#app-shell .cab-group-chevron { display: grid; color: var(--muted); }
+#app-shell .cab-tone { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border-radius: 8px; color: #fff; }
+#app-shell .tone-blue { background: #2f6fd6; }
+#app-shell .tone-grey { background: #6b7484; }
+#app-shell .tone-orange { background: #c96f1a; }
+#app-shell .tone-teal { background: #18857c; }
+#app-shell .tone-green { background: #23834a; }
+#app-shell .tone-violet { background: #6a4cc4; }
+#app-shell .tone-gold { background: #9a7215; }
+#app-shell .tone-red { background: #c8364a; }
+#app-shell .cab-group-out { margin-top: 14px; }
+#app-shell .cab-sign-out { justify-content: center; color: var(--danger); font-weight: 600; }
+#app-shell .cab-phone-menu { display: none; }
+@media (max-width: 900px) { #app-shell .cab-phone-menu { display: block; margin-top: 18px; } }
+#app-shell .portal-account-avatar { display: grid; width: 26px; height: 26px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
 
 /* Wallet cards: the chip and the coin sit inside their card, top left */
 #app-shell .cab-money-chip { display: block; width: 34px; height: 26px; border-radius: 6px; background: linear-gradient(135deg, #e8cf8a, #b89140 55%, #e9d79b); box-shadow: inset 0 0 0 1px #00000026; }
 #app-shell .cab-money-coin { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent)); color: #04121b; font-size: .62rem; font-weight: 800; }
 #app-shell .cab-money-card .cab-money-amount { font-weight: 300; }
 
-/* Motion: everything is instant when motion is off (site setting) or reduced (system) */
-html[data-motion="off"] #app-shell :is(.activity-bar, .learn-xp-fill, .learn-radar-shape), html[data-motion="off"] dialog.account-menu .account-menu-panel { animation: none; transition: none; }
-@media (prefers-reduced-motion: reduce) { #app-shell :is(.activity-bar, .learn-xp-fill, .learn-radar-shape), dialog.account-menu .account-menu-panel { animation: none; transition: none; } }
+/* Motion: everything is instant when motion is off (site setting) */
+html[data-motion="off"] #app-shell :is(.activity-bar, .learn-xp-fill, .learn-radar-shape) { animation: none; transition: none; }
 
-/* Side menu: notifications sit under the groups (the inner pages no longer repeat the identity line). */
-#app-shell .cab-nav-extra { margin-top: 10px; }
-/* The name at the top of the account menu opens the profile. */
-dialog.account-menu a.account-menu-who { border-radius: 14px; color: var(--text); text-decoration: none; transition: background-color 150ms; }
-dialog.account-menu a.account-menu-who:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+#app-shell .learn-me-wrap { margin-top: 4px; margin-bottom: 18px; }
+#app-shell .learn-profile-page { max-width: none; }
+
+/* My certificates: earned cards with the badge, then suggestions as cards with requirement progress */
+#app-shell .cab-cert-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+#app-shell :is(.cab-cert-card, .cab-cert-next) { display: flex; align-items: flex-start; gap: 16px; padding: 16px; border: var(--ios-hair) solid var(--glass-edge); border-radius: 20px; background: var(--glass-fill); box-shadow: var(--glass-shadow); }
+#app-shell .cab-cert-card { box-shadow: inset 0 1px 0 #ffffff59, 0 24px 60px -20px #00000080, var(--glass-shadow); }
+#app-shell .cab-cert-text { display: grid; flex: 1; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+#app-shell .cab-cert-text strong { font-size: 1.05rem; }
+#app-shell .cab-cert-text small { color: var(--muted); }
+#app-shell .cab-cert-text p { margin: 4px 0; }
+#app-shell .cab-cert-text .button { justify-self: start; margin-top: 6px; }
+#app-shell .cab-cert-text .journey-actions { margin-top: 6px; }
+#app-shell .cab-cert-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; }
+#app-shell .cab-cert-progress { font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) { #app-shell :is(.cab-cert-card, .cab-cert-next) { flex-direction: column; align-items: center; text-align: center; } #app-shell .cab-cert-text .button { justify-self: center; } }

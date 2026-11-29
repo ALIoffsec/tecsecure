@@ -384,7 +384,3 @@ html { scroll-padding-top: 90px; }
 @media (max-width: 900px) { #app-shell .route-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } #app-shell .skel-card { height: 200px; } }
 html[data-motion="off"] #app-shell .skel { animation: none; }
 
-/* ---------- Header: the account link opens the profile, the chevron beside it opens the menu ---------- */
-#app-shell .portal-account-more { min-width: 34px; padding-inline: 6px; }
-#app-shell .portal-account-more svg { transform: rotate(90deg); }
-@media (max-width: 760px) { #app-shell .portal-account-more { display: none; } }

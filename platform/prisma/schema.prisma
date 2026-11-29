@@ -139,6 +139,7 @@ model User {
   labTasks            LearningLabTask[]
   labCompletions      LearningLabCompletion[]
   examAttempts        LearningExamAttempt[]
+  roleExamAttempts    LearningRoleExamAttempt[]
   certificates        LearningCertificate[]
   requestStatusChanges RequestStatusHistory[]
   paymentsSubmitted    Payment[]              @relation("PaymentSubmitter")
@@ -1079,6 +1080,27 @@ model LearningCertificate {
   issuedAt     DateTime @default(now())
 
   @@unique([userId, examSlug])
+}
+
+/// A practical exam for a role certificate: the time window, the flags accepted, the PDF report and staff's grade.
+model LearningRoleExamAttempt {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  certSlug      String
+  attempt       Int       @default(1)
+  startedAt     DateTime  @default(now())
+  deadlineAt    DateTime
+  flags         Json?
+  reportMediaId String?
+  submittedAt   DateTime?
+  reviewerId    String?
+  decision      String?
+  feedback      String?
+  reviewedAt    DateTime?
+
+  @@index([userId, certSlug])
+  @@index([submittedAt])
 }
 
 model ProductReview {

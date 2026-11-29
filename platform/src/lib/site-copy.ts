@@ -44,7 +44,7 @@ const uz: SiteCopy = {
       { href: "/learning/labs", title: "Laboratoriyalar", hint: "Lab vazifalari, amaliyot va CTF" },
       { href: "/learning/certifications", title: "Sertifikatlar", hint: "Bilimni tekshirish va sertifikat" },
       { href: "/learning/business", title: "Kompaniyalar uchun", hint: "Xodimlar guruhi uchun o‘quv dasturi" },
-      { href: "/learning", title: "Mening o‘qishim", hint: "Natijalar va davom ettirish" }
+      { href: "/portal/learning", title: "Mening o‘qishim", hint: "Natijalar va davom ettirish" }
     ] },
     shop: { title: "Do‘kon", href: "/products", links: [
       { href: "/products", title: "Barcha uskunalar", hint: "Tarmoq, kamera va xavfsizlik jihozlari" },
@@ -115,7 +115,7 @@ const ru: SiteCopy = {
       { href: "/learning/labs", title: "Лаборатории", hint: "Задания, практика и CTF" },
       { href: "/learning/certifications", title: "Сертификаты", hint: "Проверка знаний и сертификат" },
       { href: "/learning/business", title: "Для компаний", hint: "Программа для группы сотрудников" },
-      { href: "/learning", title: "Моё обучение", hint: "Результаты и продолжение" }
+      { href: "/portal/learning", title: "Моё обучение", hint: "Результаты и продолжение" }
     ] },
     shop: { title: "Магазин", href: "/products", links: [
       { href: "/products", title: "Всё оборудование", hint: "Сети, камеры и системы безопасности" },
@@ -186,7 +186,7 @@ const en: SiteCopy = {
       { href: "/learning/labs", title: "Labs", hint: "Lab tasks, practice and CTF" },
       { href: "/learning/certifications", title: "Certificates", hint: "Test your knowledge and earn a certificate" },
       { href: "/learning/business", title: "For companies", hint: "A programme for a group of employees" },
-      { href: "/learning", title: "My learning", hint: "Results and where to continue" }
+      { href: "/portal/learning", title: "My learning", hint: "Results and where to continue" }
     ] },
     shop: { title: "Shop", href: "/products", links: [
       { href: "/products", title: "All equipment", hint: "Networking, cameras and security gear" },

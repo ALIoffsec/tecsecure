@@ -1,8 +1,6 @@
 import { LearningCatalog } from "@/components/learning-catalog";
-import { EarnedCertificates } from "@/components/earned-certificates";
-import { getCurrentUser } from "@/lib/auth";
+import { RoleCertificationsGrid } from "@/components/role-certification-view";
 import { getPublishedLearningDocuments } from "@/lib/learning-content";
-import { prisma } from "@/lib/prisma";
 import { pageMetadata } from "@/lib/structured-data";
 
 export const dynamic = "force-dynamic";
@@ -13,12 +11,11 @@ export const metadata = pageMetadata({
   description: "Tarmoq, Linux va kiberxavfsizlik bo‘yicha imtihonlar va ulardan olinadigan sertifikatlar."
 });
 
-/** The learner's own certificates first (when signed in), then every exam that gives one. */
+/** The four role certificates first, then the older test exams, now preparation "skill badges". Personal certificates live in the profile. */
 export default async function LearningCertificationsPage() {
-  const [user, exams] = await Promise.all([getCurrentUser(), getPublishedLearningDocuments("exam")]);
-  const earned = user ? await prisma.learningCertificate.findMany({ where: { userId: user.id }, orderBy: { issuedAt: "desc" }, select: { code: true, examSlug: true, scorePercent: true, issuedAt: true } }) : [];
+  const exams = await getPublishedLearningDocuments("exam");
   return <>
-    {earned.length > 0 && <EarnedCertificates certificates={earned.map(item => ({ ...item, issuedAt: item.issuedAt.toISOString(), title: exams.find(exam => exam.slug === item.examSlug)?.title ?? null }))} />}
+    <div className="container"><RoleCertificationsGrid /></div>
     <LearningCatalog
       exams={exams.map((exam) => ({ slug: exam.slug, title: exam.title, summary: exam.summary, minutes: exam.minutes, passPercent: exam.passPercent, questionCount: exam.questions.length, topics: exam.topics }))}
       section="exams"

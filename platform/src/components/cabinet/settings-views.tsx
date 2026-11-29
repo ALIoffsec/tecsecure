@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSitePreferences } from "@/components/site-preferences";
 import { SiteDialog } from "@/components/site-dialog";
-import { UiIcon } from "@/components/ui-icon";
-import { AccountSessionActions } from "@/components/account-session-actions";
+import { UiIcon, type IconName } from "@/components/ui-icon";
+import { SignOutRow } from "./sign-out-row";
 import { PasswordChangeForm } from "@/components/password-change-form";
 import { TelegramLinkCard } from "@/components/code-sign-in";
 import { PhoneVerify } from "@/components/phone-verify";
@@ -66,28 +66,34 @@ const words = {
   }
 } as const;
 
-/** One settings row: name and state on the left, one action on the right. */
-function Row({ title, state, children, href }: { title: string; state: string; children?: React.ReactNode; href?: string }) {
-  if (href) return <li className="list-row is-clickable-card cab-setting-row">
-    <span className="cab-setting-text"><Link className="card-link cab-order-title" href={href}>{title}</Link><small className="muted">{state}</small></span>
-    <span aria-hidden="true"><UiIcon name="chevronRight" size={18} /></span>
-  </li>;
-  return <li className="list-row cab-setting-row">
-    <span className="cab-setting-text"><strong>{title}</strong><small className="muted">{state}</small></span>
+/**
+ * One settings row in a grouped list: an optional coloured square, the name with one grey state line,
+ * then a chevron (a link row) or one action. A yellow dot marks a state that needs attention.
+ */
+function Row({ title, state, children, href, icon, tone, warn }: { title: string; state: string; children?: React.ReactNode; href?: string; icon?: IconName; tone?: string; warn?: boolean }) {
+  const square = icon && <span className={`cab-tone tone-${tone ?? "grey"}`} aria-hidden="true"><UiIcon name={icon} size={16} /></span>;
+  const text = <span className="cab-setting-text"><strong>{title}</strong><small>{state}</small></span>;
+  if (href) return <li><Link className="cab-group-row cab-setting-row" href={href}>
+    {square}{text}
+    {warn && <span className="cab-warn-dot" aria-hidden="true" />}
+    <span className="cab-group-chevron" aria-hidden="true"><UiIcon name="chevronRight" size={16} /></span>
+  </Link></li>;
+  return <li><div className="cab-group-row cab-setting-row is-static">
+    {square}{text}
     {children && <span className="cab-setting-action">{children}</span>}
-  </li>;
+  </div></li>;
 }
 
 export function SettingsHome({ state }: { state: SettingsState }) {
   const { locale } = useSitePreferences();
   const w = words[locale];
   const phone = state.phone ? (state.phoneVerified ? w.verified : w.unverified) : w.missing;
-  return <section className="panel-card" aria-label={w.title}>
-    <ul className="list">
-      <Row title={w.profile} state={`${state.name} · ${w.phone}: ${phone}`} href="/portal/settings/profile" />
-      <Row title={w.security} state={state.twoFactor ? w.twoFactorOn : w.twoFactorOff} href="/portal/settings/security" />
-      <Row title={w.notifications} state={state.telegram ? w.telegramOn : w.telegramOff} href="/portal/settings/notifications" />
-      <Row title={w.account} state={w.accountLine} href="/portal/settings/account" />
+  return <section className="cab-settings-section" aria-label={w.title}>
+    <ul className="cab-group">
+      <Row title={w.profile} state={`${state.name} · ${w.phone}: ${phone}`} href="/portal/settings/profile" icon="user" tone="blue" warn={!state.phone || !state.phoneVerified} />
+      <Row title={w.security} state={state.twoFactor ? w.twoFactorOn : w.twoFactorOff} href="/portal/settings/security" icon="shield" tone="green" />
+      <Row title={w.notifications} state={state.telegram ? w.telegramOn : w.telegramOff} href="/portal/settings/notifications" icon="bell" tone="red" />
+      <Row title={w.account} state={w.accountLine} href="/portal/settings/account" icon="settings" tone="grey" />
     </ul>
   </section>;
 }
@@ -105,8 +111,8 @@ export function ProfileSettings({ state }: { state: SettingsState }) {
   return <>
     <SettingsTitle text={w.profile} />
     {notice && <p className="notice" role="status">{notice}</p>}
-    <section className="panel-card">
-      <ul className="list">
+    <section className="cab-settings-section">
+      <ul className="cab-group">
         <Row title={w.name} state={state.name}><button type="button" className="button secondary" onClick={() => setEditing(true)}>{w.change}<span className="sr-only"> · {w.name}</span></button></Row>
         <Row title={w.email} state={state.email ?? w.missing}><button type="button" className="button secondary" onClick={() => setEditing(true)}>{state.email ? w.change : w.add}<span className="sr-only"> · {w.email}</span></button></Row>
         <Row title={w.phone} state={state.phone ? `${state.phone} · ${state.phoneVerified ? w.verified : w.unverified}` : w.missing}><button type="button" className="button secondary" onClick={() => setEditing(true)}>{state.phone ? w.change : w.add}<span className="sr-only"> · {w.phone}</span></button></Row>
@@ -182,9 +188,9 @@ export function SecuritySettings({ state }: { state: SettingsState }) {
     <SettingsTitle text={w.security} />
     {notice && <p className="notice" role="status">{notice}</p>}
     {error && <p className="notice error" role="alert">{error}</p>}
-    <section className="panel-card" aria-labelledby="settings-methods">
+    <section className="cab-settings-section" aria-labelledby="settings-methods">
       <h2 id="settings-methods">{w.methods}</h2>
-      <ul className="list">
+      <ul className="cab-group">
         <Row title={w.password} state={w.passwordLine}><button type="button" className="button secondary" onClick={() => setPasswordOpen(true)}>{w.change}<span className="sr-only"> · {w.password}</span></button></Row>
         <Row title={w.phoneCode} state={state.phone ? `${state.phone} · ${state.phoneVerified ? w.verified : w.unverified}` : w.missing}>
           <Link className="button secondary" href="/portal/settings/profile">{state.phone ? w.change : w.add}<span className="sr-only"> · {w.phone}</span></Link>
@@ -193,10 +199,10 @@ export function SecuritySettings({ state }: { state: SettingsState }) {
       </ul>
       {!state.staff && <TelegramLinkCard />}
     </section>
-    <section className="panel-card" aria-labelledby="settings-protection">
+    <section className="cab-settings-section" aria-labelledby="settings-protection">
       <h2 id="settings-protection">{w.protection}</h2>
       <TwoFactorSettings />
-      <ul className="list">
+      <ul className="cab-group">
         <Row title={w.sessions} state={others === null ? "…" : w.sessionsLine(others)}>
           <button type="button" className="button secondary" disabled={busy || others === 0} onClick={() => void endOthers()}>{w.endAll}</button>
         </Row>
@@ -212,9 +218,9 @@ export function NotificationSettings({ state }: { state: SettingsState }) {
   const w = words[locale];
   return <>
     <SettingsTitle text={w.notifications} />
-    <section className="panel-card">
+    <section className="cab-settings-section">
       <p>{w.notifyIntro}</p>
-      <ul className="list">
+      <ul className="cab-group">
         <Row title={w.telegram} state={state.telegram ? w.telegramOn : w.telegramOff} />
       </ul>
       {!state.telegram && <p className="small muted">{w.notifyNoTelegram}</p>}
@@ -246,7 +252,7 @@ function LearningReset() {
     try { window.localStorage.removeItem("tecsecure-learning-demo-v1"); } catch { /* the server copy is what counts */ }
     setOpen(false); setNotice(r.done);
   }
-  return <section className="panel-card" aria-labelledby="settings-learning-reset">
+  return <section className="cab-settings-section" aria-labelledby="settings-learning-reset">
     <h2 id="settings-learning-reset">{r.title}</h2>
     {notice && <p className="notice" role="status">{notice}</p>}
     {error && <p className="notice error" role="alert">{error}</p>}
@@ -292,8 +298,8 @@ export function AccountSettings({ state }: { state: SettingsState }) {
   }
   return <>
     <SettingsTitle text={w.account} />
-    <section className="panel-card">
-      <ul className="list"><Row title={w.signOut} state={w.signOutLine}><AccountSessionActions compact /></Row></ul>
+    <section className="cab-settings-section">
+      <ul className="cab-group"><li><SignOutRow /></li></ul>
     </section>
     {!state.staff && <LearningReset />}
     <section className="panel-card account-danger-zone" aria-labelledby="settings-delete">

@@ -7,8 +7,7 @@ export type CabinetIcon = "home" | "truck" | "clipboard" | "book" | "wallet" | "
 export type CabinetGroup = "account" | "purchases" | "study";
 
 /**
- * The cabinet's menu in three groups (the same in the side menu and the avatar menu). Learning lives in its
- * own part of the site, so its two items lead out of the cabinet.
+ * The cabinet's menu in three groups: the side menu on a computer, the list under the profile's home on a phone.
  */
 export const cabinetSections: { id: CabinetSection; href: string; icon: CabinetIcon; group: CabinetGroup; optional?: boolean }[] = [
   { id: "home", href: "/portal", icon: "home", group: "account" },
@@ -17,8 +16,8 @@ export const cabinetSections: { id: CabinetSection; href: string; icon: CabinetI
   { id: "requests", href: "/portal/requests", icon: "clipboard", group: "purchases" },
   { id: "wallet", href: "/portal/wallet", icon: "wallet", group: "purchases" },
   { id: "devices", href: "/portal/devices", icon: "server", group: "purchases", optional: true },
-  { id: "learning", href: "/learning", icon: "book", group: "study" },
-  { id: "certificates", href: "/learning/certifications", icon: "shield", group: "study" }
+  { id: "learning", href: "/portal/learning", icon: "book", group: "study" },
+  { id: "certificates", href: "/portal/certificates", icon: "shield", group: "study" }
 ];
 export const CABINET_GROUPS: CabinetGroup[] = ["account", "purchases", "study"];
 
@@ -37,7 +36,7 @@ export function legacyPortalPath(section: string | null | undefined): string {
     case "wallet": return "/portal/wallet";
     case "monitoring": case "subscriptions": return "/portal/devices";
     case "messages": return "/portal/messages";
-    case "learning": return "/learning";
+    case "learning": return "/portal/learning";
     case "store": return "/store";
     default: return "/portal";
   }

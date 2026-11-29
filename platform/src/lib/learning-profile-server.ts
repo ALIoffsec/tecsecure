@@ -88,21 +88,22 @@ export async function learningXpEvents(userId: string): Promise<{ at: Date; xp: 
  * Everything comes from what is recorded; nothing is made up when a count is zero.
  */
 export async function myLearningData(userId: string) {
-  const [practice, events, last, labsCatalog, modulesCatalog, examsCatalog, account] = await Promise.all([
+  const [practice, events, last, labsCatalog, modulesCatalog, examsCatalog, account, labsDone, tasksSolved] = await Promise.all([
     getProfilePractice(userId),
     learningXpEvents(userId),
     prisma.learningProgress.findFirst({ where: { userId }, orderBy: { completedAt: "desc" }, select: { moduleSlug: true } }),
     getPublishedLearningDocuments("lab"),
     getPublishedLearningDocuments("module"),
     getPublishedLearningDocuments("exam"),
-    prisma.user.findUnique({ where: { id: userId }, select: { rewardPoints: true } })
+    prisma.user.findUnique({ where: { id: userId }, select: { rewardPoints: true } }),
+    prisma.learningLabCompletion.count({ where: { userId } }),
+    prisma.learningLabTask.count({ where: { userId } })
   ]);
   const xp = events.reduce((sum, event) => sum + event.xp, 0);
   const level = levelForXp(xp);
   const weeks = weeklyXp(events);
   const done = new Set(practice.progress.completedSections.map(item => `${item.moduleSlug}:${item.sectionIndex}`));
   const modulesDone = new Set(practice.progress.completions.map(item => item.moduleSlug));
-  const labsDone = await prisma.learningLabCompletion.count({ where: { userId } });
   const lastModule = last ? modulesCatalog.find(module => module.slug === last.moduleSlug) : undefined;
   const nextIndex = lastModule ? lastModule.sections.findIndex((_, index) => !done.has(`${lastModule.slug}:${index}`)) : -1;
   const activePath = practice.progress.paths
@@ -120,6 +121,20 @@ export async function myLearningData(userId: string) {
       exams: examsCatalog.length,
       labs: { done: labsDone, total: labsCatalog.length }
     },
+    // The profile's lists: modules under way (each to its next lesson), modules finished, paths started.
+    inProgress: modulesCatalog.flatMap(module => {
+      if (modulesDone.has(module.slug) || !module.sections.length) return [];
+      const doneCount = module.sections.filter((_, index) => done.has(`${module.slug}:${index}`)).length;
+      if (!doneCount) return [];
+      const next = module.sections.findIndex((_, index) => !done.has(`${module.slug}:${index}`));
+      return [{ slug: module.slug, title: module.title, percent: Math.round((doneCount / module.sections.length) * 100), lesson: next >= 0 ? next + 1 : null }];
+    }).sort((a, b) => b.percent - a.percent),
+    completed: practice.progress.completions.map(item => ({ slug: item.moduleSlug, title: item.title, completedAt: item.completedAt })),
+    paths: practice.progress.paths
+      .filter(path => path.done > 0)
+      .map(path => ({ slug: path.slug, title: path.title, percent: path.total ? Math.round((path.done / path.total) * 100) : 0 }))
+      .sort((a, b) => b.percent - a.percent),
+    practice: { labsDone, labsTotal: labsCatalog.length, tasksSolved },
     resume: lastModule ? {
       slug: lastModule.slug, title: lastModule.title,
       lesson: nextIndex >= 0 ? { number: nextIndex + 1, title: lastModule.sections[nextIndex].title } : null,
@@ -129,3 +144,15 @@ export async function myLearningData(userId: string) {
 }
 
 export type MyLearningData = Awaited<ReturnType<typeof myLearningData>>;
+
+/** One line for the learning home: the module to continue and how far it is (null with nothing started). */
+export async function learningResumeLine(userId: string) {
+  const [last, modules] = await Promise.all([
+    prisma.learningProgress.findFirst({ where: { userId }, orderBy: { completedAt: "desc" }, select: { moduleSlug: true } }),
+    getPublishedLearningDocuments("module")
+  ]);
+  const module = last ? modules.find(item => item.slug === last.moduleSlug) : undefined;
+  if (!module) return null;
+  const done = await prisma.learningProgress.count({ where: { userId, moduleSlug: module.slug } });
+  return { slug: module.slug, title: module.title, percent: module.sections.length ? Math.min(100, Math.round((done / module.sections.length) * 100)) : 0 };
+}

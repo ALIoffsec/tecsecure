@@ -245,7 +245,7 @@ export function LearningCatalog(props: LearningCatalogProps) {
 
       {exams && <section className="learn-block">
         <div className="section-head learn-section-title">
-          <div><span className="eyebrow">{tx.eyebrow}</span><h1 className="page-title">{tx.catalogExams}</h1></div>
+          <div>{props.section === "exams" && props.accountRequired ? <h1 className="page-title">{tx.catalogExams}</h1> : <h2 className="page-title">{tx.catalogExams}</h2>}</div>
           <Link className="button secondary" href={props.section === "exams" && props.accountRequired ? "/login?next=%2Flearning%2Fpractice%2Fexams" : "/learning/practice/exams"}>{tx.examsOpen}</Link>
         </div>
         <p className="learn-source-note">{tx.catalogExamsDescription}</p>

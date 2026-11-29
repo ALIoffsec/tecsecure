@@ -10,13 +10,15 @@ type Context = { params: Promise<{ id: string }> };
 const PUBLIC_CACHE = "public, max-age=31536000, immutable";
 const PRIVATE_CACHE = "private, no-store";
 
-async function canRead(asset: { private: boolean; ownerId: string | null }) {
+async function canRead(id: string, asset: { private: boolean; ownerId: string | null }) {
   if (!asset.private) return true;
   const user = await getCurrentUser();
   if (user && asset.ownerId === user.id) return true;
   if (!user || user.role === "CUSTOMER") return false;
   // Payment proofs reach staff through wallet requests, orders and invoice payments.
-  return !isResponse(await requireModuleApi("WALLET")) || !isResponse(await requireModuleApi("PRODUCTS")) || !isResponse(await requireModuleApi("PAYMENTS"));
+  if (!isResponse(await requireModuleApi("WALLET")) || !isResponse(await requireModuleApi("PRODUCTS")) || !isResponse(await requireModuleApi("PAYMENTS"))) return true;
+  // A role-exam report reaches the staff who grade learning.
+  return !isResponse(await requireModuleApi("CONTENT")) && Boolean(await prisma.learningRoleExamAttempt.findFirst({ where: { reportMediaId: id }, select: { id: true } }).catch(() => null));
 }
 
 export async function HEAD(_request: Request, context: Context) {
@@ -25,7 +27,7 @@ export async function HEAD(_request: Request, context: Context) {
     where: { id },
     select: { mimeType: true, sizeBytes: true, private: true, ownerId: true }
   });
-  if (!asset || !(await canRead(asset))) return new Response(null, { status: 404 });
+  if (!asset || !(await canRead(id, asset))) return new Response(null, { status: 404 });
   return new Response(null, {
     headers: {
       "Content-Type": asset.mimeType,
@@ -44,7 +46,7 @@ export async function GET(request: Request, context: Context) {
     select: { name: true, mimeType: true, data: true, private: true, ownerId: true }
   });
   // A private asset answers 404, not 403, so its existence is not disclosed.
-  if (!asset || !(await canRead(asset))) return new Response("Not found", { status: 404 });
+  if (!asset || !(await canRead(id, asset))) return new Response("Not found", { status: 404 });
   // ?w= asks for a smaller copy of a public image (thumbnails, carousels). Unknown widths, private files
   // and videos get the original, so old links and the video fallback keep working.
   const width = Number(new URL(request.url).searchParams.get("w"));

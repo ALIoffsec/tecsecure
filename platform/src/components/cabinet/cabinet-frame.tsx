@@ -19,6 +19,7 @@ export function CabinetFrame({ user, nav, unread, children }: { user: CabinetUse
       <div className="cab-content">
         {pathname !== "/portal" && <CabinetHeader user={user} unread={unread} />}
         {children}
+        {pathname === "/portal" && <div className="cab-phone-menu"><CabinetNav state={nav} unread={unread} /></div>}
       </div>
     </div>
   </div>;

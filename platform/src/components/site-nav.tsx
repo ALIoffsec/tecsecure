@@ -7,7 +7,6 @@ import { useSitePreferences } from "./site-preferences";
 import { UiIcon, type IconName } from "./ui-icon";
 import { CartIcon, useCart } from "./cart";
 import { HelpHeaderButton } from "./help-panel";
-import { AccountMenu } from "./account-menu";
 import { siteCopy } from "@/lib/site-copy";
 import type { Locale } from "@/lib/messages";
 import { AppInstallButton } from "./app-install-button";
@@ -52,8 +51,6 @@ function ShopCartButton({ typing }: { typing: boolean }) {
     {count > 0 && <span className="shop-cart-fab-count" key={count}>{count}</span>}
   </Link>;
 }
-
-const accountMenuLabel = { uz: "Hisob menyusi", ru: "Меню аккаунта", en: "Account menu" } as const;
 
 export function SiteNav() {
   const { locale, setLocale, theme, setTheme, t, openCookieSettings } = useSitePreferences();
@@ -127,9 +124,8 @@ export function SiteNav() {
             <span className="portal-search-label">{c.search.trigger}</span><kbd>Ctrl K</kbd>
           </Link>
           <HelpHeaderButton />
-          {/* One click opens the profile; the small chevron beside it opens the account menu (as the phone's dock does). */}
-          <Link className="portal-account" href="/portal" aria-current={pathname.startsWith("/portal") ? "page" : undefined}><UiIcon name="user" /><span>{c.nav.account}</span></Link>
-          <AccountMenu className="portal-icon-link portal-account-more" label={accountMenuLabel[locale]}><UiIcon name="chevronRight" size={14} /></AccountMenu>
+          {/* One button straight to the profile (a guest is sent on to sign in), the same as the phone's dock. */}
+          <Link className="portal-account" href="/portal" aria-current={pathname.startsWith("/portal") ? "page" : undefined}><span className="portal-account-avatar" aria-hidden="true"><UiIcon name="user" size={16} /></span><span>{c.nav.account}</span></Link>
           <button ref={toggle} type="button" className="portal-icon-link portal-menu-toggle" aria-expanded={open} aria-controls="portal-menu" aria-label={open ? c.nav.close : c.nav.menu} onClick={() => setOpen(value => !value)}>
             <span className="portal-burger" data-open={open} aria-hidden="true"><i /><i /></span>
           </button>

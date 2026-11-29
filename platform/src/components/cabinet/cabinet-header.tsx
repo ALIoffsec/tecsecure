@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useSitePreferences } from "@/components/site-preferences";
 import { UiIcon } from "@/components/ui-icon";
-import { AccountMenu } from "@/components/account-menu";
 import { unreadBadge } from "@/lib/notifications";
 import { formatNumber } from "@/lib/format";
 import type { CabinetUser } from "./cabinet-frame";
@@ -26,7 +25,7 @@ export function CabinetHeader({ user, unread, home }: { user: CabinetUser; unrea
   const { locale } = useSitePreferences();
   const w = words[locale];
   const badge = unreadBadge(unread);
-  const avatar = <AccountMenu className="cab-avatar cab-avatar-button" label={w.menu} who={{ name: user.name, maskedPhone: user.maskedPhone }}>{user.name.slice(0, 1).toUpperCase()}</AccountMenu>;
+  const avatar = <span className="cab-avatar cab-avatar-button" aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span>;
   const bell = <Link className="button ghost cab-bell" href="/portal/notifications" aria-label={badge ? `${w.bell}, ${w.unread(unread)}` : w.bell}>
     <UiIcon name="bell" />
     {badge && <span className="cab-bell-count" aria-hidden="true">{badge}</span>}

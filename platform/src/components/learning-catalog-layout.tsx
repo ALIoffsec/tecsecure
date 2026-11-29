@@ -7,9 +7,9 @@ import { useSitePreferences } from "@/components/site-preferences";
 import { UiIcon } from "@/components/ui-icon";
 
 const words = {
-  uz: { nav: "Ta’lim bo‘limlari", home: "Mening o‘qishim", modules: "Modullar", paths: "Yo‘llar", certifications: "Sertifikatlar", labs: "Laboratoriyalar" },
-  ru: { nav: "Разделы обучения", home: "Моё обучение", modules: "Модули", paths: "Пути", certifications: "Сертификаты", labs: "Лаборатории" },
-  en: { nav: "Learning sections", home: "My learning", modules: "Modules", paths: "Paths", certifications: "Certificates", labs: "Labs" }
+  uz: { nav: "Ta’lim bo‘limlari", home: "Ta’lim bosh sahifasi", modules: "Modullar", paths: "Yo‘llar", certifications: "Sertifikatlar", labs: "Laboratoriyalar" },
+  ru: { nav: "Разделы обучения", home: "Главная обучения", modules: "Модули", paths: "Пути", certifications: "Сертификаты", labs: "Лаборатории" },
+  en: { nav: "Learning sections", home: "Learning home", modules: "Modules", paths: "Paths", certifications: "Certificates", labs: "Labs" }
 } as const;
 
 type Tab = "home" | "modules" | "paths" | "certifications" | "labs";
