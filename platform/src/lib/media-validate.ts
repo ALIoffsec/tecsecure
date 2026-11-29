@@ -11,6 +11,11 @@ export function sniffMediaType(bytes: Uint8Array): string | null {
   return null;
 }
 
+/** A PDF file (for exam reports only; the other uploads stay images and video). */
+export function isPdf(bytes: Uint8Array): boolean {
+  return bytes.length > 8 && String.fromCharCode(...bytes.subarray(0, 5)) === "%PDF-";
+}
+
 /** Parses a single-range "bytes=a-b" header. Returns null when absent/unsupported, "invalid" when unsatisfiable. */
 export function parseByteRange(header: string | null, size: number): { start: number; end: number } | "invalid" | null {
   const match = header?.match(/^bytes=(\d*)-(\d*)$/);

@@ -69,7 +69,8 @@ export async function GET(request: Request, context: Context) {
   }
   const headers: Record<string, string> = {
     "Content-Type": asset.mimeType,
-    "Content-Disposition": `inline; filename="${asset.name.replace(/[^\x20-\x7e]|["\\]/g, "_")}"`,
+    // A PDF is downloaded rather than opened inside the site.
+    "Content-Disposition": `${asset.mimeType === "application/pdf" ? "attachment" : "inline"}; filename="${asset.name.replace(/[^\x20-\x7e]|["\\]/g, "_")}"`,
     "Accept-Ranges": "bytes",
     "Cache-Control": asset.private ? PRIVATE_CACHE : PUBLIC_CACHE,
     "X-Content-Type-Options": "nosniff"

@@ -8,7 +8,7 @@ import { useLearningCatalog } from "./learning-catalog-context";
 import { LearningCardArt, getPathArtCategory } from "./learning-card-art";
 import { useLearningText } from "./learning-shared";
 import { CertificateArt } from "./certificate-badge";
-import { ROLE_CERTIFICATIONS } from "@/lib/role-certifications";
+import { certificateArtName, type RoleCertification } from "@/lib/role-certifications";
 import type { Category } from "@/lib/learning-demo";
 
 type Direction = "network" | "security" | "cctv";
@@ -46,7 +46,7 @@ export type LearningHomeResume = { slug: string; title: { uz: string; ru: string
  * continue at the top; anyone else a one-line title and three direction chips that filter what follows.
  * Then paths as large cards, the modules people finish most, the four certificates and one live lab card.
  */
-export function LearningHome({ resume, popular, popularFromData }: { resume: LearningHomeResume; popular: string[]; popularFromData: boolean }) {
+export function LearningHome({ resume, popular, popularFromData, certs: allCerts }: { resume: LearningHomeResume; popular: string[]; popularFromData: boolean; certs: RoleCertification[] }) {
   const { locale } = useSitePreferences();
   const { tx, pick } = useLearningText();
   const w = words[locale];
@@ -64,7 +64,7 @@ export function LearningHome({ resume, popular, popularFromData }: { resume: Lea
   };
   const paths = catalog.paths.map(path => ({ path, category: pathCategory(path.slug, path.modules) })).filter(item => inDirection(item.category));
   const modules = popular.map(slug => catalog.modules.find(module => module.slug === slug)).filter((module): module is NonNullable<typeof module> => Boolean(module) && inDirection(module!.category)).slice(0, 6);
-  const certs = ROLE_CERTIFICATIONS.filter(cert => !direction || certDirection[cert.slug] === direction);
+  const certs = allCerts.filter(cert => !direction || certDirection[cert.slug] === direction);
 
   return <div className="container learn-front">
     {resume && resumeModule
@@ -111,7 +111,7 @@ export function LearningHome({ resume, popular, popularFromData }: { resume: Lea
     {certs.length > 0 && <section className="learn-front-section learn-front-certs" aria-labelledby="lf-certs">
       <div className="learn-front-section-head"><h2 id="lf-certs">{w.certificates}</h2><Link className="text-link" href="/learning/certifications">{w.seeAll}</Link></div>
       <ul className="learn-front-cert-grid">{certs.map(cert => <li key={cert.slug}><Link className="learn-front-cert" href={`/learning/certifications/${cert.slug}`}>
-        <CertificateArt slug={cert.slug} acronym={cert.acronym} variant="card" />
+        <CertificateArt slug={cert.slug} acronym={cert.acronym} name={certificateArtName(cert)} theme={cert.art} variant="card" />
         <span><strong>{cert.title[locale]}</strong><small>{cert.role[locale]}</small></span>
       </Link></li>)}</ul>
     </section>}

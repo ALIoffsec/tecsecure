@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSitePreferences } from "./site-preferences";
 import { UiIcon } from "./ui-icon";
 import { CertificateArt } from "./certificate-badge";
-import { ROLE_CERTIFICATIONS, ROLE_EXAM_RULES, ROLE_EXAMS_OPEN, type Locale3, type RoleCertification } from "@/lib/role-certifications";
+import { certificateArtName, roleExamOpen, type Locale3, type RoleCertification } from "@/lib/role-certifications";
 
 const words = {
   uz: {
@@ -17,7 +17,7 @@ const words = {
     pass: "O‘tish mezoni", passText: "Barcha majburiy bayroqlar topilgan va hisobot «o‘tdi» deb baholangan bo‘lishi kerak.",
     attempts: "Urinishlar va qayta topshirish", attemptsText: (n: number) => `Bitta imtihon to‘lovida ${n} ta urinish. «Qayta topshirish» bahosida xodim izohi bo‘yicha hisobotni tuzatib, ikkinchi urinishda topshirasiz.`,
     verify: "Sertifikatni tekshirish", verifyText: "Har sertifikatning noyob ID raqami va ommaviy tekshirish sahifasi bor. Ish beruvchi havola orqali haqiqiyligini ko‘radi.",
-    price: "Narx", priceText: "Imtihon narxi TEC’da, imtihon ochilganda shu yerda ko‘rsatiladi.",
+    price: "Narx", priceText: "Imtihon narxi TEC’da, imtihon ochilganda shu yerda ko‘rsatiladi.", priceValue: (n: number, a: number) => `${n} TEC — ${a} urinish uchun bitta vaucher`, result: (n: number) => `Natija hisobot topshirilgandan keyin ${n} ish kuni ichida.`,
     faq: "Savollar", faqItems: [
       ["Avvalgi test sertifikatlarim nima bo‘ladi?", "Ular bekor qilinmaydi: «avvalgi dastur» belgisi bilan ro‘yxatda va tekshirish sahifasida ishlashda davom etadi."],
       ["Test savollari qoladimi?", "Ha, ular tayyorgarlik testi — ko‘nikma nishoni sifatida qoladi, lekin sertifikat bermaydi."],
@@ -35,7 +35,7 @@ const words = {
     pass: "Критерий сдачи", passText: "Найдены все обязательные флаги, и отчёт оценён как «сдано».",
     attempts: "Попытки и пересдача", attemptsText: (n: number) => `Одна оплата экзамена даёт ${n} попытки. При оценке «пересдача» вы исправляете отчёт по комментарию и сдаёте во второй попытке.`,
     verify: "Проверка сертификата", verifyText: "У каждого сертификата уникальный ID и публичная страница проверки. Работодатель видит подлинность по ссылке.",
-    price: "Цена", priceText: "Цена экзамена в TEC будет указана здесь, когда экзамен откроется.",
+    price: "Цена", priceText: "Цена экзамена в TEC будет указана здесь, когда экзамен откроется.", priceValue: (n: number, a: number) => `${n} TEC — один ваучер на попытки: ${a}`, result: (n: number) => `Результат — в течение ${n} рабочих дней после сдачи отчёта.`,
     faq: "Вопросы", faqItems: [
       ["Что будет с моими прежними тестовыми сертификатами?", "Они не отменяются: остаются в списке и на странице проверки с пометкой «прежняя программа»."],
       ["Тестовые вопросы останутся?", "Да, как подготовительный тест — значок навыка, но сертификат они не дают."],
@@ -53,7 +53,7 @@ const words = {
     pass: "To pass", passText: "Every required flag is found and the report is graded “passed”.",
     attempts: "Attempts and retakes", attemptsText: (n: number) => `One exam payment gives ${n} attempts. On “resubmit” you fix the report from the comments and hand it in on the second attempt.`,
     verify: "Verifying a certificate", verifyText: "Every certificate has a unique ID and a public verification page. An employer sees that it is genuine from the link.",
-    price: "Price", priceText: "The exam price in TEC is shown here once the exam opens.",
+    price: "Price", priceText: "The exam price in TEC is shown here once the exam opens.", priceValue: (n: number, a: number) => `${n} TEC — one voucher for ${a} attempts`, result: (n: number) => `The result comes within ${n} working days of handing in the report.`,
     faq: "Questions", faqItems: [
       ["What happens to my earlier test certificates?", "They are not cancelled: they stay in the list and on the verification page, marked “previous programme”."],
       ["Do the test questions stay?", "Yes, as a preparation test — a skill badge, but they give no certificate."],
@@ -63,16 +63,16 @@ const words = {
   }
 } as const;
 
-/** The four role certificates as cards, for the certificates page. */
-export function RoleCertificationsGrid() {
+/** The role certificates as cards, for the certificates page. */
+export function RoleCertificationsGrid({ certs }: { certs: RoleCertification[] }) {
   const { locale } = useSitePreferences();
   const w = words[locale];
   return <section className="learn-block role-certs" aria-labelledby="role-certs-title">
     <h1 className="page-title" id="role-certs-title">{w.all}</h1>
     <p className="page-intro">{w.intro}</p>
-    <ul className="role-cert-grid">{ROLE_CERTIFICATIONS.map(cert => <li key={cert.slug}>
+    <ul className="role-cert-grid">{certs.map(cert => <li key={cert.slug}>
       <Link className="role-cert-card" href={`/learning/certifications/${cert.slug}`}>
-        <CertificateArt slug={cert.slug} acronym={cert.acronym} variant="card" certified={w.certified} />
+        <CertificateArt slug={cert.slug} acronym={cert.acronym} name={certificateArtName(cert)} theme={cert.art} variant="card" certified={w.certified} />
         <strong>{cert.title[locale]}</strong>
         <small>{w.forRole}: {cert.role[locale]}</small>
         <small>{w.days(cert.exam.days)}</small>
@@ -90,6 +90,7 @@ export function RoleCertificationView({ cert, modules, labs, signedIn }: { cert:
   const { locale } = useSitePreferences();
   const w = words[locale];
   const pick = (value: Locale3) => value[locale];
+  const open = roleExamOpen(cert);
   const ready = modules.every(item => item.done) && labs.every(item => item.done);
   const firstOpen = modules.find(item => !item.done);
   const list = (items: Item[], base: string) => <ul className="cab-group">{items.map(item => <li key={item.slug}><Link className="cab-group-row" href={`${base}/${item.slug}`}>
@@ -98,17 +99,19 @@ export function RoleCertificationView({ cert, modules, labs, signedIn }: { cert:
     <span className="cab-group-chevron" aria-hidden="true"><UiIcon name="chevronRight" size={16} /></span>
   </Link></li>)}</ul>;
   return <article className="role-cert-page">
-    <CertificateArt slug={cert.slug} acronym={cert.acronym} variant="hero" certified={w.certified} className="role-cert-art"
-      stats={[{ label: w.modules, value: String(modules.length) }, { label: w.labs, value: String(labs.length) }, { label: w.examLabel, value: w.days(cert.exam.days).split(" ")[0] }, { label: w.attemptsLabel, value: String(ROLE_EXAM_RULES.attemptsPerVoucher) }]} />
+    <CertificateArt slug={cert.slug} acronym={cert.acronym} name={certificateArtName(cert)} theme={cert.art} variant="hero" certified={w.certified} className="role-cert-art"
+      stats={[{ label: w.modules, value: String(modules.length) }, { label: w.labs, value: String(labs.length) }, { label: w.examLabel, value: String(cert.exam.days) }, { label: w.attemptsLabel, value: String(cert.attempts) }]} />
     <header className="role-cert-hero">
       <div>
         <h1 className="page-title">{pick(cert.title)}</h1>
         <p className="page-intro">{w.forRole}: {pick(cert.role)} · {w.days(cert.exam.days)}</p>
+        <p>{pick(cert.description)}</p>
         <div className="journey-actions">
-          {ROLE_EXAMS_OPEN && ready
+          {open && ready
             ? <Link className="button" href={`/learning/certifications/${cert.slug}/exam`}>{w.begin}</Link>
             : <Link className="button" href={firstOpen ? `/learning/${firstOpen.slug}` : "/learning/modules"}>{w.start}</Link>}
-          {!ROLE_EXAMS_OPEN && <span className="muted">{w.soon}</span>}
+          {open && signedIn && !ready && <Link className="button secondary" href={`/learning/certifications/${cert.slug}/exam`}>{w.begin}</Link>}
+          {!open && <span className="muted">{w.soon}</span>}
         </div>
       </div>
     </header>
@@ -130,11 +133,11 @@ export function RoleCertificationView({ cert, modules, labs, signedIn }: { cert:
       </dl>
     </section>
 
-    <section className="panel-card" aria-labelledby="rc-submit"><h2 id="rc-submit">{w.submit}</h2><ol>{w.steps.map(step => <li key={step}>{step}</li>)}</ol></section>
-    <section className="panel-card" aria-labelledby="rc-pass"><h2 id="rc-pass">{w.pass}</h2><p>{w.passText}</p></section>
-    <section className="panel-card" aria-labelledby="rc-attempts"><h2 id="rc-attempts">{w.attempts}</h2><p>{w.attemptsText(ROLE_EXAM_RULES.attemptsPerVoucher)}</p></section>
+    <section className="panel-card" aria-labelledby="rc-submit"><h2 id="rc-submit">{w.submit}</h2><ol>{w.steps.map(step => <li key={step}>{step}</li>)}</ol>{cert.resultDays !== null && <p className="muted">{w.result(cert.resultDays)}</p>}</section>
+    <section className="panel-card" aria-labelledby="rc-pass"><h2 id="rc-pass">{w.pass}</h2><p>{pick(cert.passCriteria)}</p></section>
+    <section className="panel-card" aria-labelledby="rc-attempts"><h2 id="rc-attempts">{w.attempts}</h2><p>{w.attemptsText(cert.attempts)}</p></section>
     <section className="panel-card" aria-labelledby="rc-verify"><h2 id="rc-verify">{w.verify}</h2><p>{w.verifyText}</p></section>
-    <section className="panel-card" aria-labelledby="rc-price"><h2 id="rc-price">{w.price}</h2><p>{w.priceText}</p></section>
-    <section className="panel-card" aria-labelledby="rc-faq"><h2 id="rc-faq">{w.faq}</h2>{w.faqItems.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>
+    <section className="panel-card" aria-labelledby="rc-price"><h2 id="rc-price">{w.price}</h2><p>{cert.priceTec !== null ? w.priceValue(cert.priceTec, cert.attempts) : w.priceText}</p></section>
+    {cert.faq.length > 0 && <section className="panel-card" aria-labelledby="rc-faq"><h2 id="rc-faq">{w.faq}</h2>{cert.faq.map(item => <details key={item.q.en}><summary>{pick(item.q)}</summary><p>{pick(item.a)}</p></details>)}</section>}
   </article>;
 }

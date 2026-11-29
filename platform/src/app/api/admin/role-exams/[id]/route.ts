@@ -4,6 +4,7 @@ import { isResponse, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readJson } from "@/lib/practice-server";
 import { checkReview } from "@/lib/role-exam-rules";
+import { loadRoleCertification } from "@/lib/role-certifications-server";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (!attempt) return Response.json({ error: "Urinish topilmadi." }, { status: 404 });
   const check = checkReview(attempt, parsed.data.decision, parsed.data.feedback);
   if (!check.ok) return Response.json({ error: check.error }, { status: 409 });
+  const cert = await loadRoleCertification(attempt.certSlug);
   const result = await prisma.$transaction(async tx => {
     const graded = await tx.learningRoleExamAttempt.updateMany({
       where: { id, decision: null, submittedAt: { not: null } },
@@ -38,10 +40,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (check.decision === "PASSED") {
       const existing = await tx.learningCertificate.findUnique({ where: { userId_examSlug: { userId: attempt.userId, examSlug: attempt.certSlug } }, select: { code: true } });
       code = existing?.code ?? (await tx.learningCertificate.create({
-        data: { code: certificateCode(), userId: attempt.userId, examSlug: attempt.certSlug, scorePercent: 100, holderName: attempt.user.name.trim().slice(0, 120) || null },
+        data: { code: certificateCode(), userId: attempt.userId, examSlug: attempt.certSlug, scorePercent: 100, holderName: attempt.user.name.trim().slice(0, 120) || null, titleSnapshot: cert?.title.en ?? null, acronymSnapshot: cert?.acronym ?? null },
         select: { code: true }
       })).code;
     }
+    // The learner hears the result in the bell (and their exam page shows it with the comments).
+    await tx.notification.create({ data: { userId: attempt.userId, channel: "IN_APP", event: check.decision === "PASSED" ? "ROLE_EXAM_PASSED" : "ROLE_EXAM_RESUBMIT", status: "UNREAD", payload: { certSlug: attempt.certSlug, code } } });
     await tx.auditLog.create({ data: { actorId: staff.id, action: check.decision === "PASSED" ? "ROLE_EXAM_PASSED" : "ROLE_EXAM_RESUBMIT", entity: "LearningRoleExamAttempt", entityId: id, metadata: { certSlug: attempt.certSlug, attempt: attempt.attempt, code } } });
     return { code };
   });

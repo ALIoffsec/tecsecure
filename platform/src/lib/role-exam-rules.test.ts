@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canStartRoleExam, canSubmitReport, checkReview, roleExamDeadline, REPORT_GRACE_MS } from "./role-exam-rules";
+import { canStartRoleExam, canSubmitReport, checkReview, roleExamCharge, roleExamDeadline, REPORT_GRACE_MS } from "./role-exam-rules";
 
 const now = new Date("2026-12-01T10:00:00Z");
 const base = { open: true, ready: true, attemptsAllowed: 2, now };
@@ -40,4 +40,11 @@ test("a grade needs a handed-in report, and a resubmit needs a comment", () => {
   assert.equal(checkReview(handed, "MAYBE", "").ok, false);
   assert.deepEqual(checkReview(handed, "PASSED", "  Good report  "), { ok: true, decision: "PASSED", feedback: "Good report" });
   assert.equal(checkReview({ ...handed, decision: "PASSED" }, "PASSED", "").ok, false);
+});
+
+test("the voucher is paid once, on the first attempt", () => {
+  assert.equal(roleExamCharge(1, 300), 300);
+  assert.equal(roleExamCharge(2, 300), 0);
+  assert.equal(roleExamCharge(1, null), 0);
+  assert.equal(roleExamCharge(1, 0), 0);
 });

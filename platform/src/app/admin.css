@@ -148,3 +148,22 @@
 #app-shell .admin-thread p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 #app-shell .admin-inbox-row { flex-wrap: wrap; align-items: flex-start; gap: 8px 14px; }
 #app-shell .admin-inbox-row > div { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+
+/* Home page block editor */
+#app-shell .admin-home-layout { display: grid; gap: 14px; }
+#app-shell .hl-langs { max-width: 220px; }
+#app-shell .hl-blocks, #app-shell .hl-chosen { margin: 0; padding: 0; list-style: none; }
+#app-shell .hl-row { gap: 10px; flex-wrap: nowrap; }
+#app-shell .hl-row .cab-group-label { flex: 1; min-width: 0; }
+#app-shell .hl-grip { color: var(--muted); cursor: grab; letter-spacing: -2px; user-select: none; }
+#app-shell .hl-icon { display: grid; flex: none; width: 34px; height: 34px; place-items: center; padding: 0; color: var(--text); font: inherit; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 10px; background: var(--glass-control); cursor: pointer; }
+#app-shell .hl-icon:disabled { opacity: .35; cursor: default; }
+#app-shell .hl-switch { display: inline-flex; flex: none; }
+#app-shell .hl-panel { display: grid; gap: 12px; padding: 4px 12px 14px 40px; }
+#app-shell .hl-picker { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+#app-shell .hl-picker legend { margin-bottom: 6px; color: var(--muted); font-size: .85rem; font-weight: 600; }
+#app-shell .hl-search { max-width: 360px; }
+#app-shell .hl-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#app-shell .hl-preview iframe { width: 100%; height: 640px; margin-top: 8px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 16px; background: var(--bg); }
+#app-shell .home-paths-row { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 16px; }
+@media (max-width: 900px) { #app-shell .hl-panel { padding-left: 12px; } #app-shell .hl-row { flex-wrap: wrap; } #app-shell .hl-preview iframe { height: 520px; } }

@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requirePracticeUser } from "@/lib/practice-server";
-import { ROLE_EXAM_RULES, ROLE_EXAMS_OPEN, getRoleCertification, requirementProgress } from "@/lib/role-certifications";
-import { canStartRoleExam, roleExamDeadline } from "@/lib/role-exam-rules";
+import { requirementProgress, roleExamOpen } from "@/lib/role-certifications";
+import { loadRoleCertification } from "@/lib/role-certifications-server";
+import { canStartRoleExam, roleExamCharge, roleExamDeadline } from "@/lib/role-exam-rules";
 
 export const runtime = "nodejs";
 
@@ -10,14 +11,15 @@ const refusals = {
   notReady: "Avval barcha talab qilingan modul va laboratoriyalarni tugating.",
   passed: "Bu sertifikat allaqachon olingan.",
   active: "Sizda tugallanmagan yoki baholanishini kutayotgan urinish bor.",
-  used: "Urinishlar tugagan."
+  used: "Urinishlar tugagan.",
+  balance: "TEC balansingiz yetarli emas."
 } as const;
 
 /** Starts a practical exam: one at a time per learner and certificate, never past the attempts allowed. */
 export async function POST(_request: Request, context: { params: Promise<{ slug: string }> }) {
   const auth = await requirePracticeUser();
   if ("error" in auth) return auth.error;
-  const cert = getRoleCertification((await context.params).slug);
+  const cert = await loadRoleCertification((await context.params).slug);
   if (!cert) return Response.json({ error: "Sertifikat topilmadi." }, { status: 404 });
   const userId = auth.user.id;
   const [modules, labs] = await Promise.all([
@@ -30,9 +32,16 @@ export async function POST(_request: Request, context: { params: Promise<{ slug:
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`role-exam:${userId}:${cert.slug}`}))`;
     const attempts = await tx.learningRoleExamAttempt.findMany({ where: { userId, certSlug: cert.slug }, select: { attempt: true, deadlineAt: true, submittedAt: true, decision: true } });
     const now = new Date();
-    const check = canStartRoleExam({ open: ROLE_EXAMS_OPEN, ready, attempts, attemptsAllowed: ROLE_EXAM_RULES.attemptsPerVoucher, now });
+    const check = canStartRoleExam({ open: roleExamOpen(cert), ready, attempts, attemptsAllowed: cert.attempts, now });
     if (!check.ok) return check;
+    // The fee is taken from TEC in the same transaction, only when the balance covers it.
+    const charge = roleExamCharge(check.attempt, cert.priceTec);
+    if (charge > 0) {
+      const debit = await tx.user.updateMany({ where: { id: userId, rewardPoints: { gte: charge } }, data: { rewardPoints: { decrement: charge } } });
+      if (debit.count !== 1) return { ok: false as const, reason: "balance" as const };
+    }
     const created = await tx.learningRoleExamAttempt.create({ data: { userId, certSlug: cert.slug, attempt: check.attempt, startedAt: now, deadlineAt: roleExamDeadline(now, cert.exam.days) }, select: { id: true, deadlineAt: true } });
+    await tx.auditLog.create({ data: { actorId: userId, action: "ROLE_EXAM_STARTED", entity: "LearningRoleExamAttempt", entityId: created.id, metadata: { certSlug: cert.slug, attempt: check.attempt, chargedTec: charge } } });
     return { ok: true as const, attempt: created };
   });
   if (!result.ok) return Response.json({ error: refusals[result.reason] }, { status: result.reason === "closed" ? 403 : 409 });

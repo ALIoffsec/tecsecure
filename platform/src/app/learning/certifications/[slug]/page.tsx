@@ -3,20 +3,20 @@ import { RoleCertificationView } from "@/components/role-certification-view";
 import { getCurrentUser } from "@/lib/auth";
 import { getPublishedLearningDocuments } from "@/lib/learning-content";
 import { prisma } from "@/lib/prisma";
-import { getRoleCertification } from "@/lib/role-certifications";
+import { loadRoleCertification } from "@/lib/role-certifications-server";
 import { pageMetadata } from "@/lib/structured-data";
 
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const cert = getRoleCertification((await params).slug);
+  const cert = await loadRoleCertification((await params).slug);
   if (!cert) return {};
   return pageMetadata({ path: `/learning/certifications/${cert.slug}`, title: `${cert.acronym} — ${cert.title.uz}`, description: `${cert.role.uz}: ${cert.proves.map(item => item.uz).join(", ")}.` });
 }
 
 /** A role certificate's own page, with the signed-in learner's progress on each requirement. */
 export default async function RoleCertificationPage({ params }: { params: Promise<{ slug: string }> }) {
-  const cert = getRoleCertification((await params).slug);
+  const cert = await loadRoleCertification((await params).slug);
   if (!cert) notFound();
   const [user, modules, labs] = await Promise.all([getCurrentUser(), getPublishedLearningDocuments("module"), getPublishedLearningDocuments("lab")]);
   const [modulesDone, labsDone] = user

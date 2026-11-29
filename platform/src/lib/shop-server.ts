@@ -19,7 +19,10 @@ export async function currentShopOwner(): Promise<{ user: AuthUser; shop: Awaite
   const user = await getCurrentUser();
   if (!user) return Response.json({ error: "Kirish talab qilinadi." }, { status: 401 });
   if (user.role !== "CUSTOMER") return Response.json({ error: "Xodim hisobi do‘kon ocha olmaydi. Mijoz hisobi bilan kiring.", code: "STAFF_ACCOUNT" }, { status: 403 });
-  return { user, shop: await loadShop(user.id) };
+  const shop = await loadShop(user.id);
+  // An archived shop is closed for good: its owner keeps no access to the seller panel.
+  if (shop?.status === "ARCHIVED") return Response.json({ error: "Do‘koningiz yopilgan.", code: "SHOP_ARCHIVED" }, { status: 403 });
+  return { user, shop };
 }
 
 export async function loadShop(ownerId: string) {

@@ -5,7 +5,8 @@ import { useState } from "react";
 import { useSitePreferences } from "@/components/site-preferences";
 import { CertificateBadge } from "@/components/certificate-badge";
 import { formatDate } from "@/lib/format";
-import { ROLE_EXAMS_OPEN, type Locale3 } from "@/lib/role-certifications";
+import type { Locale3 } from "@/lib/role-certifications";
+import type { ArtTheme } from "@/lib/certificate-art";
 
 const words = {
   uz: {
@@ -25,8 +26,8 @@ const words = {
   }
 } as const;
 
-export type EarnedCertificate = { code: string; slug: string; acronym: string; title: string; accent: string; issuedAt: string; legacy: boolean };
-export type CertificateSuggestion = { slug: string; acronym: string; title: Locale3; role: Locale3; proves: Locale3; modules: number; modulesTotal: number; labs: number; labsTotal: number; ready: boolean };
+export type EarnedCertificate = { code: string; slug: string; acronym: string; title: string; accent: string; issuedAt: string; legacy: boolean; artName?: string; theme?: ArtTheme };
+export type CertificateSuggestion = { slug: string; acronym: string; title: Locale3; role: Locale3; proves: Locale3; modules: number; modulesTotal: number; labs: number; labsTotal: number; ready: boolean; open: boolean; artName: string; theme: ArtTheme };
 
 function ShareButton({ code }: { code: string }) {
   const { locale } = useSitePreferences();
@@ -42,13 +43,13 @@ export function CertificatesView({ earned, suggestions }: { earned: EarnedCertif
   const { locale } = useSitePreferences();
   const w = words[locale];
   const card = (item: CertificateSuggestion) => <li className="cab-cert-next" key={item.slug}>
-    <CertificateBadge slug={item.slug} acronym={item.acronym} level={w.level} size={84} />
+    <CertificateBadge slug={item.slug} acronym={item.acronym} level={w.level} name={item.artName} theme={item.theme} size={84} />
     <div className="cab-cert-text">
       <strong>{item.title[locale]}</strong>
       <small>{w.forRole}: {item.role[locale]}</small>
       <p>{item.proves[locale]}</p>
       <small className="cab-cert-progress">{w.progress(item.modules, item.modulesTotal, item.labs, item.labsTotal)}</small>
-      <Link className="button" href={`/learning/certifications/${item.slug}`}>{item.ready && ROLE_EXAMS_OPEN ? w.enroll : w.prepare}</Link>
+      <Link className="button" href={`/learning/certifications/${item.slug}`}>{item.ready && item.open ? w.enroll : w.prepare}</Link>
     </div>
   </li>;
   return <>
@@ -57,7 +58,7 @@ export function CertificatesView({ earned, suggestions }: { earned: EarnedCertif
       ? <section className="cab-settings-section" aria-labelledby="cert-earned">
         <h2 id="cert-earned">{w.earned}</h2>
         <ul className="cab-cert-list">{earned.map(item => <li className="cab-cert-card" key={item.code}>
-          <CertificateBadge slug={item.slug} acronym={item.acronym} level={w.level} accent={item.accent} legacyLabel={item.legacy ? w.previous : undefined} size={96} />
+          <CertificateBadge slug={item.slug} acronym={item.acronym} level={w.level} name={item.artName} theme={item.theme} accent={item.accent} legacyLabel={item.legacy ? w.previous : undefined} size={96} />
           <div className="cab-cert-text">
             <strong>{item.title}</strong>
             <small>{item.acronym}{item.legacy ? ` · ${w.previous}` : ""}</small>

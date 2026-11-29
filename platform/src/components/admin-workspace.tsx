@@ -13,6 +13,7 @@ import { AdminOverview, type AdminOverviewData } from "@/components/admin-overvi
 import { siteCopy } from "@/lib/site-copy";
 import { StaffManagement } from "@/components/staff-management";
 import { SiteBlockManager, type SiteBlockRecord } from "@/components/site-block-manager";
+import { AdminHomeLayout } from "@/components/admin-home-layout";
 import { PortfolioManager } from "@/components/portfolio-manager";
 import { WalletReviewManager } from "@/components/wallet-panel";
 import { TecGiftManager } from "@/components/tec-gift-manager";
@@ -742,7 +743,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
           ))}</div> : <div className="empty-state">{t("noPendingPayments")}</div>}
           <p className="small muted">{t("paymentProviderWarning")}</p>
         </section>}
-        {availableSections.includes("content") && <div className={`admin-panel-section ${selectedSection === "content" ? "active" : ""}`}><AdminHomeFacts /><AdminPartnerBrands /><SiteBlockManager blocks={siteBlocks} /></div>}
+        {availableSections.includes("content") && <div className={`admin-panel-section ${selectedSection === "content" ? "active" : ""}`}><AdminHomeLayout /><AdminHomeFacts /><AdminPartnerBrands /><SiteBlockManager blocks={siteBlocks} /></div>}
         {availableSections.includes("portfolio") && <div className={`admin-panel-section ${selectedSection === "portfolio" ? "active" : ""}`}><PortfolioManager posts={portfolioPosts} /></div>}
         {availableSections.includes("wallet") && <div className={`admin-panel-section ${selectedSection === "wallet" ? "active" : ""}`}>
           {isPrivileged && <TecGiftManager users={users} actorId={actorId} />}

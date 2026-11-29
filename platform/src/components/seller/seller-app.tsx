@@ -39,6 +39,8 @@ async function signOut() {
  * products and balance, with a profile behind the home screen. Before the shop is active it shows the
  * application and its status only.
  */
+const archivedWords = { uz: "Do‘koningiz yopilgan. Buyurtma va to‘lov tarixi saqlangan; savollar bo‘lsa, biz bilan bog‘laning.", ru: "Ваш магазин закрыт. История заказов и выплат сохранена; по вопросам свяжитесь с нами.", en: "Your shop is closed. Its order and payout history is kept; contact us with any questions." } as const;
+
 export function SellerApp({ shop, staff, variant, initialOpen }: { shop: SellerShop | null; staff: boolean; variant: "telegram" | "web"; initialOpen?: string | null }) {
   const { locale } = useSitePreferences();
   const c = sellerAppCopy[locale];
@@ -69,6 +71,7 @@ export function SellerApp({ shop, staff, variant, initialOpen }: { shop: SellerS
 
   const toasts = <><ToastMessage message={error} variant="error" /><ToastMessage message={notice} variant="success" /></>;
 
+  if (shop?.status === "ARCHIVED") return <TmaShell app="shop" variant={variant}><p className="tma-empty">{archivedWords[locale]}</p></TmaShell>;
   if (staff) return <TmaShell app="shop" variant={variant}>{toasts}<p className="tma-empty">{c.apply.staff}</p>
     <section className="tma-section tma-list"><button type="button" className="tma-row-button is-danger" onClick={() => void signOut()}>{c.profile.logout}</button></section></TmaShell>;
 

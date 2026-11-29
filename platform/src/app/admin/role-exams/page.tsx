@@ -1,7 +1,7 @@
 import { requireAdminPage } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminRoleExams } from "@/components/admin-role-exams";
-import { getRoleCertification } from "@/lib/role-certifications";
+import { loadRoleCertifications } from "@/lib/role-certifications-server";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: { absolute: "Amaliy imtihonlar | Tecsecure" }, robots: { index: false, follow: false } };
@@ -9,6 +9,7 @@ export const metadata = { title: { absolute: "Amaliy imtihonlar | Tecsecure" }, 
 /** Handed-in practical exam reports that wait for a staff grade. */
 export default async function AdminRoleExamsPage() {
   await requireAdminPage();
+  const certs = await loadRoleCertifications();
   const attempts = await prisma.learningRoleExamAttempt.findMany({
     where: { submittedAt: { not: null }, decision: null },
     orderBy: { submittedAt: "asc" },
@@ -16,7 +17,7 @@ export default async function AdminRoleExamsPage() {
     select: { id: true, certSlug: true, attempt: true, submittedAt: true, deadlineAt: true, reportMediaId: true, user: { select: { name: true } } }
   });
   return <AdminRoleExams rows={attempts.map(item => ({
-    id: item.id, learner: item.user.name, cert: getRoleCertification(item.certSlug)?.acronym ?? item.certSlug, attempt: item.attempt,
+    id: item.id, learner: item.user.name, cert: certs.find(cert => cert.slug === item.certSlug)?.acronym ?? item.certSlug, attempt: item.attempt,
     submittedAt: item.submittedAt!.toISOString(), deadlineAt: item.deadlineAt.toISOString(), reportMediaId: item.reportMediaId
   }))} />;
 }

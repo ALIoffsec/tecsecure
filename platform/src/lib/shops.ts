@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { regionCodes } from "./delivery";
 
-export const shopStatuses = ["PENDING", "ACTIVE", "SUSPENDED", "REJECTED"] as const;
+export const shopStatuses = ["PENDING", "ACTIVE", "SUSPENDED", "REJECTED", "ARCHIVED"] as const;
 export type ShopStatus = (typeof shopStatuses)[number];
 
 export const DEFAULT_COMMISSION = 15;
@@ -62,4 +62,43 @@ export function nextShopStatus(current: string, action: "APPROVE" | "REJECT" | "
 export function shopShare(lineMinor: number, commissionPercent: number): { commissionMinor: number; payoutMinor: number } {
   const commissionMinor = Math.round((lineMinor * commissionPercent) / 100 / 100) * 100;
   return { commissionMinor, payoutMinor: lineMinor - commissionMinor };
+}
+
+/** What a shop has behind it, counted inside the removal transaction. */
+export type ShopHistory = {
+  shopOrders: number;
+  /** Shop orders not yet delivered or cancelled. */
+  activeOrders: number;
+  /** Disputes raised and not yet decided. */
+  openDisputes: number;
+  ledgerEntries: number;
+  payouts: number;
+  /** Payout requests still waiting for staff. */
+  pendingPayouts: number;
+  /** Delivered orders whose earnings have not reached the balance yet (and were not refunded). */
+  uncreditedOrders: number;
+  balanceMinor: number;
+};
+
+export type ShopRemoval =
+  | { ok: true; kind: "DELETE" | "ARCHIVE" }
+  | { ok: false; reason: "ARCHIVED" | "ACTIVE_ORDERS" | "OPEN_DISPUTES" | "UNPAID" };
+
+/**
+ * Whether staff may remove a shop, and how. Anything still in motion (an open order, a dispute, a payout
+ * request or money left on the balance) refuses it. A shop with no history at all is deleted outright;
+ * one with history is archived, so orders and money records stay.
+ */
+export function shopRemoval(status: string, history: ShopHistory): ShopRemoval {
+  if (status === "ARCHIVED") return { ok: false, reason: "ARCHIVED" };
+  if (history.activeOrders > 0) return { ok: false, reason: "ACTIVE_ORDERS" };
+  if (history.openDisputes > 0) return { ok: false, reason: "OPEN_DISPUTES" };
+  if (history.pendingPayouts > 0 || history.uncreditedOrders > 0 || Math.round(history.balanceMinor) !== 0) return { ok: false, reason: "UNPAID" };
+  const empty = history.shopOrders === 0 && history.ledgerEntries === 0 && history.payouts === 0;
+  return { ok: true, kind: empty ? "DELETE" : "ARCHIVE" };
+}
+
+/** The shop's name typed back, compared without case or surrounding spaces. */
+export function removalConfirmed(name: string, typed: string): boolean {
+  return name.trim().toLocaleLowerCase() === typed.trim().toLocaleLowerCase() && typed.trim().length > 0;
 }

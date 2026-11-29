@@ -1,30 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { ART_THEMES, certificateArtSvg, legacyTheme, type ArtStat, type ArtVariant } from "@/lib/certificate-art";
-import { getRoleCertification } from "@/lib/role-certifications";
+import { ART_THEMES, certificateArtSvg, legacyTheme, type ArtStat, type ArtTheme, type ArtVariant } from "@/lib/certificate-art";
 import { motionPreference } from "@/lib/motion";
-
-/** The certificate's name for the seal and the caption: the English title without the brand word. */
-function artName(slug: string, fallback: string) {
-  const role = getRoleCertification(slug);
-  return role ? role.title.en.replace(/^Tecsecure\s+Certified\s+/i, "") : fallback;
-}
 
 /**
  * A certificate's artwork, inline: the full composition (hero or card) or the small round badge.
  * The seal and the radar turn slowly; with motion off in the site menu they stand still.
  */
-export function CertificateArt({ slug, acronym, name, variant, stats, certified, accent, className }: {
-  slug: string; acronym: string; name?: string; variant: ArtVariant; stats?: ArtStat[]; certified?: string; accent?: string; className?: string;
+export function CertificateArt({ slug, acronym, name, variant, stats, certified, accent, className, theme }: {
+  slug: string; acronym: string; name?: string; variant: ArtVariant; stats?: ArtStat[]; certified?: string; accent?: string; className?: string; theme?: ArtTheme;
 }) {
   const box = useRef<HTMLSpanElement>(null);
   const animate = variant !== "small";
   const svg = useMemo(() => certificateArtSvg({
     slug, acronym, variant, stats, certified, animate,
-    name: artName(slug, name ?? acronym),
-    theme: ART_THEMES[slug] ?? legacyTheme(accent ?? "#3a6fb0")
-  }), [slug, acronym, name, variant, stats, certified, accent, animate]);
+    name: name ?? acronym,
+    theme: theme ?? ART_THEMES[slug] ?? legacyTheme(accent ?? "#3a6fb0")
+  }), [slug, acronym, name, variant, stats, certified, accent, animate, theme]);
 
   useEffect(() => {
     const element = box.current?.querySelector("svg");
@@ -40,8 +33,8 @@ export function CertificateArt({ slug, acronym, name, variant, stats, certified,
 }
 
 /** The small round badge (seal and emblem), where a list needs one per row. */
-export function CertificateBadge({ slug, acronym, level, size = 120, accent, legacyLabel, name }: { slug: string; acronym: string; level: string; size?: number; accent?: string; legacyLabel?: string; name?: string }) {
+export function CertificateBadge({ slug, acronym, level, size = 120, accent, legacyLabel, name, theme }: { slug: string; acronym: string; level: string; size?: number; accent?: string; legacyLabel?: string; name?: string; theme?: ArtTheme }) {
   return <span className="certificate-badge" style={{ width: size, height: size }}>
-    <CertificateArt slug={slug} acronym={acronym} name={legacyLabel ? `${name ?? level} · ${legacyLabel}` : name ?? level} variant="small" accent={accent} />
+    <CertificateArt slug={slug} acronym={acronym} name={legacyLabel ? `${name ?? level} · ${legacyLabel}` : name ?? level} variant="small" accent={accent} theme={theme} />
   </span>;
 }

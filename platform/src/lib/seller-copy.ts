@@ -21,7 +21,8 @@ const uz = {
     PENDING: { title: "Ariza ko‘rib chiqilmoqda", text: "Odatda bir ish kuni ichida javob beramiz. Natija shu yerda va Telegram botda ko‘rinadi." },
     ACTIVE: { title: "Do‘kon faol", text: "Mahsulot qo‘shishingiz va buyurtmalarni qabul qilishingiz mumkin." },
     SUSPENDED: { title: "Do‘kon vaqtincha to‘xtatilgan", text: "Mahsulotlaringiz saytda ko‘rinmaydi. Savollar bo‘lsa, admin bilan bog‘laning." },
-    REJECTED: { title: "Ariza rad etildi", text: "Sababini o‘qing, ma’lumotlarni tuzating va qayta yuboring." }
+    REJECTED: { title: "Ariza rad etildi", text: "Sababini o‘qing, ma’lumotlarni tuzating va qayta yuboring." },
+    ARCHIVED: { title: "Do‘kon yopilgan", text: "Do‘kon arxivlangan: mahsulotlar saytda yo‘q, buyurtma va to‘lov tarixi saqlangan." }
   } as Record<string, { title: string; text: string }>,
   reason: "Sabab", resubmit: "Tuzatib qayta yuborish",
   balance: "Balans", balanceHint: "Yetkazilgan buyurtmalar uchun sizga to‘lanadigan summa.",
@@ -60,7 +61,8 @@ export const sellerCopy: Record<Locale, typeof uz> = {
       PENDING: { title: "Заявка на рассмотрении", text: "Обычно отвечаем в течение рабочего дня. Результат появится здесь и в Telegram-боте." },
       ACTIVE: { title: "Магазин активен", text: "Можно добавлять товары и принимать заказы." },
       SUSPENDED: { title: "Магазин временно приостановлен", text: "Ваши товары не видны на сайте. По вопросам свяжитесь с администратором." },
-      REJECTED: { title: "Заявка отклонена", text: "Прочитайте причину, исправьте данные и отправьте снова." }
+      REJECTED: { title: "Заявка отклонена", text: "Прочитайте причину, исправьте данные и отправьте снова." },
+      ARCHIVED: { title: "Магазин закрыт", text: "Магазин в архиве: товаров на сайте нет, история заказов и выплат сохранена." }
     },
     reason: "Причина", resubmit: "Исправить и отправить снова",
     balance: "Баланс", balanceHint: "Сумма к выплате за доставленные заказы.",
@@ -96,7 +98,8 @@ export const sellerCopy: Record<Locale, typeof uz> = {
       PENDING: { title: "Application under review", text: "We usually answer within one working day. The result appears here and in the Telegram bot." },
       ACTIVE: { title: "Shop is active", text: "You can add products and take orders." },
       SUSPENDED: { title: "Shop is suspended", text: "Your products are hidden from the site. Contact staff with any questions." },
-      REJECTED: { title: "Application rejected", text: "Read the reason, correct the details and send it again." }
+      REJECTED: { title: "Application rejected", text: "Read the reason, correct the details and send it again." },
+      ARCHIVED: { title: "Shop closed", text: "The shop is archived: no products on the site, its order and payout history is kept." }
     },
     reason: "Reason", resubmit: "Correct and send again",
     balance: "Balance", balanceHint: "What you are owed for delivered orders.",

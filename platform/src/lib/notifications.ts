@@ -7,7 +7,8 @@ import { statusText, type StatusLocale } from "./status-labels";
 
 export const CUSTOMER_EVENTS = [
   "TEC_GIFT", "ORDER_STATUS_CHANGED", "ORDER_PAYMENT_CHANGED", "WALLET_APPROVED", "WALLET_REJECTED", "SUPPORT_MESSAGE_RECEIVED",
-  "SERVICE_REQUEST_STATUS_CHANGED", "TRIAL_EXPIRING", "TRIAL_EXPIRED", "SHOP_APPROVE", "SHOP_REJECT", "SHOP_SUSPEND", "SHOP_REACTIVATE"
+  "SERVICE_REQUEST_STATUS_CHANGED", "TRIAL_EXPIRING", "TRIAL_EXPIRED", "SHOP_APPROVE", "SHOP_REJECT", "SHOP_SUSPEND", "SHOP_REACTIVATE",
+  "SHOP_ARCHIVED", "ROLE_EXAM_PASSED", "ROLE_EXAM_RESUBMIT"
 ] as const;
 export type CustomerEvent = typeof CUSTOMER_EVENTS[number];
 export const isCustomerEvent = (event: string): event is CustomerEvent => (CUSTOMER_EVENTS as readonly string[]).includes(event);
@@ -29,7 +30,10 @@ export const notificationLinks: Record<CustomerEvent, string> = {
   SHOP_APPROVE: "/shop",
   SHOP_REJECT: "/shop",
   SHOP_SUSPEND: "/shop",
-  SHOP_REACTIVATE: "/shop"
+  SHOP_REACTIVATE: "/shop",
+  SHOP_ARCHIVED: "/shop",
+  ROLE_EXAM_PASSED: "/portal/certificates",
+  ROLE_EXAM_RESUBMIT: "/portal/certificates"
 };
 
 const text = (value: unknown, max = 80) => typeof value === "string" && value.trim() ? value.trim().slice(0, max) : undefined;
@@ -68,7 +72,8 @@ export function notificationText(view: NotificationView, locale: StatusLocale): 
       SERVICE_REQUEST_STATUS_CHANGED: `Ariza${ref}: ${statusText("request", p.status, "uz")}`,
       TRIAL_EXPIRING: `Monitoring sinov davri ${p.daysRemaining ?? ""} kunda tugaydi`,
       TRIAL_EXPIRED: "Monitoring sinov davri tugadi",
-      SHOP_APPROVE: "Do‘koningiz tasdiqlandi", SHOP_REJECT: "Do‘kon arizasi rad etildi", SHOP_SUSPEND: "Do‘koningiz to‘xtatildi", SHOP_REACTIVATE: "Do‘koningiz qayta ochildi"
+      SHOP_APPROVE: "Do‘koningiz tasdiqlandi", SHOP_REJECT: "Do‘kon arizasi rad etildi", SHOP_SUSPEND: "Do‘koningiz to‘xtatildi", SHOP_REACTIVATE: "Do‘koningiz qayta ochildi",
+      SHOP_ARCHIVED: "Do‘koningiz yopildi", ROLE_EXAM_PASSED: "Amaliy imtihondan o‘tdingiz — sertifikat berildi", ROLE_EXAM_RESUBMIT: "Imtihon hisobotini qayta topshirish kerak: izohni o‘qing"
     },
     ru: {
       TEC_GIFT: `${p.senderName ?? "Tecsecure"} подарил(а) вам ${p.amountTec ?? ""} TEC`,
@@ -80,7 +85,8 @@ export function notificationText(view: NotificationView, locale: StatusLocale): 
       SERVICE_REQUEST_STATUS_CHANGED: `Заявка${ref}: ${statusText("request", p.status, "ru")}`,
       TRIAL_EXPIRING: `Пробный период мониторинга закончится через ${p.daysRemaining ?? ""} дн.`,
       TRIAL_EXPIRED: "Пробный период мониторинга закончился",
-      SHOP_APPROVE: "Ваш магазин одобрен", SHOP_REJECT: "Заявка магазина отклонена", SHOP_SUSPEND: "Ваш магазин приостановлен", SHOP_REACTIVATE: "Ваш магазин снова открыт"
+      SHOP_APPROVE: "Ваш магазин одобрен", SHOP_REJECT: "Заявка магазина отклонена", SHOP_SUSPEND: "Ваш магазин приостановлен", SHOP_REACTIVATE: "Ваш магазин снова открыт",
+      SHOP_ARCHIVED: "Ваш магазин закрыт", ROLE_EXAM_PASSED: "Практический экзамен сдан — сертификат выдан", ROLE_EXAM_RESUBMIT: "Отчёт по экзамену нужно пересдать: прочитайте комментарий"
     },
     en: {
       TEC_GIFT: `${p.senderName ?? "Tecsecure"} gave you ${p.amountTec ?? ""} TEC`,
@@ -92,7 +98,8 @@ export function notificationText(view: NotificationView, locale: StatusLocale): 
       SERVICE_REQUEST_STATUS_CHANGED: `Request${ref}: ${statusText("request", p.status, "en")}`,
       TRIAL_EXPIRING: `The monitoring trial ends in ${p.daysRemaining ?? ""} days`,
       TRIAL_EXPIRED: "The monitoring trial has ended",
-      SHOP_APPROVE: "Your shop was approved", SHOP_REJECT: "Your shop application was declined", SHOP_SUSPEND: "Your shop was suspended", SHOP_REACTIVATE: "Your shop is open again"
+      SHOP_APPROVE: "Your shop was approved", SHOP_REJECT: "Your shop application was declined", SHOP_SUSPEND: "Your shop was suspended", SHOP_REACTIVATE: "Your shop is open again",
+      SHOP_ARCHIVED: "Your shop was closed", ROLE_EXAM_PASSED: "You passed the practical exam — your certificate is issued", ROLE_EXAM_RESUBMIT: "Your exam report needs a resubmission: read the comments"
     }
   } satisfies Record<StatusLocale, Record<CustomerEvent, string>>;
   return words[locale][view.event];

@@ -181,6 +181,8 @@ model Shop {
   payoutRecipient           String?
   /// Telegram messages about new orders and low stock; the shop can mute them.
   notifyOrders              Boolean   @default(true)
+  /// Set when staff archive a shop that has history: closed, hidden, its orders and money records kept.
+  archivedAt                DateTime?
   createdAt                 DateTime  @default(now())
   updatedAt                 DateTime  @updatedAt
   products                  Product[]
@@ -1077,6 +1079,9 @@ model LearningCertificate {
   scorePercent Int
   /// The name printed on the certificate when it was issued; empty on older ones, which show the current name.
   holderName   String?
+  /// The certificate's name and acronym when it was issued; later edits to the certificate do not change them.
+  titleSnapshot   String?
+  acronymSnapshot String?
   issuedAt     DateTime @default(now())
 
   @@unique([userId, examSlug])
@@ -1101,6 +1106,18 @@ model LearningRoleExamAttempt {
 
   @@index([userId, certSlug])
   @@index([submittedAt])
+}
+
+/// A role certificate as staff edit it (names, exam, requirements, badge, open or draft). The four in
+/// code (lib/role-certifications.ts) are the defaults; a row here overrides one of them.
+model RoleCertification {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  /// DRAFT or OPEN; an OPEN certificate's practical exam can be started.
+  status    String   @default("DRAFT")
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model ProductReview {

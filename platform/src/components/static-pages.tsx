@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AppInstallButton } from "./app-install-button";
 import { PrintButton } from "./print-button";
 import { CertificateArt, CertificateBadge } from "./certificate-badge";
+import type { ArtTheme } from "@/lib/certificate-art";
 import { useSitePreferences } from "./site-preferences";
 import { formatDate } from "@/lib/format";
 import type { Locale } from "@/lib/messages";
@@ -119,7 +120,7 @@ const badgeWords: Record<Locale, { level: string; previous: string }> = {
   en: { level: "Practitioner", previous: "previous programme" }
 };
 
-export function CertificateView({ name, title, acronym, accent, score, issuedAt, code, slug, legacy = false }: { name: string; title: string; acronym: string; accent: string; score: number; issuedAt: Date; code: string; slug: string; legacy?: boolean }) {
+export function CertificateView({ name, title, acronym, accent, score, issuedAt, code, slug, legacy = false, artName, theme }: { name: string; title: string; acronym: string; accent: string; score: number; issuedAt: Date; code: string; slug: string; legacy?: boolean; artName?: string; theme?: ArtTheme }) {
   const { locale } = useSitePreferences();
   const c = certificateCopy[locale];
   return <div className="container page-shell practice-page">
@@ -129,7 +130,7 @@ export function CertificateView({ name, title, acronym, accent, score, issuedAt,
         <header><span className="cert-brand">TECSECURE ACADEMY</span><span className="cert-status">{c.verified}</span></header>
         <div className="cert-badge">{legacy
           ? <><CertificateBadge slug={slug} acronym={acronym} level={badgeWords[locale].level} accent={accent} legacyLabel={badgeWords[locale].previous} size={96} /><small className="muted">{badgeWords[locale].previous}</small></>
-          : <CertificateArt slug={slug} acronym={acronym} variant="card" className="cert-badge-art" />}</div>
+          : <CertificateArt slug={slug} acronym={acronym} name={artName} theme={theme} variant="card" className="cert-badge-art" />}</div>
         <p className="cert-kicker">{c.kicker}</p>
         <h1 className="cert-name">{name}</h1>
         <p className="cert-line">{c.line}</p>

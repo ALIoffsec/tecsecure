@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getCurrentUser, isResponse, requireModuleApi, type AdminModule } from "@/lib/auth";
 import { clientIp } from "@/lib/client-ip";
 import { cleanImage, deleteOrphanedProofs } from "@/lib/media-maintenance";
-import { sniffMediaType } from "@/lib/media-validate";
+import { isPdf, sniffMediaType } from "@/lib/media-validate";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import sharp from "sharp";
@@ -33,19 +33,21 @@ export async function POST(request: Request) {
   const scope = form.get("scope");
   const file = form.get("file");
   const isProof = scope === "WALLET";
+  // A learner's practical exam report: a private PDF only its owner (and the staff who grade it) can open.
+  const isReport = scope === "EXAM_REPORT";
   // Shop owners upload their own product photos and logo; they are public but tied to the owner.
   const isShop = scope === "SHOP";
-  if (!isProof && !isShop && (typeof scope !== "string" || !staffScopes.has(scope as AdminModule))) {
+  if (!isProof && !isShop && !isReport && (typeof scope !== "string" || !staffScopes.has(scope as AdminModule))) {
     return Response.json({ error: "Media uchun bo‘lim ko‘rsatilmagan." }, { status: 400 });
   }
   // Wallet deposits are submitted by customers, so proof uploads are owner-scoped rather than staff-only.
-  const actor = isProof || isShop ? await getCurrentUser() : await requireModuleApi(scope as AdminModule);
+  const actor = isProof || isShop || isReport ? await getCurrentUser() : await requireModuleApi(scope as AdminModule);
   if (!actor) return Response.json({ error: "Kirish talab qilinadi." }, { status: 401 });
   if (isResponse(actor)) return actor;
   if (isShop) {
     if (declared > PROOF_REQUEST_LIMIT) return Response.json({ error: "Rasm hajmi 8 MB dan oshmasligi kerak." }, { status: 413 });
     const shop = actor.role === "CUSTOMER" ? await prisma.shop.findUnique({ where: { ownerId: actor.id }, select: { status: true } }) : null;
-    if (!shop || shop.status === "SUSPENDED") return Response.json({ error: "Rasm yuklash faqat do‘kon egasiga ochiq." }, { status: 403 });
+    if (!shop || shop.status === "SUSPENDED" || shop.status === "ARCHIVED") return Response.json({ error: "Rasm yuklash faqat do‘kon egasiga ochiq." }, { status: 403 });
     if (!(await checkRateLimit("shop-media", actor.id, 120, 60 * 60 * 1000))
       || !(await checkRateLimit("shop-media-day", actor.id, 600, 24 * 60 * 60 * 1000))
       || !(await checkRateLimit("shop-media-ip", clientIp(request), 200, 60 * 60 * 1000))) {
@@ -62,6 +64,19 @@ export async function POST(request: Request) {
     }
     // Receipts this customer picked but never sent are removed as they upload new ones.
     await deleteOrphanedProofs({ ownerId: actor.id, limit: 50 }).catch(error => console.error("Orphan proof cleanup failed", error instanceof Error ? error.message : "UnknownError"));
+  }
+  if (isReport) {
+    if (actor.role !== "CUSTOMER") return Response.json({ error: "Hisobotni faqat o‘quvchi yuklaydi." }, { status: 403 });
+    if (!(await checkRateLimit("exam-report", actor.id, 20, 24 * 60 * 60 * 1000))) return Response.json({ error: "Yuklash limiti oshdi. Ertaga urinib ko‘ring." }, { status: 429 });
+    if (!(file instanceof File) || file.size === 0) return Response.json({ error: "Yuklash uchun fayl tanlang." }, { status: 400 });
+    if (file.size > VIDEO_LIMIT) return Response.json({ error: "Hisobot hajmi 32 MB dan oshmasligi kerak." }, { status: 413 });
+    const bytes = Buffer.from(await file.arrayBuffer());
+    if (!isPdf(bytes)) return Response.json({ error: "Hisobotni PDF formatida yuklang." }, { status: 415 });
+    const report = await prisma.mediaAsset.create({
+      data: { name: file.name.slice(0, 200) || `report-${randomUUID()}.pdf`, mimeType: "application/pdf", sizeBytes: bytes.length, data: bytes, private: true, ownerId: actor.id },
+      select: { id: true, name: true, mimeType: true, sizeBytes: true }
+    });
+    return Response.json({ asset: { ...report, url: `/api/media/${report.id}` } }, { status: 201 });
   }
   if (!(file instanceof File) || file.size === 0) {
     return Response.json({ error: "Yuklash uchun fayl tanlang." }, { status: 400 });

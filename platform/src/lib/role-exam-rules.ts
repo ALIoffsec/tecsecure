@@ -38,3 +38,8 @@ export function checkReview(attempt: RoleAttemptState, decision: string, feedbac
   if (decision === "RESUBMIT" && text.length < 10) return { ok: false, error: "Qayta topshirish uchun izoh yozing." };
   return { ok: true, decision, feedback: text.slice(0, 4000) };
 }
+
+/** The exam fee buys one voucher that covers every allowed attempt, so only the first attempt is charged. */
+export function roleExamCharge(attempt: number, priceTec: number | null) {
+  return attempt === 1 && priceTec ? priceTec : 0;
+}

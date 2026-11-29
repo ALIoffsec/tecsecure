@@ -35,7 +35,9 @@ const SPIN_TOTAL_MS = 880;
  * runs that section's own cards through the stack (under 900 ms, the page prefetching meanwhile)
  * and then opens the section. With motion off, a modifier key or no script, the link opens at once.
  */
-export function HomeHero({ products }: { products: HeroProduct[] }) {
+export type HeroTexts = { title: string; highlight: string; lead: string; primary: string; secondary: string };
+
+export function HomeHero({ products, texts }: { products: HeroProduct[]; texts?: HeroTexts }) {
   const { locale } = useSitePreferences();
   const { pick, tx } = useLearningText();
   const c = journeyCopy[locale];
@@ -107,11 +109,11 @@ export function HomeHero({ products }: { products: HeroProduct[] }) {
   return <section className="brand-hero" aria-labelledby="home-hero-title">
     <div className="container brand-hero-layout">
       <div className="brand-hero-copy">
-        <h1 id="home-hero-title">{h.title}<span>{h.highlight}</span></h1>
-        <p className="lead">{h.lead}</p>
+        <h1 id="home-hero-title">{texts?.title ?? h.title}{(texts?.highlight ?? h.highlight) && <span>{texts?.highlight ?? h.highlight}</span>}</h1>
+        <p className="lead">{texts?.lead ?? h.lead}</p>
         <div className="journey-actions">
-          <Link className="button" href={`/contact?mode=callback&topic=${encodeURIComponent(h.inspectTopic)}`}>{h.inspect}</Link>
-          <Link className="button secondary" href="/estimate?tab=cctv">{h.calculate}</Link>
+          <Link className="button" href={`/contact?mode=callback&topic=${encodeURIComponent(h.inspectTopic)}`}>{texts?.primary ?? h.inspect}</Link>
+          <Link className="button secondary" href="/estimate?tab=cctv">{texts?.secondary ?? h.calculate}</Link>
         </div>
       </div>
       <div className="feature-hero-showcase hero-real" data-spinning={spinning ? "true" : undefined}>

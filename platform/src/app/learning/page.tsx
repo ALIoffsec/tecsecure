@@ -4,6 +4,7 @@ import { learningResumeLine } from "@/lib/learning-profile-server";
 import { getPublishedLearningDocuments } from "@/lib/learning-content";
 import { prisma } from "@/lib/prisma";
 import { isPreviewMode } from "@/lib/preview-mode";
+import { loadRoleCertifications } from "@/lib/role-certifications-server";
 import { pageMetadata } from "@/lib/structured-data";
 
 export const dynamic = "force-dynamic";
@@ -19,14 +20,15 @@ export const metadata = pageMetadata({
  * is the catalogue's own order under the plain title "Modules" (no invented popularity).
  */
 export default async function LearningPage() {
-  const [user, finished, modules] = await Promise.all([
+  const [user, finished, modules, certs] = await Promise.all([
     getCurrentUser(),
     isPreviewMode ? Promise.resolve([]) : prisma.learningModuleCompletion.groupBy({ by: ["moduleSlug"], _count: { moduleSlug: true }, orderBy: { _count: { moduleSlug: "desc" } }, take: 12 }),
-    getPublishedLearningDocuments("module")
+    getPublishedLearningDocuments("module"),
+    loadRoleCertifications()
   ]);
   const resume = user && user.role === "CUSTOMER" ? await learningResumeLine(user.id) : null;
   const ranked = finished.map(item => item.moduleSlug).filter(slug => modules.some(module => module.slug === slug));
   const popularFromData = ranked.length >= 3;
   const popular = popularFromData ? ranked : modules.map(module => module.slug);
-  return <LearningHome resume={resume} popular={popular} popularFromData={popularFromData} />;
+  return <LearningHome resume={resume} popular={popular} popularFromData={popularFromData} certs={certs} />;
 }

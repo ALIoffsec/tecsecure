@@ -5,10 +5,14 @@
  * preparation; certificates already issued from them keep working as "previous programme".
  * Pure data and helpers, tested alone.
  */
+import { z } from "zod";
+import { ART_THEMES, type ArtTheme } from "./certificate-art";
+
 export type Locale3 = { uz: string; ru: string; en: string };
 export type RoleCertSlug = "tcna" | "tcsa" | "tcpt" | "tcsd";
 
-export type RoleCertification = {
+/** What the code ships for each certificate; staff edits (lib/role-certifications-server.ts) override it. */
+type RoleCertificationSeed = {
   slug: RoleCertSlug;
   acronym: string;
   title: Locale3;
@@ -21,7 +25,22 @@ export type RoleCertification = {
   legacyExams: string[];
 };
 
-export const ROLE_CERTIFICATIONS: RoleCertification[] = [
+/** A certificate as the site shows it: the seed plus everything staff can edit. */
+export type RoleCertification = Omit<RoleCertificationSeed, "slug"> & {
+  slug: string;
+  description: Locale3;
+  passCriteria: Locale3;
+  attempts: number;
+  /** Exam price in TEC; null until the owner sets one (the exam then stays closed). */
+  priceTec: number | null;
+  /** Working days staff take to grade a report; null until the owner sets it. */
+  resultDays: number | null;
+  faq: { q: Locale3; a: Locale3 }[];
+  art: ArtTheme;
+  status: "DRAFT" | "OPEN";
+};
+
+const SEEDS: RoleCertificationSeed[] = [
   {
     slug: "tcna", acronym: "TCNA",
     title: { uz: "Tecsecure Certified Network Administrator", ru: "Tecsecure Certified Network Administrator", en: "Tecsecure Certified Network Administrator" },
@@ -97,16 +116,72 @@ export const ROLE_CERTIFICATIONS: RoleCertification[] = [
   }
 ];
 
-/** Proposed rules shared by all four (the owner confirms them; see the report). */
-export const ROLE_EXAM_RULES = { attemptsPerVoucher: 2 } as const;
+const DEFAULT_PASS: Locale3 = {
+  uz: "Barcha majburiy bayroqlar topilgan va hisobot «o‘tdi» deb baholangan bo‘lishi kerak.",
+  ru: "Найдены все обязательные флаги, и отчёт оценён как «сдано».",
+  en: "Every required flag is found and the report is graded “passed”."
+};
+const DEFAULT_FAQ: { q: Locale3; a: Locale3 }[] = [
+  { q: { uz: "Avvalgi test sertifikatlarim nima bo‘ladi?", ru: "Что будет с моими прежними тестовыми сертификатами?", en: "What happens to my earlier test certificates?" },
+    a: { uz: "Ular bekor qilinmaydi: «avvalgi dastur» belgisi bilan ro‘yxatda va tekshirish sahifasida ishlashda davom etadi.", ru: "Они не отменяются: остаются в списке и на странице проверки с пометкой «прежняя программа».", en: "They are not cancelled: they stay in the list and on the verification page, marked “previous programme”." } },
+  { q: { uz: "Test savollari qoladimi?", ru: "Тестовые вопросы останутся?", en: "Do the test questions stay?" },
+    a: { uz: "Ha, ular tayyorgarlik testi — ko‘nikma nishoni sifatida qoladi, lekin sertifikat bermaydi.", ru: "Да, как подготовительный тест — значок навыка, но сертификат они не дают.", en: "Yes, as a preparation test — a skill badge, but they give no certificate." } },
+  { q: { uz: "Imtihonni qachon boshlasam bo‘ladi?", ru: "Когда можно начать экзамен?", en: "When can I start the exam?" },
+    a: { uz: "Ro‘yxatdagi barcha modul va laboratoriyalar tugagach.", ru: "Когда пройдены все модули и лаборатории из списка.", en: "When every module and lab on the list is done." } }
+];
 
-/** The practical exams open only after the owner approves the list and the exam tables exist. */
-export const ROLE_EXAMS_OPEN = false;
+/** The code's four certificates with every editable field filled; closed (DRAFT) until staff open them. */
+export const ROLE_CERTIFICATIONS: RoleCertification[] = SEEDS.map(seed => ({
+  ...seed,
+  description: { uz: seed.proves.map(item => item.uz).join(". ") + ".", ru: seed.proves.map(item => item.ru).join(". ") + ".", en: seed.proves.map(item => item.en).join(". ") + "." },
+  passCriteria: DEFAULT_PASS,
+  attempts: 2,
+  priceTec: null,
+  resultDays: null,
+  faq: DEFAULT_FAQ,
+  art: ART_THEMES[seed.slug],
+  status: "DRAFT"
+}));
 
-export const getRoleCertification = (slug: string) => ROLE_CERTIFICATIONS.find(item => item.slug === slug);
+const text3 = z.object({ uz: z.string().trim().min(1).max(500), ru: z.string().trim().min(1).max(500), en: z.string().trim().min(1).max(500) });
+const slugs = z.array(z.string().trim().min(1).max(120)).max(30);
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+
+/** Everything staff may change on a certificate (the slug and the replaced older exams stay as coded). */
+export const roleCertificationEditSchema = z.object({
+  acronym: z.string().trim().regex(/^[A-Za-z]{2,6}$/).transform(value => value.toUpperCase()),
+  title: text3, role: text3, description: text3, passCriteria: text3,
+  proves: z.array(text3).min(1).max(8),
+  exam: z.object({ days: z.number().int().min(1).max(30), tasks: text3, deliverable: text3 }),
+  attempts: z.number().int().min(1).max(5),
+  priceTec: z.number().int().min(0).max(1_000_000).nullable(),
+  resultDays: z.number().int().min(1).max(60).nullable(),
+  faq: z.array(z.object({ q: text3, a: text3 })).max(12),
+  requiredModules: slugs, requiredLabs: slugs,
+  art: z.object({ from: color, to: color, ink: color, glow: color, emblem: z.enum(["fortress", "tower", "lock", "lens", "plain"]) }),
+  status: z.enum(["DRAFT", "OPEN"])
+});
+export type RoleCertificationEdit = z.infer<typeof roleCertificationEditSchema>;
+
+/**
+ * A stored edit laid over the code's certificate. A broken or partial row is ignored field by field
+ * (the code value stays), so a bad save can never take a certificate page down.
+ */
+export function mergeRoleCertification(base: RoleCertification, data: unknown, status: string | null): RoleCertification {
+  const parsed = roleCertificationEditSchema.partial().safeParse(data);
+  const edit = parsed.success ? parsed.data : {};
+  return { ...base, ...edit, slug: base.slug, legacyExams: base.legacyExams, status: status === "OPEN" ? "OPEN" : "DRAFT" };
+}
+
+/** An exam may start only when the certificate is open and has a price set. */
+export function roleExamOpen(cert: RoleCertification) {
+  return cert.status === "OPEN" && cert.priceTec !== null;
+}
+
+export const getRoleCertification = (slug: string, certs: RoleCertification[] = ROLE_CERTIFICATIONS) => certs.find(item => item.slug === slug);
 
 /** The role certificate an older exam now belongs to. */
-export const roleForLegacyExam = (examSlug: string) => ROLE_CERTIFICATIONS.find(item => item.legacyExams.includes(examSlug));
+export const roleForLegacyExam = (examSlug: string, certs: RoleCertification[] = ROLE_CERTIFICATIONS) => certs.find(item => item.legacyExams.includes(examSlug));
 
 /** How far a learner is with a certificate's requirements. */
 export function requirementProgress(cert: RoleCertification, modulesDone: ReadonlySet<string>, labsDone: ReadonlySet<string>) {
@@ -117,9 +192,14 @@ export function requirementProgress(cert: RoleCertification, modulesDone: Readon
 }
 
 /** Certificates not yet earned, closest first (ties broken by the learner's skill in that area). */
-export function recommendCertifications(earned: ReadonlySet<string>, modulesDone: ReadonlySet<string>, labsDone: ReadonlySet<string>, skill: Partial<Record<RoleCertSlug, number>> = {}) {
-  return ROLE_CERTIFICATIONS
+export function recommendCertifications(earned: ReadonlySet<string>, modulesDone: ReadonlySet<string>, labsDone: ReadonlySet<string>, skill: Partial<Record<string, number>> = {}, certs: RoleCertification[] = ROLE_CERTIFICATIONS) {
+  return certs
     .filter(cert => !earned.has(cert.slug))
     .map(cert => ({ cert, progress: requirementProgress(cert, modulesDone, labsDone) }))
     .sort((a, b) => b.progress.share - a.progress.share || (skill[b.cert.slug] ?? 0) - (skill[a.cert.slug] ?? 0));
+}
+
+/** The English name without the brand words, for the artwork's seal and caption. */
+export function certificateArtName(cert: Pick<RoleCertification, "title">) {
+  return cert.title.en.replace(/^Tecsecure\s+Certified\s+/i, "");
 }
