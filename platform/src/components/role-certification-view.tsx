@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useSitePreferences } from "./site-preferences";
 import { UiIcon } from "./ui-icon";
-import { CertificateBadge } from "./certificate-badge";
+import { CertificateArt } from "./certificate-badge";
 import { ROLE_CERTIFICATIONS, ROLE_EXAM_RULES, ROLE_EXAMS_OPEN, type Locale3, type RoleCertification } from "@/lib/role-certifications";
 
 const words = {
   uz: {
+    certified: "Tecsecure Certified", examLabel: "Imtihon, kun", attemptsLabel: "Urinish",
     all: "Sertifikatlar", intro: "To‘rtta rol bo‘yicha amaliy sertifikat. Har biri bir necha kunlik amaliy imtihon va xodim baholaydigan yozma hisobot bilan beriladi.",
     level: "Amaliyotchi", forRole: "Kim uchun", proves: "Nimani isbotlaydi", days: (n: number) => `${n} kunlik amaliy imtihon`, more: "Batafsil",
     requirements: "Talablar", modules: "Modullar", labs: "Laboratoriyalar", done: "tayyor", todo: "qolgan", signIn: "Progressingizni ko‘rish uchun kiring.",
@@ -25,6 +26,7 @@ const words = {
     soon: "Amaliy imtihon tez orada ochiladi", start: "Tayyorlanishni boshlash", begin: "Imtihonni boshlash", previous: "Ko‘nikma nishonlari"
   },
   ru: {
+    certified: "Tecsecure Certified", examLabel: "Экзамен, дней", attemptsLabel: "Попытки",
     all: "Сертификаты", intro: "Практические сертификаты по четырём ролям. Каждый выдаётся после многодневного практического экзамена и письменного отчёта, который оценивает сотрудник.",
     level: "Практик", forRole: "Для кого", proves: "Что подтверждает", days: (n: number) => `практический экзамен на ${n} дней`, more: "Подробнее",
     requirements: "Требования", modules: "Модули", labs: "Лаборатории", done: "готово", todo: "осталось", signIn: "Войдите, чтобы видеть свой прогресс.",
@@ -42,6 +44,7 @@ const words = {
     soon: "Практический экзамен скоро откроется", start: "Начать подготовку", begin: "Начать экзамен", previous: "Значки навыков"
   },
   en: {
+    certified: "Tecsecure Certified", examLabel: "Exam, days", attemptsLabel: "Attempts",
     all: "Certificates", intro: "Practical certificates for four roles. Each is earned with a multi-day hands-on exam and a written report graded by staff.",
     level: "Practitioner", forRole: "For", proves: "What it proves", days: (n: number) => `${n}-day hands-on exam`, more: "Details",
     requirements: "Requirements", modules: "Modules", labs: "Labs", done: "done", todo: "to do", signIn: "Sign in to see your progress.",
@@ -69,7 +72,7 @@ export function RoleCertificationsGrid() {
     <p className="page-intro">{w.intro}</p>
     <ul className="role-cert-grid">{ROLE_CERTIFICATIONS.map(cert => <li key={cert.slug}>
       <Link className="role-cert-card" href={`/learning/certifications/${cert.slug}`}>
-        <CertificateBadge slug={cert.slug} acronym={cert.acronym} level={w.level} size={96} />
+        <CertificateArt slug={cert.slug} acronym={cert.acronym} variant="card" certified={w.certified} />
         <strong>{cert.title[locale]}</strong>
         <small>{w.forRole}: {cert.role[locale]}</small>
         <small>{w.days(cert.exam.days)}</small>
@@ -95,8 +98,9 @@ export function RoleCertificationView({ cert, modules, labs, signedIn }: { cert:
     <span className="cab-group-chevron" aria-hidden="true"><UiIcon name="chevronRight" size={16} /></span>
   </Link></li>)}</ul>;
   return <article className="role-cert-page">
+    <CertificateArt slug={cert.slug} acronym={cert.acronym} variant="hero" certified={w.certified} className="role-cert-art"
+      stats={[{ label: w.modules, value: String(modules.length) }, { label: w.labs, value: String(labs.length) }, { label: w.examLabel, value: w.days(cert.exam.days).split(" ")[0] }, { label: w.attemptsLabel, value: String(ROLE_EXAM_RULES.attemptsPerVoucher) }]} />
     <header className="role-cert-hero">
-      <CertificateBadge slug={cert.slug} acronym={cert.acronym} level={w.level} size={148} />
       <div>
         <h1 className="page-title">{pick(cert.title)}</h1>
         <p className="page-intro">{w.forRole}: {pick(cert.role)} · {w.days(cert.exam.days)}</p>

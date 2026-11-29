@@ -69,57 +69,41 @@ export function MyLearning({ data }: { data: MyLearningData }) {
       </Link></li>)
       : <li><Link className="cab-group-row" href={empty.href}><span className="cab-group-label">{empty.title}</span><span className="cab-group-chevron" aria-hidden="true"><UiIcon name="chevronRight" size={16} /></span></Link></li>}
     </ul>;
-  return <div className="learn-home learn-profile-page">
+  const section = (key: string, title: string, body: React.ReactNode, area: string) => <section className={`lp-card lp-${area}`} aria-labelledby={`lp-${key}`}><h2 id={`lp-${key}`}>{title}</h2>{body}</section>;
+  return <div className="lp-page">
     <h1 className="cab-title" tabIndex={-1}>{w.title}</h1>
-
-    <section className="learn-level-card" aria-label={`${levelName} · ${w.stage(level.stage)}`}>
-      <div className="learn-level-top">
-        <span className="learn-level-ring" aria-hidden="true"><small>Lvl</small><strong>{level.level}</strong></span>
-        <span className="learn-level-text">
-          <strong>{levelName} · {w.stage(level.stage)}</strong>
-          <span className="learn-xp-track" role="progressbar" aria-valuemin={level.floor} aria-valuemax={level.ceil} aria-valuenow={data.xp} aria-label="XP"><span className="learn-xp-fill" style={{ width: `${level.percent}%` }} /></span>
-          <small>{formatNumber(data.xp, 0)} / {formatNumber(level.ceil, 0)} XP · {w.toNext(level.toNext)}</small>
-        </span>
+    <div className="lp-grid">
+      <div className="lp-col lp-col-main">
+      <section className="lp-card lp-level learn-level-card" aria-label={`${levelName} · ${w.stage(level.stage)}`}>
+        <div className="learn-level-top">
+          <span className="learn-level-ring" aria-hidden="true"><small>Lvl</small><strong>{level.level}</strong></span>
+          <span className="learn-level-text">
+            <strong>{levelName} · {w.stage(level.stage)}</strong>
+            <span className="learn-xp-track" role="progressbar" aria-valuemin={level.floor} aria-valuemax={level.ceil} aria-valuenow={data.xp} aria-label="XP"><span className="learn-xp-fill" style={{ width: `${level.percent}%` }} /></span>
+            <small>{formatNumber(data.xp, 0)} / {formatNumber(level.ceil, 0)} XP · {w.toNext(level.toNext)}</small>
+          </span>
+        </div>
+      </section>
+      {section("going", w.going, rows(data.inProgress.map(item => ({ key: item.slug, href: `/learning/${item.slug}`, title: pick(item.title), line: `${item.percent}%${item.lesson ? ` · ${w.nextLesson(item.lesson)}` : ""}`, tone: "blue", icon: "book" })), { href: "/learning/modules", title: w.goingEmpty }), "going")}
+      {section("finished", w.finishedTitle, rows(data.completed.map(item => ({ key: item.slug, href: `/learning/${item.slug}`, title: pick(item.title), line: formatDate(item.completedAt), tone: "green", icon: "check" })), { href: "/learning/modules", title: w.finishedEmpty }), "finished")}
+      {section("paths", w.pathsTitle, rows(data.paths.map(item => ({ key: item.slug, href: `/learning/paths/${item.slug}`, title: pick(item.title), line: `${item.percent}%`, tone: "violet", icon: "network" })), { href: "/learning/paths", title: w.pathsEmpty }), "paths")}
       </div>
-      <div className="learn-level-stats">
+      <div className="lp-col lp-col-side">
+      {section("skills", w.skills, anySkill
+        ? <SkillRadar axes={axes} title={w.skills} description={w.skillsDesc} />
+        : <p className="lp-empty">{w.skillsEmpty} <Link className="text-link" href="/learning/modules">{w.skillsAction}</Link></p>, "skills")}
+      {section("goal", w.goal, <div className="learn-level-stats">
         <p><small>{w.goal}</small><strong>{data.weekXp} / {WEEKLY_GOAL_XP} XP</strong></p>
         <p><small>{w.streak}</small><strong>{w.weeks(data.streak)}</strong></p>
-      </div>
-    </section>
-
-    <section className="panel-card learn-skills" aria-labelledby="learn-skills">
-      <h2 id="learn-skills">{w.skills}</h2>
-      {anySkill
-        ? <SkillRadar axes={axes} title={w.skills} description={w.skillsDesc} />
-        : <p className="muted">{w.skillsEmpty} <Link className="text-link" href="/learning/modules">{w.skillsAction}</Link></p>}
-    </section>
-
-    <section className="cab-settings-section" aria-labelledby="learn-going">
-      <h2 id="learn-going">{w.going}</h2>
-      {rows(data.inProgress.map(item => ({ key: item.slug, href: `/learning/${item.slug}`, title: pick(item.title), line: `${item.percent}%${item.lesson ? ` · ${w.nextLesson(item.lesson)}` : ""}`, tone: "blue", icon: "book" })), { href: "/learning/modules", title: w.goingEmpty })}
-    </section>
-
-    <section className="cab-settings-section" aria-labelledby="learn-finished">
-      <h2 id="learn-finished">{w.finishedTitle}</h2>
-      {rows(data.completed.map(item => ({ key: item.slug, href: `/learning/${item.slug}`, title: pick(item.title), line: formatDate(item.completedAt), tone: "green", icon: "check" })), { href: "/learning/modules", title: w.finishedEmpty })}
-    </section>
-
-    <section className="cab-settings-section" aria-labelledby="learn-paths">
-      <h2 id="learn-paths">{w.pathsTitle}</h2>
-      {rows(data.paths.map(item => ({ key: item.slug, href: `/learning/paths/${item.slug}`, title: pick(item.title), line: `${item.percent}%`, tone: "violet", icon: "network" })), { href: "/learning/paths", title: w.pathsEmpty })}
-    </section>
-
-    <section className="cab-settings-section" aria-labelledby="learn-practice">
-      <h2 id="learn-practice">{w.practiceTitle}</h2>
-      {rows(data.practice.labsDone || data.practice.tasksSolved
+      </div>, "goal")}
+      {section("practice", w.practiceTitle, rows(data.practice.labsDone || data.practice.tasksSolved
         ? [{ key: "labs", href: "/learning/labs", title: w.labsLine(data.practice.labsDone, data.practice.labsTotal), line: w.tasksLine(data.practice.tasksSolved), tone: "orange", icon: "toolbox" as IconName }]
-        : [], { href: "/learning/labs", title: w.practiceEmpty })}
-    </section>
-
-    <section className="panel-card learn-xp-weeks" aria-labelledby="learn-xp">
-      <h2 id="learn-xp">{w.xp}</h2>
-      <ActivityBars label={w.xp} unit="XP" bars={data.weeks.map(week => ({ key: week.start, short: formatDate(week.start).slice(0, 5), long: `${w.weekOf} ${formatDate(week.start)}`, value: week.xp }))} />
-      <p className="small muted">{w.xpSummary(average, total)}</p>
-    </section>
+        : [], { href: "/learning/labs", title: w.practiceEmpty }), "practice")}
+      {section("xp", w.xp, <>
+        <ActivityBars label={w.xp} unit="XP" bars={data.weeks.map(week => ({ key: week.start, short: formatDate(week.start).slice(0, 5), long: `${w.weekOf} ${formatDate(week.start)}`, value: week.xp }))} />
+        <p className="small muted">{w.xpSummary(average, total)}</p>
+      </>, "xp")}
+      </div>
+    </div>
   </div>;
 }

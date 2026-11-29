@@ -34,7 +34,7 @@ export function ServiceJourneys({ priceAnswer }: { priceAnswer?: string } = {}) 
     </div>
     <ol className="journey-steps">{guide.steps.map((step, index) => <li key={step}><span>0{index + 1}</span><strong>{step}</strong></li>)}</ol>
     <p className="muted">{guide.after}</p>
-    <div className="journey-faq"><h2>{c.faq}</h2>{faq.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+    <div className="journey-faq" id="faq"><h2>{c.faq}</h2>{faq.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
     <div className="journey-actions">
       <Link href="/products" className="button secondary">{c.shopAction}</Link>
       <Link href="/learning" className="button secondary">{c.learningLink}</Link>

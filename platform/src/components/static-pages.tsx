@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AppInstallButton } from "./app-install-button";
 import { PrintButton } from "./print-button";
-import { CertificateBadge } from "./certificate-badge";
+import { CertificateArt, CertificateBadge } from "./certificate-badge";
 import { useSitePreferences } from "./site-preferences";
 import { formatDate } from "@/lib/format";
 import type { Locale } from "@/lib/messages";
@@ -127,7 +127,9 @@ export function CertificateView({ name, title, acronym, accent, score, issuedAt,
       <div className="cert-side" aria-hidden="true"><b>{acronym}</b><i /></div>
       <div className="cert-body">
         <header><span className="cert-brand">TECSECURE ACADEMY</span><span className="cert-status">{c.verified}</span></header>
-        <div className="cert-badge"><CertificateBadge slug={slug} acronym={acronym} level={badgeWords[locale].level} accent={accent} legacyLabel={legacy ? badgeWords[locale].previous : undefined} size={96} />{legacy && <small className="muted">{badgeWords[locale].previous}</small>}</div>
+        <div className="cert-badge">{legacy
+          ? <><CertificateBadge slug={slug} acronym={acronym} level={badgeWords[locale].level} accent={accent} legacyLabel={badgeWords[locale].previous} size={96} /><small className="muted">{badgeWords[locale].previous}</small></>
+          : <CertificateArt slug={slug} acronym={acronym} variant="card" className="cert-badge-art" />}</div>
         <p className="cert-kicker">{c.kicker}</p>
         <h1 className="cert-name">{name}</h1>
         <p className="cert-line">{c.line}</p>

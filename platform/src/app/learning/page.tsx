@@ -1,7 +1,9 @@
-import { LearningCatalog } from "@/components/learning-catalog";
-import { LearningMeRow } from "@/components/learning-me-row";
+import { LearningHome } from "@/components/learning-home";
 import { getCurrentUser } from "@/lib/auth";
 import { learningResumeLine } from "@/lib/learning-profile-server";
+import { getPublishedLearningDocuments } from "@/lib/learning-content";
+import { prisma } from "@/lib/prisma";
+import { isPreviewMode } from "@/lib/preview-mode";
 import { pageMetadata } from "@/lib/structured-data";
 
 export const dynamic = "force-dynamic";
@@ -13,14 +15,18 @@ export const metadata = pageMetadata({
 });
 
 /**
- * The learning section's home for everyone: the four sections. A signed-in learner also gets one small
- * row to continue and a link to "My learning" in the profile (the personal dashboard lives there).
+ * The learning home. "Most finished" is counted from real completions; with too few of them the list
+ * is the catalogue's own order under the plain title "Modules" (no invented popularity).
  */
 export default async function LearningPage() {
-  const user = await getCurrentUser();
-  const me = user && user.role === "CUSTOMER" ? { resume: await learningResumeLine(user.id) } : null;
-  return <>
-    {me && <div className="container learn-me-wrap"><LearningMeRow resume={me.resume} /></div>}
-    <LearningCatalog section="overview" />
-  </>;
+  const [user, finished, modules] = await Promise.all([
+    getCurrentUser(),
+    isPreviewMode ? Promise.resolve([]) : prisma.learningModuleCompletion.groupBy({ by: ["moduleSlug"], _count: { moduleSlug: true }, orderBy: { _count: { moduleSlug: "desc" } }, take: 12 }),
+    getPublishedLearningDocuments("module")
+  ]);
+  const resume = user && user.role === "CUSTOMER" ? await learningResumeLine(user.id) : null;
+  const ranked = finished.map(item => item.moduleSlug).filter(slug => modules.some(module => module.slug === slug));
+  const popularFromData = ranked.length >= 3;
+  const popular = popularFromData ? ranked : modules.map(module => module.slug);
+  return <LearningHome resume={resume} popular={popular} popularFromData={popularFromData} />;
 }

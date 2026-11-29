@@ -375,7 +375,7 @@ html[data-tma] #app-shell :is(.help-fab, .help-header-button) { display: none; }
 html[data-motion="off"] #app-shell :is(.activity-bar, .learn-xp-fill, .learn-radar-shape) { animation: none; transition: none; }
 
 #app-shell .learn-me-wrap { margin-top: 4px; margin-bottom: 18px; }
-#app-shell .learn-profile-page { max-width: none; }
+
 
 /* My certificates: earned cards with the badge, then suggestions as cards with requirement progress */
 #app-shell .cab-cert-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
@@ -390,3 +390,20 @@ html[data-motion="off"] #app-shell :is(.activity-bar, .learn-xp-fill, .learn-rad
 #app-shell .cab-cert-code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; }
 #app-shell .cab-cert-progress { font-variant-numeric: tabular-nums; }
 @media (max-width: 900px) { #app-shell :is(.cab-cert-card, .cab-cert-next) { flex-direction: column; align-items: center; text-align: center; } #app-shell .cab-cert-text .button { justify-self: center; } }
+
+/* My learning (/portal/learning): a fixed 8/4 grid on a computer, one column on a phone in a set order */
+#app-shell .lp-page { display: grid; gap: 16px; }
+#app-shell .lp-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+#app-shell .lp-col { display: grid; gap: 16px; min-width: 0; }
+#app-shell .lp-card { display: grid; gap: 12px; min-width: 0; padding: 20px; border: var(--ios-hair) solid var(--glass-edge); border-radius: 22px; background: var(--glass-fill); box-shadow: var(--glass-shadow); }
+#app-shell .lp-card > h2 { margin: 0; font-size: 1.05rem; letter-spacing: -.01em; }
+#app-shell .lp-card .cab-group { background: transparent; }
+#app-shell .lp-card .learn-radar svg { max-width: 300px; }
+#app-shell .lp-empty { margin: 0; color: var(--muted); }
+#app-shell .lp-level { padding: 20px; }
+@media (max-width: 900px) {
+  #app-shell .lp-grid { display: flex; flex-direction: column; align-items: stretch; }
+  #app-shell .lp-col { display: contents; }
+  #app-shell .lp-level { order: 1; } #app-shell .lp-going { order: 2; } #app-shell .lp-skills { order: 3; } #app-shell .lp-goal { order: 4; }
+  #app-shell .lp-finished { order: 5; } #app-shell .lp-practice { order: 6; } #app-shell .lp-paths { order: 7; } #app-shell .lp-xp { order: 8; }
+}

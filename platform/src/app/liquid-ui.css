@@ -37,11 +37,20 @@
 @keyframes sheet-right { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes sheet-up { from { transform: translateY(60px); opacity: 0; } to { transform: none; opacity: 1; } }
 #app-shell .portal-sheet-grip { display: none; align-self: center; flex: none; width: 42px; height: 4px; border-radius: 4px; background: var(--muted); opacity: .5; }
-#app-shell .portal-sheet-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; }
-#app-shell .portal-sheet section { display: grid; align-content: start; gap: 2px; }
-#app-shell .portal-sheet h2 { margin: 0 0 6px; color: var(--muted); font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-#app-shell .portal-sheet section a { display: flex; align-items: center; min-height: 38px; padding: 8px 10px; margin-inline: -10px; border-radius: 12px; color: var(--text); font-size: .94rem; text-decoration: none; transition: background-color var(--t-quick) linear; }
-#app-shell .portal-sheet section a:hover { background: #ffffff14; }
+#app-shell .menu-join { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: #fff; text-decoration: none; border-radius: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 92%, #000), color-mix(in srgb, var(--accent) 70%, #6a4cc4)); box-shadow: inset 0 1px 0 #ffffff55, 0 14px 30px -16px color-mix(in srgb, var(--accent) 70%, transparent); transition: transform 200ms var(--ios-spring, ease); }
+#app-shell .menu-join:active { transform: scale(.97); }
+#app-shell .menu-join-icon { display: grid; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 11px; background: #ffffff30; }
+#app-shell .menu-join-text { display: grid; flex: 1; min-width: 0; }
+#app-shell .menu-join-text strong { font-size: 1.02rem; }
+#app-shell .menu-join-text small { opacity: .85; }
+:root[data-theme="light"] #app-shell .menu-join { color: #fff; }
+#app-shell .menu-groups { display: grid; gap: 16px; }
+#app-shell .menu-group { display: grid; gap: 6px; }
+#app-shell .portal-sheet .menu-group h2 { margin: 0 12px; color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; }
+#app-shell .menu-prefs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#app-shell .menu-prefs .segmented { flex: 1 1 auto; }
+#app-shell .menu-prefs .segmented button { min-height: 36px; }
+#app-shell .menu-motion { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: .85rem; }
 #app-shell .portal-sheet-prefs { display: grid; gap: 14px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); }
 #app-shell .portal-sheet-prefs > div { display: grid; gap: 7px; }
 #app-shell .portal-sheet-prefs > div > span { color: var(--muted); font-size: .8rem; }
@@ -384,3 +393,9 @@ html { scroll-padding-top: 90px; }
 @media (max-width: 900px) { #app-shell .route-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } #app-shell .skel-card { height: 200px; } }
 html[data-motion="off"] #app-shell .skel { animation: none; }
 
+
+#app-shell .footer-columns a.footer-join { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-block: 4px; padding: 6px 12px; color: #fff; font-weight: 600; border-radius: 999px; background: color-mix(in srgb, var(--accent) 88%, #000); text-decoration: none; }
+#app-shell .footer-columns a.footer-join::after { content: "›"; }
+
+#app-shell .inline-message { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0 0; }
+#app-shell .inline-message:empty { display: none; }

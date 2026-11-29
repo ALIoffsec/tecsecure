@@ -52,6 +52,12 @@ function ShopCartButton({ typing }: { typing: boolean }) {
   </Link>;
 }
 
+const menuWords = {
+  uz: { join: "Jamoaga qo‘shilish", joinLine: "Ochiq ish o‘rinlari va amaliyot", about: "Biz haqimizda", work: "Bajarilgan ishlar", news: "Yangiliklar", contact: "Aloqa", help: "Yordam", faq: "Ko‘p so‘raladigan savollar", delivery: "Yetkazish va to‘lov", estimate: "Smeta kalkulyatori" },
+  ru: { join: "Присоединиться к команде", joinLine: "Открытые вакансии и стажировки", about: "О нас", work: "Наши работы", news: "Новости", contact: "Контакты", help: "Помощь", faq: "Частые вопросы", delivery: "Доставка и оплата", estimate: "Калькулятор сметы" },
+  en: { join: "Join the team", joinLine: "Open positions and internships", about: "About us", work: "Our work", news: "News", contact: "Contact", help: "Help", faq: "Frequently asked questions", delivery: "Delivery and payment", estimate: "Estimate calculator" }
+} as const;
+
 export function SiteNav() {
   const { locale, setLocale, theme, setTheme, t, openCookieSettings } = useSitePreferences();
   const c = siteCopy[locale];
@@ -99,7 +105,23 @@ export function SiteNav() {
   const dockIndex = dock.findIndex(item => item.href === "/" ? pathname === "/" : isActive(pathname, item.active));
   const openMega = (key: string) => { window.clearTimeout(closeTimer.current); setMega(key); };
   const closeMega = () => { closeTimer.current = window.setTimeout(() => setMega(null), 140); };
-  const groups = [c.menu.services, c.menu.learning, c.menu.shop, c.menu.company, c.menu.legal];
+  // The menu is short on purpose: the four main sections, then Company and Help, at most four rows each.
+  // Legal links stay in the footer.
+  const m = menuWords[locale];
+  const menuGroups: { key: string; title: string; links: { href: string; title: string; icon?: IconName; tone?: string }[] }[] = [
+    { key: "main", title: "", links: [
+      { href: "/services", title: c.menu.services.title, icon: "toolbox", tone: "blue" },
+      { href: "/learning", title: c.menu.learning.title, icon: "book", tone: "violet" },
+      { href: "/products", title: c.menu.shop.title, icon: "box", tone: "orange" },
+      { href: "/portal", title: c.nav.account, icon: "user", tone: "green" }
+    ] },
+    { key: "company", title: c.menu.company.title, links: [
+      { href: "/about", title: m.about }, { href: "/work", title: m.work }, { href: "/news", title: m.news }, { href: "/contact", title: m.contact }
+    ] },
+    { key: "help", title: m.help, links: [
+      { href: "/services#faq", title: m.faq }, { href: "/terms", title: m.delivery }, { href: "/estimate", title: m.estimate }
+    ] }
+  ];
 
   return <>
     <header className="portal-nav" data-hidden={hidden} onKeyDown={event => {
@@ -137,31 +159,28 @@ export function SiteNav() {
       <button type="button" className="portal-sheet-scrim" aria-label={c.nav.close} onClick={() => setOpen(false)} />
       <div className="portal-sheet" id="portal-menu" role="dialog" aria-label={c.nav.menu}>
         <div className="portal-sheet-grip" aria-hidden="true" />
-        <div className="portal-sheet-groups">
-          {groups.map(group => <section key={group.title}>
-            <h2>{group.title}</h2>
-            {group.links.map(link => <Link href={link.href} key={link.href}>{link.title}</Link>)}
+        <Link className="menu-join" href="/careers" onClick={() => setOpen(false)}>
+          <span className="menu-join-icon" aria-hidden="true"><UiIcon name="briefcase" size={20} /></span>
+          <span className="menu-join-text"><strong>{m.join}</strong><small>{m.joinLine}</small></span>
+          <UiIcon name="chevronRight" size={18} />
+        </Link>
+        <div className="menu-groups">
+          {menuGroups.map(group => <section className="menu-group" key={group.key} aria-label={group.title}>
+            {group.title && <h2>{group.title}</h2>}
+            <ul className="cab-group">{group.links.map(link => <li key={link.href}><Link className="cab-group-row" href={link.href} onClick={() => setOpen(false)}>
+              {link.icon && <span className={`cab-tone tone-${link.tone}`} aria-hidden="true"><UiIcon name={link.icon} size={16} /></span>}
+              <span className="cab-group-label">{link.title}</span>
+              <span className="cab-group-chevron" aria-hidden="true"><UiIcon name="chevronRight" size={16} /></span>
+            </Link></li>)}</ul>
           </section>)}
         </div>
-        <div className="portal-sheet-prefs">
-          <div role="group" aria-label={c.nav.language}>
-            <span>{c.nav.language}</span>
-            <div className="segmented">{languages.map(item => <button type="button" key={item.id} aria-pressed={locale === item.id} onClick={() => setLocale(item.id)}>{item.label}</button>)}</div>
+        {/* Language, appearance and motion in one row: short labels, icons for the appearance. */}
+        <div className="portal-sheet-prefs menu-prefs">
+          <div className="segmented" role="group" aria-label={c.nav.language}>{languages.map(item => <button type="button" key={item.id} aria-pressed={locale === item.id} aria-label={item.label} title={item.label} onClick={() => setLocale(item.id)}>{item.id.toUpperCase()}</button>)}</div>
+          <div className="segmented" role="group" aria-label={c.nav.theme}>
+            {([["dark", "moon"], ["light", "sun"], ["system", "monitor"]] as const).map(([mode, icon]) => <button type="button" key={mode} aria-pressed={theme === mode} aria-label={c.nav[mode]} title={c.nav[mode]} onClick={() => setTheme(mode)}><UiIcon name={icon} size={16} /></button>)}
           </div>
-          <div role="group" aria-label={c.nav.theme}>
-            <span>{c.nav.theme}</span>
-            <div className="segmented">
-              {(["dark", "light", "system"] as const).map(mode => <button type="button" key={mode} aria-pressed={theme === mode} onClick={() => setTheme(mode)}>{c.nav[mode]}</button>)}
-            </div>
-          </div>
-          <div role="group" aria-label={c.nav.motion}>
-            <span>{c.nav.motion}</span>
-            <div className="segmented">
-              <button type="button" aria-pressed={motion} onClick={() => { setMotionOff(false); setMotion(true); }}>{c.nav.motionOn}</button>
-              <button type="button" aria-pressed={!motion} onClick={() => { setMotionOff(true); setMotion(false); }}>{c.nav.motionOff}</button>
-            </div>
-          </div>
-          <button type="button" className="button secondary" onClick={() => { setOpen(false); openCookieSettings(); }}>{t("cookieSettings")}</button>
+          <label className="menu-motion"><span>{c.nav.motion}</span><input className="switch" type="checkbox" role="switch" checked={motion} onChange={event => { setMotionOff(!event.target.checked); setMotion(event.target.checked); }} /></label>
           <AppInstallButton />
         </div>
       </div>

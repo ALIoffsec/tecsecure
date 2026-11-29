@@ -31,7 +31,8 @@ function getParentRoute(pathname: string): string {
 export function PageBackLink() {
   const pathname = usePathname();
   const { t, locale } = useSitePreferences();
-  if (pathname === "/") return null;
+  // The home pages of the site and of learning need no way back.
+  if (pathname === "/" || pathname === "/learning") return null;
   // In the cabinet "back" is one level up by an ordinary link, named after the page it opens.
   if (pathname.startsWith("/portal")) {
     const parent = cabinetParent(pathname);
