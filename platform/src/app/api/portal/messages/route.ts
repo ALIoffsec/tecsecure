@@ -5,6 +5,7 @@ import { escapeTelegramHtml, notifyTelegramAdmins } from "@/lib/telegram";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { unreadForCustomer } from "@/lib/conversations";
+import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -81,6 +82,7 @@ export async function POST(request: Request) {
         select: { id: true }
       });
       if (admins.length > 0) {
+        schedulePushFlush();
         await tx.notification.createMany({
           data: admins.map((admin) => ({
             userId: admin.id,

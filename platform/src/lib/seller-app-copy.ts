@@ -52,7 +52,7 @@ const uz = {
   balance: {
     title: "Balans", available: "Yechib olish mumkin", pending: "Yo‘lda", pendingHint: "Qabul qilingan, lekin hali yetkazilmagan, to‘lovi tasdiqlanmagan yoki ushlab turish muddati tugamagan buyurtmalardan.",
     commission: "Komissiya", referral: "QR orqali", history: "Tarix", noHistory: "Hali harakat yo‘q.",
-    kinds: { SALE: "Sotuv", PROMOTION: "Reklama", PAYOUT: "Pul yechish", PAYOUT_RETURNED: "Qaytarildi", ADJUSTMENT: "Tuzatish" } as Record<string, string>,
+    kinds: { SALE: "Sotuv", PROMOTION: "Reklama", PROMOTION_REFUND: "Reklama qaytarildi", PAYOUT: "Pul yechish", PAYOUT_RETURNED: "Qaytarildi", ADJUSTMENT: "Tuzatish" } as Record<string, string>,
     payout: "Pul yechish", payoutHint: "Pul do‘kon bank hisobiga o‘tkaziladi. So‘ralgan summa ko‘rib chiqilguncha balansdan ushlab turiladi.",
     amount: "Summa (so‘m)", all: "Hammasi", request: "So‘rov yuborish", requested: "So‘rov yuborildi",
     payouts: "So‘rovlar", payoutStatus: { REQUESTED: "Ko‘rib chiqilmoqda", PAID: "O‘tkazildi", REJECTED: "Qaytarildi" } as Record<string, string>,
@@ -119,7 +119,7 @@ const ru: SellerAppCopy = {
   balance: {
     title: "Баланс", available: "Можно вывести", pending: "В пути", pendingHint: "Из принятых заказов: ещё не доставлены, без подтверждённой оплаты или срок удержания не истёк.",
     commission: "Комиссия", referral: "Через QR", history: "История", noHistory: "Движений пока нет.",
-    kinds: { SALE: "Продажа", PROMOTION: "Реклама", PAYOUT: "Вывод", PAYOUT_RETURNED: "Возвращено", ADJUSTMENT: "Корректировка" },
+    kinds: { SALE: "Продажа", PROMOTION: "Реклама", PROMOTION_REFUND: "Возврат за рекламу", PAYOUT: "Вывод", PAYOUT_RETURNED: "Возвращено", ADJUSTMENT: "Корректировка" },
     payout: "Вывод денег", payoutHint: "Деньги переводятся на банковский счёт магазина. Сумма удерживается с баланса до рассмотрения.",
     amount: "Сумма (сум)", all: "Всё", request: "Отправить запрос", requested: "Запрос отправлен",
     payouts: "Запросы", payoutStatus: { REQUESTED: "На рассмотрении", PAID: "Переведено", REJECTED: "Возвращено" },
@@ -184,7 +184,7 @@ const en: SellerAppCopy = {
   balance: {
     title: "Balance", available: "Available to withdraw", pending: "On the way", pendingHint: "From accepted orders not yet delivered, not yet paid, or still within the hold.",
     commission: "Commission", referral: "Through QR", history: "History", noHistory: "No movements yet.",
-    kinds: { SALE: "Sale", PROMOTION: "Advertising", PAYOUT: "Payout", PAYOUT_RETURNED: "Returned", ADJUSTMENT: "Adjustment" },
+    kinds: { SALE: "Sale", PROMOTION: "Advertising", PROMOTION_REFUND: "Ad refund", PAYOUT: "Payout", PAYOUT_RETURNED: "Returned", ADJUSTMENT: "Adjustment" },
     payout: "Withdraw", payoutHint: "Money goes to the shop's bank account. The amount is held from the balance until reviewed.",
     amount: "Amount (so‘m)", all: "All", request: "Send request", requested: "Request sent",
     payouts: "Requests", payoutStatus: { REQUESTED: "In review", PAID: "Paid", REJECTED: "Returned" },

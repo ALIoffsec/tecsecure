@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { exceedsWalletLimit } from "@/lib/wallet-rules";
+import { schedulePushFlush } from "./push-server";
 
 export type WalletReviewStatus = "APPROVED" | "REJECTED";
 export type WalletReviewFailure = "NOT_FOUND" | "ALREADY_REVIEWED" | "BALANCE_TOO_LOW" | "USER_NOT_FOUND" | "CONFLICT" | "BALANCE_LIMIT";
@@ -50,6 +51,7 @@ export async function reviewWalletTransaction(id: string, status: WalletReviewSt
       await tx.auditLog.create({
         data: { actorId: actor.id, action: `WALLET_${current.kind}_${status}`, entity: "WalletTransaction", entityId: current.id, metadata: { via: actor.via } }
       });
+      schedulePushFlush();
       await tx.notification.create({
         data: { userId: current.userId, channel: "IN_APP", event: `WALLET_${status}`, status: "UNREAD", payload: { kind: current.kind, amountMinor: current.amountMinor } }
       });

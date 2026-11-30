@@ -17,6 +17,7 @@ import { shopAppUrl } from "@/lib/marketplace-server";
 import { notifyShopOwner } from "@/lib/shop-server";
 import { REFERRAL_COOKIE } from "@/lib/referral";
 import { lockProof, proofInUse, proofUsedMessage } from "@/lib/payment-proof";
+import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -250,6 +251,7 @@ export async function POST(request: Request) {
         select: { id: true }
       });
       if (staff.length > 0) {
+        schedulePushFlush();
         await tx.notification.createMany({
           data: staff.map((member) => ({
             userId: member.id,

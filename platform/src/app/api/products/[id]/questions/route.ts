@@ -6,6 +6,7 @@ import { getCurrentUser, isResponse, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { escapeTelegramHtml, notifyTelegramAdmins, notifyTelegramUser } from "@/lib/telegram";
+import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -47,6 +48,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       select: { id: true }
     });
     if (staff.length) {
+      schedulePushFlush();
       await tx.notification.createMany({
         data: staff.map((member) => ({
           userId: member.id,
@@ -97,6 +99,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           data: { conversationId: conversation.id, sender: "ADMIN", body: parsed.data.answer }
         });
         await tx.portalConversation.update({ where: { id: conversation.id }, data: afterMessage("ADMIN") });
+        schedulePushFlush();
         await tx.notification.create({
           data: {
             userId: question.userId,

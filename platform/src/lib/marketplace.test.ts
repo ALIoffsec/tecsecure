@@ -92,12 +92,15 @@ test("a hold set by staff keeps delivered money back until it passes; no hold pa
   assert.equal(canCredit(part, "PENDING", 3, new Date("2026-12-01T00:00:00Z")), false);
 });
 
-test("paid placement costs nothing until staff set a price, and stays within the day limit", () => {
+test("paid placement costs nothing until staff set a price, is sold for 7, 14 or 30 days, within the day limit", () => {
   const off = parsePromotion(null);
-  assert.equal(promotionCost(off, 3), null);
+  assert.equal(promotionCost(off, 7), null);
   const on = parsePromotion(JSON.stringify({ pricePerDayMinor: 5_000_00, maxDays: 14 }));
-  assert.equal(promotionCost(on, 3), 15_000_00);
-  assert.equal(promotionCost(on, 15), null);
+  assert.equal(on.maxSlots, 4);
+  assert.equal(promotionCost(on, 7), 35_000_00);
+  assert.equal(promotionCost(on, 14), 70_000_00);
+  assert.equal(promotionCost(on, 30), null);
+  assert.equal(promotionCost(on, 3), null);
   assert.equal(promotionCost(on, 0), null);
   const now = new Date("2026-11-15T00:00:00Z");
   assert.equal(promotionEnd(null, 2, now).toISOString(), "2026-11-17T00:00:00.000Z");

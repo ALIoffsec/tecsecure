@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { isResponse, requireAdminApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
         where: { id: recipient.id },
         data: { rewardPoints: { increment: parsed.data.amountTec } }
       });
+      schedulePushFlush();
       await tx.notification.create({
         data: {
           userId: recipient.id,

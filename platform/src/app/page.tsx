@@ -6,6 +6,7 @@ import { PARTNER_BRANDS_KEY, parsePartnerBrands } from "@/lib/partner-brands";
 import { loadProductCards } from "@/lib/product-listing";
 import { pickShowcase } from "@/lib/home-showcase";
 import { HOME_LAYOUT_KEY, parseHomeLayout } from "@/lib/home-layout";
+import { topOrder } from "@/lib/product-top-server";
 import { defaultContact } from "@/lib/site-contact";
 import { siteOrigin } from "@/lib/site-origin";
 import { jsonLd, pageMetadata, siteGraph, socialUrl, splitPhones } from "@/lib/structured-data";
@@ -37,7 +38,9 @@ export default async function HomePage() {
   // The shop block: the products staff chose (still on sale, in their order), otherwise picked automatically.
   const onSale = new Set(candidates.map(product => product.id));
   const chosen = layout.shop.mode === "manual" ? layout.shop.products.filter(id => onSale.has(id)).slice(0, 8) : [];
-  const picked = chosen.length ? chosen : pickShowcase(candidates, 8).map(product => product.id);
+  // Automatic: the top products (paid, pinned, then ranked); with none ranked, one per category as before.
+  const top = chosen.length ? [] : (await topOrder(onSale)).slice(0, 8).map(item => item.id);
+  const picked = chosen.length ? chosen : top.length ? top : pickShowcase(candidates, 8).map(product => product.id);
   const cards = picked.length ? await loadProductCards({ id: { in: picked } }, "new", 0, picked.length) : [];
   const contact: Record<string, string> = Object.fromEntries(settings.map(({ key, value }) => [key, value]));
   // Who we are for search engines: the numbers, mailbox and profiles saved in admin (the phone falls back

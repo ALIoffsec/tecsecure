@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { readJson } from "@/lib/practice-server";
 import { checkReview } from "@/lib/role-exam-rules";
 import { loadRoleCertification } from "@/lib/role-certifications-server";
+import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -45,6 +46,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       })).code;
     }
     // The learner hears the result in the bell (and their exam page shows it with the comments).
+    schedulePushFlush();
     await tx.notification.create({ data: { userId: attempt.userId, channel: "IN_APP", event: check.decision === "PASSED" ? "ROLE_EXAM_PASSED" : "ROLE_EXAM_RESUBMIT", status: "UNREAD", payload: { certSlug: attempt.certSlug, code } } });
     await tx.auditLog.create({ data: { actorId: staff.id, action: check.decision === "PASSED" ? "ROLE_EXAM_PASSED" : "ROLE_EXAM_RESUBMIT", entity: "LearningRoleExamAttempt", entityId: id, metadata: { certSlug: attempt.certSlug, attempt: attempt.attempt, code } } });
     return { code };

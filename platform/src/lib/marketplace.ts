@@ -1,3 +1,4 @@
+import { PAID_DAY_CHOICES } from "./product-top";
 import { z } from "zod";
 import { shopShare } from "./shops";
 
@@ -166,10 +167,12 @@ export function commissionFor(shop: { id: string; commissionPercent: number; ref
 export const PROMOTION_KEY = "shopPromotion";
 export const promotionSettingsSchema = z.object({
   pricePerDayMinor: z.number().int().positive().max(MAX_PRICE_MINOR).nullable(),
-  maxDays: z.number().int().min(1).max(90)
+  maxDays: z.number().int().min(1).max(90),
+  /** How many paid places the top has at once (others wait for a free one). */
+  maxSlots: z.number().int().min(1).max(20).default(4)
 }).strict();
 export type PromotionSettings = z.infer<typeof promotionSettingsSchema>;
-export const defaultPromotion: PromotionSettings = { pricePerDayMinor: null, maxDays: 30 };
+export const defaultPromotion: PromotionSettings = { pricePerDayMinor: null, maxDays: 30, maxSlots: 4 };
 
 export function parsePromotion(raw: string | null | undefined): PromotionSettings {
   if (!raw) return defaultPromotion;
@@ -183,7 +186,8 @@ export function parsePromotion(raw: string | null | undefined): PromotionSetting
 
 /** Price of a placement, or null when it cannot be bought (no price set, or days out of range). */
 export function promotionCost(settings: PromotionSettings, days: number): number | null {
-  if (settings.pricePerDayMinor === null || !Number.isInteger(days) || days < 1 || days > settings.maxDays) return null;
+  // A shop buys 7, 14 or 30 days (within the longest period staff allow).
+  if (settings.pricePerDayMinor === null || !(PAID_DAY_CHOICES as readonly number[]).includes(days) || days > settings.maxDays) return null;
   return settings.pricePerDayMinor * days;
 }
 

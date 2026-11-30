@@ -5,6 +5,7 @@ import { nextShopStatus, removalConfirmed, shopRemoval, shopReviewSchema, type S
 import { notifyShopOwner } from "@/lib/shop-server";
 import { syncShopProducts } from "@/lib/marketplace-server";
 import { escapeTelegramHtml } from "@/lib/telegram";
+import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -50,6 +51,7 @@ export async function PATCH(request: Request, context: Context) {
       data: { actorId: actor.id, action: `SHOP_${action}`, entity: "Shop", entityId: id, metadata: { from: shop.status, to: status, commissionPercent, referralCommissionPercent, note: note ?? null } }
     });
     if (action !== "UPDATE") {
+      schedulePushFlush();
       await tx.notification.create({ data: { userId: shop.ownerId, channel: "IN_APP", event: `SHOP_${action}`, status: "UNREAD", payload: { shopId: id, note: note ?? null } } });
     }
     return result;
@@ -124,6 +126,7 @@ export async function DELETE(request: Request, context: Context) {
       await tx.shop.update({ where: { id }, data: { status: "ARCHIVED", archivedAt: new Date() } });
       await syncShopProducts(tx, { shopId: id });
       await tx.auditLog.create({ data: { actorId: actor.id, action: "SHOP_ARCHIVED", entity: "Shop", entityId: id, metadata: { name: shop.name, from: shop.status } } });
+      schedulePushFlush();
       await tx.notification.create({ data: { userId: shop.ownerId, channel: "IN_APP", event: "SHOP_ARCHIVED", status: "UNREAD", payload: { shopId: id } } });
     }
     return { status: 200 as const, kind: plan.kind, ownerId: shop.ownerId };

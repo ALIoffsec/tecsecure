@@ -90,6 +90,10 @@ const managementGroupLabelKeys: Record<ManagementGroup, MessageKey> = {
   content: "managementContent",
   operations: "managementOperations"
 };
+/** The sections shown under "CRM" in the side menu (with the CRM home and the inbox). */
+const crmSections: AdminSection[] = ["requests", "projects", "invoices", "payments", "wallet"];
+const crmLabel = { uz: "CRM: bugun va voronka", ru: "CRM: сегодня и воронка", en: "CRM: today and pipeline" } as const;
+const managementGroupLabel = { uz: "Boshqaruv", ru: "Управление", en: "Management" } as const;
 const sectionModules: Record<AdminSection, AdminModule> = {
   requests: "REQUESTS", projects: "PROJECTS", services: "SERVICES", products: "PRODUCTS", news: "NEWS",
   company: "COMPANY", users: "USERS", invoices: "PAYMENTS", subscriptions: "SUBSCRIPTIONS", payments: "PAYMENTS",
@@ -196,6 +200,11 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
   const articleEditorRef = useRef<HTMLDetailsElement>(null);
   const planEditorRef = useRef<HTMLDetailsElement>(null);
   const [activeSection, setActiveSection] = useState<AdminSection>("requests");
+  // A link such as /admin?section=payments (from the CRM "Today" view) opens that section.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("section");
+    if (wanted && wanted in sectionModules) setActiveSection(wanted as AdminSection);
+  }, []);
   const [managementGroup, setManagementGroup] = useState<ManagementGroup>("catalog");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   // On a phone the section list is a vertical list that folds to the current section once one is picked.
@@ -473,7 +482,26 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
               <span className="admin-sidebar-marker"><UiIcon name="home" size={17} /></span>
               {sidebarOpen && <span>{overviewLabel}</span>}
             </button>
-            {visibleSections.map((section) => (
+            {/* CRM: everything about customers and money owed in one group. */}
+            {sidebarOpen && <span className="admin-sidebar-group">CRM</span>}
+            <Link className="admin-sidebar-item" href="/admin/crm" aria-label={crmLabel[locale]} title={crmLabel[locale]}>
+              <span className="admin-sidebar-marker"><UiIcon name="users" size={17} /></span>
+              {sidebarOpen && <span>{crmLabel[locale]}</span>}
+            </Link>
+            <Link className="admin-sidebar-item" href="/admin/inbox" aria-label={inboxLabel[locale]} title={inboxLabel[locale]}>
+              <span className="admin-sidebar-marker"><UiIcon name="mail" size={17} /></span>
+              {sidebarOpen && <span>{inboxLabel[locale]}</span>}
+            </Link>
+            {visibleSections.filter(section => section !== "management" && crmSections.includes(section)).map((section) => (
+              <button key={section} className={`admin-sidebar-item ${!showOverview && selectedNavigation === section ? "active" : ""}`} type="button" aria-label={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} title={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} onClick={() => { setShowOverview(false); { if (section === "management" && selectedManagementGroup) selectManagementGroup(selectedManagementGroup); else if (section !== "management") setActiveSection(section); setRequestFilter(""); }; closeSidebarOnPhone(); }}>
+                <span className="admin-sidebar-marker"><UiIcon name={section === "management" ? "layout" : sectionIcons[section]} size={17} /></span>
+                {sidebarOpen && <span>{section === "management" ? t("managementSection") : t(sectionLabelKeys[section])}</span>}
+                {sidebarOpen && section === "requests" && <span className="admin-sidebar-count">{requestTotal}</span>}
+                {sidebarOpen && section === "users" && <span className="admin-sidebar-count">{metrics.users}</span>}
+              </button>
+            ))}
+            {sidebarOpen && <span className="admin-sidebar-group">{managementGroupLabel[locale]}</span>}
+            {visibleSections.filter(section => section === "management" || !crmSections.includes(section)).map((section) => (
               <button key={section} className={`admin-sidebar-item ${!showOverview && selectedNavigation === section ? "active" : ""}`} type="button" aria-label={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} title={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} onClick={() => { setShowOverview(false); { if (section === "management" && selectedManagementGroup) selectManagementGroup(selectedManagementGroup); else if (section !== "management") setActiveSection(section); setRequestFilter(""); }; closeSidebarOnPhone(); }}>
                 <span className="admin-sidebar-marker"><UiIcon name={section === "management" ? "layout" : sectionIcons[section]} size={17} /></span>
                 {sidebarOpen && <span>{section === "management" ? t("managementSection") : t(sectionLabelKeys[section])}</span>}
@@ -486,10 +514,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
               {sidebarOpen && <span>{siteCopy[locale].admin.ordersTitle}</span>}
               {sidebarOpen && newOrderCount > 0 && <span className="admin-sidebar-count">{newOrderCount}</span>}
             </Link>}
-            <Link className="admin-sidebar-item" href="/admin/inbox" aria-label={inboxLabel[locale]} title={inboxLabel[locale]}>
-              <span className="admin-sidebar-marker"><UiIcon name="mail" size={17} /></span>
-              {sidebarOpen && <span>{inboxLabel[locale]}</span>}
-            </Link>
+
             {(isPrivileged || permissions.includes("SUBSCRIPTIONS")) && <Link className="admin-sidebar-item" href="/admin/monitoring" aria-label="Monitoring" title="Monitoring">
               <span className="admin-sidebar-marker"><UiIcon name="server" size={17} /></span>
               {sidebarOpen && <span>Monitoring</span>}
@@ -743,7 +768,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
           ))}</div> : <div className="empty-state">{t("noPendingPayments")}</div>}
           <p className="small muted">{t("paymentProviderWarning")}</p>
         </section>}
-        {availableSections.includes("content") && <div className={`admin-panel-section ${selectedSection === "content" ? "active" : ""}`}><AdminHomeLayout /><AdminHomeFacts /><AdminPartnerBrands /><SiteBlockManager blocks={siteBlocks} /></div>}
+        {availableSections.includes("content") && <div className={`admin-panel-section ${selectedSection === "content" ? "active" : ""}`}><nav className="admin-content-links" aria-label="Sertifikatlar"><a className="shop-chip" href="/admin/certifications">Sertifikatlar · Сертификаты · Certificates</a><a className="shop-chip" href="/admin/role-exams">Imtihon hisobotlari · Отчёты экзаменов · Exam reports</a></nav><AdminHomeLayout /><AdminHomeFacts /><AdminPartnerBrands /><SiteBlockManager blocks={siteBlocks} /></div>}
         {availableSections.includes("portfolio") && <div className={`admin-panel-section ${selectedSection === "portfolio" ? "active" : ""}`}><PortfolioManager posts={portfolioPosts} /></div>}
         {availableSections.includes("wallet") && <div className={`admin-panel-section ${selectedSection === "wallet" ? "active" : ""}`}>
           {isPrivileged && <TecGiftManager users={users} actorId={actorId} />}

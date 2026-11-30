@@ -16,7 +16,7 @@ const copy = {
     requested: "Ochiq", paid: "To‘langan", payoutRejected: "Qaytarilgan", bank: "Bank", account: "Hisob", mfo: "MFO", recipient: "Qabul qiluvchi", balanceNow: "Hozirgi balans",
     reference: "To‘lov topshiriqnomasi raqami", markPaid: "To‘landi deb belgilash", returnPayout: "Rad etish va balansga qaytarish", referenceNeeded: "To‘lov raqamini yozing.",
     promoHint: "Do‘konlar mahsulotini katalog tepasiga chiqarishi uchun kunlik narx. Bo‘sh qoldirilsa, reklama o‘chirilgan bo‘ladi va do‘konlar sotib ola olmaydi. Pul do‘kon balansidan yechiladi.",
-    perDay: "Kunlik narx (so‘m)", maxDays: "Bir martada ko‘pi bilan (kun)", save: "Saqlash", off: "O‘chirilgan",
+    perDay: "Kunlik narx (so‘m)", maxDays: "Bir martada ko‘pi bilan (kun)", maxSlots: "Topdagi pullik joylar soni", save: "Saqlash", off: "O‘chirilgan",
     disputesOpen: "Ochiq", disputesClosed: "Hal qilingan", buyerSays: "Mijoz yozdi", sellerNote: "Sotuvchi izohi", order: "Buyurtma", partSum: "Bu qism summasi", contacts: "Aloqa",
     decisionNote: "Qaror izohi (mijoz va do‘konga boradi)", release: "Do‘konga o‘tkazish", refund: "Mijozga qaytarish", refundConfirm: "Bu qism bekor qilinadi va pul mijozga qaytariladi. Davom etasizmi?", RELEASED: "Do‘konga o‘tkazildi", REFUNDED: "Mijozga qaytarildi", walletAuto: "Hamyon orqali to‘langan: pul avtomatik qaytadi.", manualRefund: "Hamyondan boshqa usulda to‘langan: buyurtma “qaytarish kerak” deb belgilanadi, pulni qo‘lda qaytarasiz.",
     promoTitle: "Reklama narxi", holdTitle: "Pulni ushlab turish", holdDays: "Yetkazilgandan keyin (kun, 1–60)", holdOff: "Ushlab turilmaydi",
@@ -30,7 +30,7 @@ const copy = {
     requested: "Открытые", paid: "Выплачены", payoutRejected: "Возвращены", bank: "Банк", account: "Счёт", mfo: "МФО", recipient: "Получатель", balanceNow: "Текущий баланс",
     reference: "Номер платёжного поручения", markPaid: "Отметить выплаченным", returnPayout: "Отклонить и вернуть на баланс", referenceNeeded: "Укажите номер платежа.",
     promoHint: "Цена за день, чтобы магазины поднимали товар в начало каталога. Пусто — реклама выключена и купить нельзя. Оплата списывается с баланса магазина.",
-    perDay: "Цена в день (сум)", maxDays: "Максимум за раз (дней)", save: "Сохранить", off: "Выключено",
+    perDay: "Цена в день (сум)", maxDays: "Максимум за раз (дней)", maxSlots: "Платных мест в топе", save: "Сохранить", off: "Выключено",
     disputesOpen: "Открытые", disputesClosed: "Решённые", buyerSays: "Покупатель пишет", sellerNote: "Комментарий продавца", order: "Заказ", partSum: "Сумма части", contacts: "Контакты",
     decisionNote: "Комментарий к решению (уйдёт покупателю и магазину)", release: "Перевести магазину", refund: "Вернуть покупателю", refundConfirm: "Часть будет отменена, деньги вернутся покупателю. Продолжить?", RELEASED: "Переведено магазину", REFUNDED: "Возвращено покупателю", walletAuto: "Оплачено кошельком: деньги вернутся автоматически.", manualRefund: "Оплачено не кошельком: заказ получит отметку «нужен возврат», деньги возвращаются вручную.",
     promoTitle: "Цена рекламы", holdTitle: "Удержание денег", holdDays: "После доставки (дней, 1–60)", holdOff: "Без удержания",
@@ -44,7 +44,7 @@ const copy = {
     requested: "Open", paid: "Paid", payoutRejected: "Returned", bank: "Bank", account: "Account", mfo: "MFO", recipient: "Recipient", balanceNow: "Balance now",
     reference: "Payment order number", markPaid: "Mark paid", returnPayout: "Reject and return to balance", referenceNeeded: "Enter the payment number.",
     promoHint: "Daily price for shops to put a product at the top of the catalogue. Empty means advertising is off and cannot be bought. Paid from the shop balance.",
-    perDay: "Price per day (so‘m)", maxDays: "At most per purchase (days)", save: "Save", off: "Off",
+    perDay: "Price per day (so‘m)", maxDays: "At most per purchase (days)", maxSlots: "Paid places at the top", save: "Save", off: "Off",
     disputesOpen: "Open", disputesClosed: "Decided", buyerSays: "Buyer says", sellerNote: "Seller note", order: "Order", partSum: "This part", contacts: "Contacts",
     decisionNote: "Decision note (sent to the buyer and the shop)", release: "Pay the shop", refund: "Refund the buyer", refundConfirm: "This part is cancelled and the money goes back to the buyer. Continue?", RELEASED: "Paid to the shop", REFUNDED: "Refunded to the buyer", walletAuto: "Paid from the wallet: refunded automatically.", manualRefund: "Not paid from the wallet: the order is marked refund due and you return the money by hand.",
     promoTitle: "Ad price", holdTitle: "Holding money", holdDays: "After delivery (days, 1–60)", holdOff: "No hold",
@@ -194,21 +194,23 @@ export function AdminPromotion() {
   const c = copy[locale as Locale];
   const [price, setPrice] = useState("");
   const [maxDays, setMaxDays] = useState("30");
+  const [maxSlots, setMaxSlots] = useState("4");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   useEffect(() => {
-    void call<{ promotion: { pricePerDayMinor: number | null; maxDays: number } }>("/api/admin/shop-promotion").then(result => {
+    void call<{ promotion: { pricePerDayMinor: number | null; maxDays: number; maxSlots: number } }>("/api/admin/shop-promotion").then(result => {
       if (!result.ok) return;
       setPrice(result.data.promotion.pricePerDayMinor === null ? "" : String(result.data.promotion.pricePerDayMinor / 100));
       setMaxDays(String(result.data.promotion.maxDays));
+      setMaxSlots(String(result.data.promotion.maxSlots));
     });
   }, []);
   async function save() {
     const value = price.trim() === "" ? null : Math.round(Number(price.replace(/\s/g, "")) * 100);
     if (value !== null && (!Number.isSafeInteger(value) || value <= 0)) { setError(c.failed); return; }
     setBusy(true); setError(""); setNotice("");
-    const result = await call("/api/admin/shop-promotion", { method: "PUT", body: { pricePerDayMinor: value, maxDays: Number(maxDays) } });
+    const result = await call("/api/admin/shop-promotion", { method: "PUT", body: { pricePerDayMinor: value, maxDays: Number(maxDays), maxSlots: Number(maxSlots) } });
     setBusy(false);
     if (!result.ok) { setError(result.error || c.failed); return; }
     setNotice(c.done);
@@ -221,6 +223,7 @@ export function AdminPromotion() {
     <div className="form-row">
       <div className="field"><label htmlFor="promo-price">{c.perDay}</label><input id="promo-price" inputMode="decimal" value={price} placeholder={c.off} onChange={event => setPrice(event.target.value)} /></div>
       <div className="field"><label htmlFor="promo-days">{c.maxDays}</label><input id="promo-days" inputMode="numeric" value={maxDays} onChange={event => setMaxDays(event.target.value.replace(/\D/g, ""))} /></div>
+      <div className="field"><label htmlFor="promo-slots">{c.maxSlots}</label><input id="promo-slots" inputMode="numeric" value={maxSlots} onChange={event => setMaxSlots(event.target.value.replace(/\D/g, ""))} /></div>
     </div>
     <button type="button" className="button" disabled={busy} onClick={() => void save()}>{c.save}</button>
   </section>;

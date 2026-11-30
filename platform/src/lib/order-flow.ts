@@ -2,6 +2,7 @@ import type { OrderStatus, Prisma } from "@prisma/client";
 import { restoreStock } from "./marketplace-server";
 import { exceedsWalletLimit } from "./wallet-rules";
 import { PART_REFUND_DUE, PART_REFUNDED, ownLinesShareMinor } from "./order-refunds";
+import { schedulePushFlush } from "./push-server";
 
 type Tx = Prisma.TransactionClient;
 
@@ -133,6 +134,7 @@ export async function applyOrderStatus(tx: Tx, seen: OrderForStatus, to: OrderSt
     await tx.shopOrder.updateMany({ where: { orderId: order.id, status: { notIn: ["DELIVERED", "CANCELLED"] } }, data: { status: "CANCELLED", cancelledAt: new Date() } });
   }
   await tx.orderStatusHistory.create({ data: { orderId: order.id, fromStatus: order.status, toStatus: to, note, actorId } });
+  schedulePushFlush();
   await tx.notification.create({
     data: { userId: order.customerId, channel: "IN_APP", event: "ORDER_STATUS_CHANGED", status: "UNREAD", payload: { reference: order.reference, orderId: order.id, status: to } }
   });

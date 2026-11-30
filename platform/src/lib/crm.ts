@@ -1,0 +1,44 @@
+/**
+ * The CRM's pipeline: the request statuses grouped into the stages staff work through, and which drag
+ * from one stage to another is a real status change. Moving a card goes through the same request route
+ * and rules as before (lib/request-status.ts), so the board can never skip a step. Pure, tested alone.
+ */
+import type { RequestStatus } from "@prisma/client";
+import { canTransitionRequest } from "./request-status";
+
+export const PIPELINE = ["new", "review", "quoted", "accepted", "working", "done"] as const;
+export type PipelineStage = (typeof PIPELINE)[number];
+
+const stageStatuses: Record<PipelineStage, RequestStatus[]> = {
+  new: ["NEW"],
+  review: ["UNDER_REVIEW", "CONTACTED", "INSPECTION_REQUIRED"],
+  quoted: ["QUOTATION_SENT"],
+  accepted: ["APPROVED"],
+  working: ["IN_PROGRESS"],
+  done: ["COMPLETED"]
+};
+
+/** The stage a request is shown in; null for rejected or cancelled ones (they leave the board). */
+export function stageOf(status: RequestStatus): PipelineStage | null {
+  return PIPELINE.find(stage => stageStatuses[stage].includes(status)) ?? null;
+}
+
+export function statusesOf(stage: PipelineStage): RequestStatus[] {
+  return stageStatuses[stage];
+}
+
+/**
+ * The status a card dropped on a stage moves to, or null when staff may not make that move. Within the
+ * review stage the first allowed status counts; dropping on its own stage changes nothing.
+ */
+export function moveTarget(from: RequestStatus, stage: PipelineStage): RequestStatus | null {
+  if (stageOf(from) === stage) return null;
+  return stageStatuses[stage].find(to => canTransitionRequest(from, to, false)) ?? null;
+}
+
+/** One line of a customer's history, newest first. */
+export type TimelineEntry = { at: string; kind: "request" | "status" | "quote" | "invoice" | "payment" | "order" | "message"; title: string; detail?: string; href?: string };
+
+export function sortTimeline(entries: TimelineEntry[]): TimelineEntry[] {
+  return [...entries].sort((a, b) => b.at.localeCompare(a.at));
+}

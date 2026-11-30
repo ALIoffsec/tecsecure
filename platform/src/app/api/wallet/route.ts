@@ -6,6 +6,7 @@ import { z } from "zod";
 import { rateLimit, tooManyAttempts } from "@/lib/rate-limit";
 import { MAX_PENDING_REQUESTS, withdrawalRoom } from "@/lib/wallet-rules";
 import { lockProof, proofInUse, proofUsedMessage } from "@/lib/payment-proof";
+import { schedulePushFlush } from "@/lib/push-server";
 
 class WalletRequestRefused extends Error {
   constructor(readonly code: "TOO_MANY_PENDING" | "OVER_BALANCE" | "PROOF_USED") { super(code); }
@@ -95,6 +96,7 @@ export async function POST(request: Request) {
     });
     const staff = await tx.user.findMany({ where: { role: { in: ["FOUNDER", "ADMIN", "STAFF"] }, active: true }, select: { id: true } });
     if (staff.length) {
+      schedulePushFlush();
       await tx.notification.createMany({
         data: staff.map((member) => ({
           userId: member.id, channel: "IN_APP", event: `WALLET_${parsed.data.kind}_REQUESTED`, status: "DELIVERED",

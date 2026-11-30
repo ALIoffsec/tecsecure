@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { PAID_DAY_CHOICES } from "@/lib/product-top";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useSitePreferences } from "../site-preferences";
 import { BottomActions, confirmAction, haptic, useBackButton } from "../tma-kit";
 import { sellerAppCopy } from "@/lib/seller-app-copy";
@@ -67,6 +68,8 @@ export function SellerProductDetail({ id, nav }: { id: string; nav: SellerNav })
   const [days, setDays] = useState(7);
   const [busy, setBusy] = useState(false);
   const [showPromo, setShowPromo] = useState(false);
+  // One key per purchase: a repeated tap or a retry after a lost answer is charged once.
+  const promoKey = useRef(typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()));
   useBackButton(nav.back);
   const product = data?.product ?? null;
   useEffect(() => {
@@ -104,7 +107,8 @@ export function SellerProductDetail({ id, nav }: { id: string; nav: SellerNav })
 
   async function promote() {
     setBusy(true);
-    const result = await sellerApi<{ promotedUntil: string; balanceMinor: number }>(`/api/shop/products/${id}/promote`, { method: "POST", body: { days } });
+    const result = await sellerApi<{ promotedUntil: string; balanceMinor: number }>(`/api/shop/products/${id}/promote`, { method: "POST", body: { days, requestKey: promoKey.current } });
+    promoKey.current = crypto.randomUUID();
     setBusy(false);
     if (!result.ok) { haptic.error(); nav.error(result.error); return; }
     haptic.success();
@@ -154,8 +158,8 @@ export function SellerProductDetail({ id, nav }: { id: string; nav: SellerNav })
           : state !== "sale" ? <p className="tma-hint tma-hint-flat">{c.products.promoteOnlySale}</p>
           : <>
             <p className="tma-hint tma-hint-flat">{c.products.promoteHint}</p>
-            <div className="field"><label htmlFor="promo-days">{c.products.days}: {days}</label>
-              <input id="promo-days" type="range" min={1} max={promo.maxDays} value={days} onChange={event => setDays(Number(event.target.value))} /></div>
+            <div className="field"><span>{c.products.days}</span>
+              <div className="segmented" role="group" aria-label={c.products.days}>{PAID_DAY_CHOICES.filter(choice => choice <= promo.maxDays).map(choice => <button type="button" key={choice} aria-pressed={days === choice} onClick={() => setDays(choice)}>{choice}</button>)}</div></div>
             <dl className="tma-rows">
               <div><dt>{c.products.perDay}</dt><dd>{formatMinor(promo.pricePerDayMinor, "UZS", locale)}</dd></div>
               <div><dt>{c.products.total}</dt><dd><b>{cost !== null ? formatMinor(cost, "UZS", locale) : "—"}</b></dd></div>

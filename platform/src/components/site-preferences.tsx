@@ -11,6 +11,7 @@ import { featureCopy } from "@/lib/feature-copy";
 import { growthCopy, seoFooterLinks } from "@/lib/growth-copy";
 import { ANALYTICS_COOKIE } from "@/lib/analytics";
 import { AnalyticsLoader, analyticsAvailable } from "./analytics-loader";
+import { PUSH_ASKED_KEY, askPushPermission, iosNeedsHomeScreen, pushKey, pushSupported } from "@/lib/push-client";
 
 type ThemeMode = "light" | "dark" | "system";
 type TextOverrides = Partial<Record<Locale, Partial<Record<MessageKey, string>>>>;
@@ -42,6 +43,8 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
   const [theme, setThemeState] = useState<ThemeMode>("dark");
   const [ready, setReady] = useState(false);
   const [cookieConsent, setCookieConsent] = useState<CookieConsent | null>(null);
+  const [pushOffer, setPushOffer] = useState<"none" | "ask" | "ios">("none");
+  const [notifyChoice, setNotifyChoice] = useState(true);
   const [cookieSettingsOpen, setCookieSettingsOpen] = useState(false);
   const [cookieDetails, setCookieDetails] = useState(false);
   const [rememberChoice, setRememberChoice] = useState(true);
@@ -104,7 +107,9 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     t: (key) => overrides[locale]?.[key] ?? messages[locale][key]
   }), [locale, theme, overrides]);
 
-  function chooseCookieConsent(consent: CookieConsent, statistics: boolean) {
+  function chooseCookieConsent(consent: CookieConsent, statistics: boolean, askPush = false) {
+    // The browser prompt must open inside this click, before anything else happens.
+    if (askPush) void askPushPermission(locale).finally(() => setPushOffer("none"));
     setCookieConsent(consent);
     writeCookie(consentCookie, consent);
     writeCookie(ANALYTICS_COOKIE, statistics ? "1" : "0");
@@ -118,7 +123,25 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     setCookieDetails(false);
   }
 
+  // Phone/computer notifications are offered in this panel only when the site has them switched on,
+  // the browser supports them and has not been asked yet; on an iPhone outside the Home Screen, a hint.
+  useEffect(() => {
+    if (!(cookieConsent === null || cookieSettingsOpen)) return;
+    let alive = true;
+    void (async () => {
+      let asked = false;
+      try { asked = window.localStorage.getItem(PUSH_ASKED_KEY) === "1"; } catch { asked = false; }
+      const key = await pushKey();
+      if (!alive || !key) return;
+      if (pushSupported() && Notification.permission === "default" && !asked) setPushOffer("ask");
+      else if (!pushSupported() && iosNeedsHomeScreen()) setPushOffer("ios");
+    })();
+    return () => { alive = false; };
+  }, [cookieConsent, cookieSettingsOpen]);
+
   const cookie = siteCopy[locale].cookie;
+  const notify = pushWords[locale];
+  const wantPush = pushOffer === "ask" && notifyChoice;
   const statistics = growthCopy[locale].analytics;
   const hasCounter = analyticsAvailable();
   return <PreferencesContext.Provider value={value}>
@@ -131,6 +154,11 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
           {cookieSettingsOpen && <button className="cookie-consent-close" type="button" aria-label={cookie.close} onClick={() => { setCookieSettingsOpen(false); setCookieDetails(false); }}>×</button>}
         </div>
         <p>{cookie.text}{hasCounter ? ` ${statistics.hint}` : ""}</p>
+        {pushOffer === "ask" && <label className="cookie-option cookie-push">
+          <div><strong>{notify.title}</strong><span>{notify.hint}</span></div>
+          <input className="switch" type="checkbox" role="switch" checked={notifyChoice} onChange={event => setNotifyChoice(event.target.checked)} />
+        </label>}
+        {pushOffer === "ios" && <p className="cookie-note">{notify.ios}</p>}
         {cookieDetails && <div className="cookie-options">
           <div className="cookie-option">
             <div><strong>{cookie.necessary}</strong><span>{cookie.necessaryHint}</span></div>
@@ -148,9 +176,9 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
         </div>}
         <div className="cookie-consent-actions">
           {cookieDetails
-            ? <button className="button" type="button" onClick={() => chooseCookieConsent(rememberChoice ? "all" : "essential", hasCounter && analyticsChoice)}>{cookie.save}</button>
+            ? <button className="button" type="button" onClick={() => chooseCookieConsent(rememberChoice ? "all" : "essential", hasCounter && analyticsChoice, wantPush)}>{cookie.save}</button>
             : <>
-              <button className="button" type="button" onClick={() => chooseCookieConsent("all", hasCounter)}>{cookie.acceptAll}</button>
+              <button className="button" type="button" onClick={() => chooseCookieConsent("all", hasCounter, wantPush)}>{cookie.acceptAll}</button>
               <button className="button ghost" type="button" onClick={() => chooseCookieConsent("essential", false)}>{cookie.essential}</button>
               <button className="cookie-customize" type="button" onClick={() => setCookieDetails(true)}>{cookie.customize}</button>
             </>}
@@ -229,5 +257,11 @@ export function CookieSettingsButton() {
   const { t, openCookieSettings } = useSitePreferences();
   return <button className="button ghost" type="button" onClick={openCookieSettings}>{t("cookieSettings")}</button>;
 }
+
+const pushWords = {
+  uz: { title: "Bildirishnomalarni yoqish", hint: "Buyurtma, ariza va javoblar haqida telefon yoki kompyuterga xabar — sayt yopiq bo‘lsa ham.", ios: "iPhone’da bildirishnoma olish uchun: Safari’da «Ulashish» → «Ekranga qo‘shish», keyin saytni ekrandagi belgidan oching." },
+  ru: { title: "Включить уведомления", hint: "Сообщения о заказах, заявках и ответах на телефон или компьютер — даже когда сайт закрыт.", ios: "Чтобы получать уведомления на iPhone: в Safari «Поделиться» → «На экран „Домой“», затем откройте сайт со значка на экране." },
+  en: { title: "Turn on notifications", hint: "News about orders, requests and replies on your phone or computer — even with the site closed.", ios: "To get notifications on an iPhone: in Safari tap Share → Add to Home Screen, then open the site from that icon." }
+} as const;
 
 export const preferenceBootstrapScript = `(()=>{const r=document.documentElement;try{if(localStorage.getItem("tecsecure-motion")==="off")r.dataset.motion="off"}catch{}try{const c=document.cookie.split("; ").find(x=>x.startsWith("${consentCookie}="))?.slice("${consentCookie}".length+1);const p=c==="all"?document.cookie.split("; ").find(x=>x.startsWith("${preferenceCookie}="))?.slice("${preferenceCookie}".length+1):null;const v=p?JSON.parse(decodeURIComponent(p)):{};const t=v.theme||"dark";const l=v.locale||"uz";const d=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;r.dataset.theme=d;r.style.colorScheme=d;r.lang=["uz","ru","en"].includes(l)?l:"uz"}catch{r.dataset.theme="dark";r.style.colorScheme="dark"}})()`;

@@ -3,12 +3,15 @@ import { prisma } from "./prisma";
 import { catalogMedia } from "./catalog-media";
 import { priceBound, specificationFilter, type CatalogMedia } from "./catalog-utils";
 import { searchProductIds } from "./search-index";
+import { topOrder } from "./product-top-server";
 
 /** The shop page and "show more" read the catalogue through this file, so both always agree on what comes next. */
 export const PAGE_SIZE = 12;
 
 const sorts = {
   name: [{ name: "asc" }, { id: "asc" }],
+  // "Top" is ordered in code (paid, pinned, then the automatic ranking); this is only its database fallback.
+  top: [{ promotedUntil: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }, { id: "asc" }],
   new: [{ createdAt: "desc" }, { id: "asc" }],
   // Prices in different currencies cannot be ranked against each other, so they stay grouped.
   priceAsc: [{ currency: "asc" }, { priceMinor: { sort: "asc", nulls: "last" } }, { id: "asc" }],
@@ -85,6 +88,16 @@ function orderFor(sort: SortKey): Prisma.ProductOrderByWithRelationInput[] {
 /** Only what a product card shows, because the "show more" response is public. */
 export async function loadProductCards(where: Prisma.ProductWhereInput, sort: SortKey, skip: number, take: number) {
   await expirePromotions();
+  if (sort === "top") {
+    // The matching products, put in top order, then the page of them.
+    const ids = (await prisma.product.findMany({ where, select: { id: true }, take: 2000 })).map(product => product.id);
+    const page = (await topOrder(new Set(ids))).slice(skip, skip + take).map(item => item.id);
+    const rows = await prisma.product.findMany({ where: { id: { in: page } }, select: cardFields });
+    const byId = new Map(rows.map(row => [row.id, row]));
+    const ordered = page.map(id => byId.get(id)).filter((row): row is (typeof rows)[number] => Boolean(row));
+    const getMedia = await catalogMedia(ordered);
+    return ordered.map(({ media, ...product }) => ({ ...product, assets: getMedia(media) as CatalogMedia[] }));
+  }
   const products = await prisma.product.findMany({ where, select: cardFields, orderBy: orderFor(sort), skip, take });
   const getMedia = await catalogMedia(products);
   return products.map(({ media, ...product }) => ({ ...product, assets: getMedia(media) as CatalogMedia[] }));

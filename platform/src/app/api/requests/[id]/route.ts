@@ -5,6 +5,7 @@ import { canTransitionRequest } from "@/lib/request-status";
 import { escapeTelegramHtml, notifyTelegramAdmins, notifyTelegramUser } from "@/lib/telegram";
 import { z } from "zod";
 import { statusText } from "@/lib/status-labels";
+import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -71,6 +72,7 @@ export async function PATCH(request: Request, context: Context) {
         }
       });
       if (record.customerId) {
+        schedulePushFlush();
         await tx.notification.create({
           data: {
             userId: record.customerId,

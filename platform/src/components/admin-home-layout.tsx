@@ -53,7 +53,7 @@ function move<T>(list: T[], from: number, to: number): T[] {
 }
 
 /** A chosen list with its order (drag on a computer, ↑↓ everywhere) and a search to add more. */
-function OrderedPicker({ label, options, value, onChange }: { label: string; options: Option[]; value: string[]; onChange: (next: string[]) => void }) {
+export function OrderedPicker({ label, options, value, onChange }: { label: string; options: Option[]; value: string[]; onChange: (next: string[]) => void }) {
   const { locale } = useSitePreferences();
   const w = words[locale];
   const [query, setQuery] = useState("");

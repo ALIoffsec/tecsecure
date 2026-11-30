@@ -16,6 +16,7 @@ import "./tma.css";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { NavProgress } from "@/components/nav-progress";
+import { PushSync } from "@/components/push-sync";
 import { PageBackLink } from "@/components/page-back-link";
 import { FontLoader } from "@/components/font-loader";
 import { SiteFooter, SitePreferencesProvider, preferenceBootstrapScript } from "@/components/site-preferences";
@@ -99,7 +100,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <LearningCatalogProvider data={learningCatalog}>
                 <ProductCompareProvider>
                 <TelegramBridge />
-                <Suspense fallback={null}><NavProgress /></Suspense>
+                <Suspense fallback={null}><NavProgress /><PushSync /></Suspense>
                 <SiteChrome><SiteNav /><PageBackLink /></SiteChrome>
                 <main id="main-content" tabIndex={-1}>{children}</main>
                 <SiteChrome><SiteBlocksRenderer blocks={siteBlocks} /><SiteFooter /><HelpPanel /></SiteChrome>

@@ -24,7 +24,7 @@ export async function syncShopProducts(tx: Tx, where: { shopId?: string; product
   if (toHide.length) await tx.product.updateMany({ where: { id: { in: toHide } }, data: { status: "DRAFT" } });
 }
 
-type LedgerFields = { kind: "SALE" | "PROMOTION" | "PAYOUT" | "PAYOUT_RETURNED" | "ADJUSTMENT"; shopOrderId?: string; payoutId?: string; productId?: string; note?: string; actorId?: string };
+type LedgerFields = { kind: "SALE" | "PROMOTION" | "PROMOTION_REFUND" | "PAYOUT" | "PAYOUT_RETURNED" | "ADJUSTMENT"; shopOrderId?: string; payoutId?: string; productId?: string; note?: string; actorId?: string };
 
 /**
  * Moves money on a shop's balance and writes the ledger line in the same transaction. A debit only goes

@@ -12,6 +12,7 @@ import { regionCodes, regionNames, type RegionCode } from "@/lib/delivery";
 import { formatDateTime, formatMinor } from "@/lib/format";
 import { shopStatuses } from "@/lib/shops";
 import { AdminDisputes, AdminModeration, AdminPayoutHold, AdminPayouts, AdminPromotion } from "./admin-marketplace";
+import { AdminTopProducts } from "./admin-top-products";
 
 export type MarketplaceView = "shops" | "moderation" | "payouts" | "disputes" | "promotion";
 const viewNames: Record<string, Record<MarketplaceView, string>> = {
@@ -181,7 +182,7 @@ export function AdminShops({ shops, counts, status, view = "shops", waiting }: {
     {view === "moderation" && <AdminModeration />}
     {view === "payouts" && <AdminPayouts />}
     {view === "disputes" && <AdminDisputes />}
-    {view === "promotion" && <div className="admin-marketplace-settings"><AdminPromotion /><AdminPayoutHold /></div>}
+    {view === "promotion" && <div className="admin-marketplace-settings"><AdminTopProducts /><AdminPromotion /><AdminPayoutHold /></div>}
     {view === "shops" && <>
     <nav className="shop-cats" aria-label={c.admin.title}>
       <Link className={`shop-chip${!status ? " is-active" : ""}`} href="/admin/shops">{c.admin.all} · {total}</Link>

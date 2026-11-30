@@ -7,6 +7,7 @@ import { useSitePreferences } from "@/components/site-preferences";
 import { SiteDialog } from "@/components/site-dialog";
 import { UiIcon, type IconName } from "@/components/ui-icon";
 import { SignOutRow } from "./sign-out-row";
+import { PushSettings } from "./push-settings";
 import { PasswordChangeForm } from "@/components/password-change-form";
 import { TelegramLinkCard } from "@/components/code-sign-in";
 import { PhoneVerify } from "@/components/phone-verify";
@@ -226,6 +227,7 @@ export function NotificationSettings({ state }: { state: SettingsState }) {
       {!state.telegram && <p className="small muted">{w.notifyNoTelegram}</p>}
       {!state.staff && <TelegramLinkCard />}
     </section>
+    {!state.staff && <PushSettings />}
   </>;
 }
 

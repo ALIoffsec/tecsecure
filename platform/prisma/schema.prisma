@@ -140,6 +140,9 @@ model User {
   labCompletions      LearningLabCompletion[]
   examAttempts        LearningExamAttempt[]
   roleExamAttempts    LearningRoleExamAttempt[]
+  pushSubscriptions   PushSubscription[]
+  /// Which kinds of news may arrive as phone/computer notifications; empty means all of them.
+  pushEvents          Json?
   certificates        LearningCertificate[]
   requestStatusChanges RequestStatusHistory[]
   paymentsSubmitted    Payment[]              @relation("PaymentSubmitter")
@@ -352,6 +355,7 @@ model Product {
   orderItems          OrderItem[]
   reviews             ProductReview[]
   questions           ProductQuestion[]
+  promotions          ProductPromotion[]
 
   @@index([status, categoryId])
   @@index([shopId, createdAt])
@@ -984,6 +988,8 @@ model Notification {
   sentAt    DateTime?
   lastError String?
   dedupKey  String?   @unique
+  /// Set once the phone/computer notification for this row went out (or was skipped), so it is sent once.
+  pushedAt  DateTime?
   createdAt DateTime  @default(now())
 
   @@index([status, createdAt])
@@ -1118,6 +1124,51 @@ model RoleCertification {
   data      Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+/// A product placed at the top: PAID (a shop bought days, shown as advertising) or PINNED (placed by staff).
+model ProductPromotion {
+  id            String    @id @default(cuid())
+  productId     String
+  product       Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  /// PAID or PINNED.
+  kind          String
+  /// The place number of a pinned product (1 first); empty for paid ones.
+  rank          Int?
+  startsAt      DateTime  @default(now())
+  /// When it stops counting; empty for a pinned product with no end.
+  endsAt        DateTime?
+  /// What the shop paid, in so'm minor units; 0 for pinned ones.
+  paidMinor     Float     @default(0)
+  refundedMinor Float     @default(0)
+  shopId        String?
+  /// ACTIVE, ENDED or CANCELLED.
+  status        String    @default("ACTIVE")
+  /// A repeated purchase request with the same key is answered once.
+  requestKey    String?   @unique
+  createdById   String?
+  cancelledById String?
+  cancelledAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([status, kind, endsAt])
+  @@index([productId, status])
+}
+
+/// A browser's push address (Web Push), with its keys. Saved before sign-in it has no user; the next
+/// signed-in visit from that browser ties it to the account.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  locale    String   @default("uz")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model ProductReview {

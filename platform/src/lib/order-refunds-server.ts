@@ -6,6 +6,7 @@ import { lockProof, proofInUse, proofUsedMessage } from "./payment-proof";
 import { canMarkRefunded, canReuploadReceipt, openPartRefunds, partRefundMeta, partRefundRoom, wholeRefundMinor, type PartRefundDue } from "./order-refunds";
 import { escapeTelegramHtml, notifyTelegramAdmins, notifyTelegramUser } from "./telegram";
 import { formatMinor } from "./format";
+import { schedulePushFlush } from "./push-server";
 
 type Tx = Prisma.TransactionClient;
 export type RefundResult = { ok: true } | { ok: false; status: number; error: string; code?: string };
@@ -17,6 +18,7 @@ async function partsRefundedMinor(tx: Tx, orderId: string): Promise<number> {
 }
 
 async function tellCustomer(tx: Tx, order: { id: string; customerId: string; reference: string }, kind: "RECEIPT_REJECTED" | "REFUNDED") {
+  schedulePushFlush();
   await tx.notification.create({ data: { userId: order.customerId, channel: "IN_APP", event: "ORDER_PAYMENT_CHANGED", status: "UNREAD", payload: { reference: order.reference, orderId: order.id, kind } } });
 }
 

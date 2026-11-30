@@ -167,3 +167,74 @@
 #app-shell .hl-preview iframe { width: 100%; height: 640px; margin-top: 8px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 16px; background: var(--bg); }
 #app-shell .home-paths-row { display: flex; flex-wrap: wrap; gap: 8px; margin: -6px 0 16px; }
 @media (max-width: 900px) { #app-shell .hl-panel { padding-left: 12px; } #app-shell .hl-row { flex-wrap: wrap; } #app-shell .hl-preview iframe { height: 520px; } }
+
+/* Certificates editor */
+#app-shell .admin-content-links { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+#app-shell .admin-cert-editor { display: grid; gap: 16px; }
+#app-shell .admin-cert-preview { max-width: 520px; }
+#app-shell .admin-cert-row { display: flex; align-items: flex-end; gap: 10px; }
+#app-shell .admin-cert-row > :first-child { flex: 1; min-width: 0; }
+#app-shell .admin-cert-faq { display: grid; gap: 8px; }
+#app-shell .admin-cert-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+#app-shell .admin-cert-colors input[type="color"] { width: 100%; height: 44px; padding: 4px; }
+#app-shell .role-exam { display: grid; gap: 16px; max-width: 760px; }
+#app-shell .role-exam-card { display: grid; gap: 10px; }
+
+/* CRM */
+#app-shell .admin-sidebar-group { display: block; margin: 12px 12px 4px; color: var(--muted); font-size: .74rem; font-weight: 600; }
+#app-shell .admin-crm { display: grid; gap: 22px; }
+#app-shell .crm-heading { margin: 0 0 10px; font-size: 1.1rem; }
+#app-shell .crm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+#app-shell .crm-tile { display: grid; gap: 4px; height: 100%; padding: 14px; color: var(--text); text-decoration: none; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 18px; background: var(--glass-fill); transition: transform 200ms var(--ios-spring, ease); }
+#app-shell a.crm-tile:active { transform: scale(.97); }
+#app-shell .crm-tile strong { font-size: 1.8rem; font-weight: 300; font-variant-numeric: tabular-nums; }
+#app-shell .crm-tile span:last-child { color: var(--muted); font-size: .85rem; }
+#app-shell .crm-search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+#app-shell .crm-search > .input { flex: 1 1 260px; }
+#app-shell .crm-board { display: grid; grid-auto-columns: minmax(240px, 1fr); grid-auto-flow: column; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+#app-shell .crm-column { display: grid; align-content: start; gap: 8px; min-height: 160px; padding: 10px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 18px; background: var(--glass-control); }
+#app-shell .crm-column h3 { display: flex; justify-content: space-between; margin: 2px 4px 4px; font-size: .9rem; }
+#app-shell .crm-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+#app-shell .crm-card { display: grid; gap: 4px; padding: 10px 12px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 14px; background: var(--glass-fill); cursor: grab; }
+#app-shell .crm-card-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+#app-shell .crm-card-actions select { max-width: 160px; min-height: 34px; font-size: .82rem; }
+#app-shell .crm-customer-head { gap: 8px; }
+
+/* ===== The admin in the profile's own style (stage 4): one consistent layer for every admin page.
+   Density stays: rows keep their height, tables stay tables (they scroll sideways on a phone). ===== */
+#app-shell .admin-area .page-title { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.02em; }
+/* Side menu: grouped rows with a tinted square, the chosen one filled with the accent. */
+#app-shell .admin-area .admin-sidebar { border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 22px; background: var(--glass-fill); box-shadow: var(--glass-shadow); }
+#app-shell .admin-area .admin-sidebar-item { min-height: 40px; border-radius: 12px; transition: background-color 150ms, transform 200ms var(--ios-spring, ease); }
+#app-shell .admin-area .admin-sidebar-item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#app-shell .admin-area .admin-sidebar-item:active { transform: scale(.97); }
+#app-shell .admin-area .admin-sidebar-item.active { color: var(--text); background: color-mix(in srgb, var(--accent) 20%, transparent); font-weight: 600; }
+#app-shell .admin-area .admin-sidebar-marker { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+#app-shell .admin-area .admin-sidebar-item.active .admin-sidebar-marker { background: var(--accent); color: #fff; }
+/* Cards and sections: the same glass card everywhere, one radius, one padding. */
+#app-shell .admin-area :is(.panel-card, .order-card, .admin-request-card, .metric) { border-width: var(--ios-hair, .5px); border-radius: 20px; }
+#app-shell .admin-area .panel-card { padding: 18px; }
+#app-shell .admin-area .panel-card > h2:first-child { margin-top: 0; font-size: 1.15rem; letter-spacing: -.01em; }
+/* Lists: hairline rows. */
+#app-shell .admin-area .list-row { border-width: var(--ios-hair, .5px); border-radius: 14px; }
+/* Tables: hairline separators, a header that stays in view, numbers in columns. */
+#app-shell .admin-area table { width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+#app-shell .admin-area :is(th, td) { padding: 10px 12px; border: 0; border-bottom: var(--ios-hair, .5px) solid var(--line); text-align: left; vertical-align: top; }
+#app-shell .admin-area thead th { position: sticky; top: 0; z-index: 1; color: var(--muted); font-size: .78rem; font-weight: 600; background: var(--glass-overlay); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+#app-shell .admin-area tbody tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+/* Forms: label above, calm hint colour, 12px rounded fields. */
+#app-shell .admin-area .field > :is(label, span):first-child { color: var(--muted); font-size: .8rem; font-weight: 600; }
+#app-shell .admin-area :is(.field input, .field select, .field textarea, .input) { border-radius: 12px; }
+/* Filters: chips read as one segmented row. */
+#app-shell .admin-area .shop-cats { gap: 6px; padding: 4px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 999px; background: var(--glass-control); }
+#app-shell .admin-area .shop-cats .shop-chip { border-color: transparent; background: transparent; box-shadow: none; }
+#app-shell .admin-area .shop-cats .shop-chip.is-active { background: var(--glass-fill); box-shadow: inset 0 1px 0 var(--glass-shine), 0 4px 10px -6px #00000080; }
+#app-shell .admin-area :is(.button, .shop-chip):active { transform: scale(.97); }
+@media (max-width: 900px) {
+  #app-shell .admin-area table { display: block; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  #app-shell .admin-area .shop-cats { border-radius: 18px; }
+}
+@media (pointer: coarse) {
+  #app-shell .admin-area :is(.button, .shop-chip, .admin-sidebar-item, .field input, .field select) { min-height: 44px; }
+}
+html[data-motion="off"] #app-shell .admin-area :is(.admin-sidebar-item, .button, .shop-chip) { transition: none; }

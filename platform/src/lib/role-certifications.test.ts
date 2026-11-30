@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { learningExams } from "./learning-exams";
-import { ROLE_CERTIFICATIONS, recommendCertifications, requirementProgress, roleForLegacyExam } from "./role-certifications";
+import { ROLE_CERTIFICATIONS, mergeRoleCertification, recommendCertifications, requirementProgress, roleExamOpen, roleForLegacyExam } from "./role-certifications";
 
 test("every older test exam belongs to exactly one role certificate", () => {
   for (const exam of learningExams) {
@@ -37,4 +37,24 @@ test("recommendations leave out earned certificates and put the closest first", 
 test("with no progress the learner's skill decides the order", () => {
   const list = recommendCertifications(new Set(), new Set(), new Set(), { tcsa: 60, tcpt: 10 });
   assert.equal(list[0].cert.slug, "tcsa");
+});
+
+test("a stored edit overrides fields, a broken one is ignored, and the coded parts stay", () => {
+  const base = ROLE_CERTIFICATIONS[0];
+  const edited = mergeRoleCertification(base, { acronym: "tcnx", priceTec: 400 }, "OPEN");
+  assert.equal(edited.acronym, "TCNX");
+  assert.equal(edited.priceTec, 400);
+  assert.equal(edited.status, "OPEN");
+  assert.deepEqual(edited.legacyExams, base.legacyExams);
+  const broken = mergeRoleCertification(base, { acronym: 42, exam: "x" }, "WHATEVER");
+  assert.equal(broken.acronym, base.acronym);
+  assert.equal(broken.status, "DRAFT");
+});
+
+test("an exam opens only when the certificate is open and priced", () => {
+  const base = ROLE_CERTIFICATIONS[0];
+  assert.equal(roleExamOpen(base), false);
+  assert.equal(roleExamOpen({ ...base, status: "OPEN" }), false);
+  assert.equal(roleExamOpen({ ...base, status: "OPEN", priceTec: 0 }), true);
+  assert.equal(roleExamOpen({ ...base, status: "DRAFT", priceTec: 300 }), false);
 });

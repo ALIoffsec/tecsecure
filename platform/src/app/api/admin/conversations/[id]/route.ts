@@ -3,6 +3,7 @@ import { isResponse, requireOperationsApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MESSAGE_MAX, STAFF_SENDER, afterMessage } from "@/lib/conversations";
 import { escapeTelegramHtml, sendTelegramMessage } from "@/lib/telegram";
+import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     await tx.portalMessage.create({ data: { conversationId: id, sender: STAFF_SENDER, body } });
     await tx.portalConversation.update({ where: { id }, data: afterMessage(STAFF_SENDER) });
     if (conversation.customerId) {
+      schedulePushFlush();
       await tx.notification.create({ data: { userId: conversation.customerId, channel: "IN_APP", event: "SUPPORT_MESSAGE_RECEIVED", status: "UNREAD", payload: { reference: conversation.reference } } });
     }
     await tx.auditLog.create({ data: { actorId: actor.id, action: "CONVERSATION_REPLIED", entity: "PortalConversation", entityId: id } });

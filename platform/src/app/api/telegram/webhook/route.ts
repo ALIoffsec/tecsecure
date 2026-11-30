@@ -19,6 +19,7 @@ import {
 } from "@/lib/telegram";
 import { getTelegramCredentials } from "@/lib/integration-credentials";
 import { onPhoneCheckStart, onSharedContact, PHONE_START_PREFIX } from "@/lib/phone-telegram";
+import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
 
@@ -145,6 +146,7 @@ async function handleAdminReply(update: TelegramUpdateBody, reference: string, b
       });
     }
     if (conversation.customerId) {
+      schedulePushFlush();
       await tx.notification.create({
         data: {
           userId: conversation.customerId,
