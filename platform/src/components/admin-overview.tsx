@@ -32,7 +32,7 @@ export function AdminOverview({ data, onOpen }: { data: AdminOverviewData; onOpe
 
   return <section className="panel-card admin-overview">
     <div className="admin-overview-head">
-      <div><h2>{c.overview}</h2><p className="small muted">{c.overviewHint}</p></div>
+      <p className="small muted">{c.overviewHint}</p>
       {waiting === 0 && <span className="pay-badge is-paid">{c.allClear}</span>}
     </div>
 

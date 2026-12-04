@@ -158,7 +158,7 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
   return <section className="panel-card admin-panel-section active admin-products">
     <ToastMessage message={error || notice} variant={error ? "error" : "success"} />
     <div className="admin-products-head">
-      <h2>{locale === "en" ? "Products" : locale === "ru" ? "Товары" : "Mahsulotlar"} <span className="muted">· {total}</span></h2>
+      <p className="muted">{locale === "en" ? "Total" : locale === "ru" ? "Всего" : "Jami"}: {total}</p>
       <button className="button" type="button" onClick={() => setEditing("new")}>+ {c.add}</button>
     </div>
     <div className="admin-products-filters" ref={listTop}>

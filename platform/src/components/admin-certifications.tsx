@@ -130,7 +130,6 @@ export function AdminCertifications({ certs, labs }: { certs: RoleCertification[
   const [current, setCurrent] = useState(certs[0]?.slug ?? "");
   const cert = certs.find(item => item.slug === current);
   return <div className="container page-shell admin-certifications">
-    <h1 className="page-title">{w.title}</h1>
     <p className="muted">{w.intro}</p>
     <nav className="shop-cats" aria-label={w.title}>{certs.map(item => <button type="button" key={item.slug} className={`shop-chip${item.slug === current ? " is-active" : ""}`} aria-pressed={item.slug === current} onClick={() => setCurrent(item.slug)}>{item.acronym} · {item.status === "OPEN" ? w.open.split(" — ")[0] : w.draft.split(" — ")[0]}</button>)}</nav>
     {cert && <Editor key={cert.slug} cert={cert} labs={labs} />}

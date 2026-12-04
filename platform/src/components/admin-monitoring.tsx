@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSitePreferences } from "./site-preferences";
@@ -40,8 +39,6 @@ export function AdminMonitoring({ devices, subscriptions, organizations, plans, 
     router.refresh();
   }
   return <div className="container page-shell admin-orders">
-    <Link className="small text-link" href="/admin">← {w.back}</Link>
-    <h1 className="page-title">{w.title}</h1>
     <ToastMessage message={error} variant="error" />
     {canDevices && <section className="panel-card">
       <h2>{w.devices}</h2>

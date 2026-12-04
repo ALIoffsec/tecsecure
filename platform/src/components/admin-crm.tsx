@@ -7,7 +7,7 @@ import { useSitePreferences } from "./site-preferences";
 import { UiIcon, type IconName } from "./ui-icon";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { statusText } from "@/lib/status-labels";
-import { PIPELINE, moveTarget, stageOf, type PipelineStage, type TimelineEntry } from "@/lib/crm";
+import { PIPELINE, moveTarget, stageOf, type PipelineStage, type TimelineEntry, shortReference } from "@/lib/crm";
 import type { CrmTile, PipelineCard } from "@/lib/crm-server";
 import type { RequestStatus } from "@prisma/client";
 
@@ -62,7 +62,6 @@ export function AdminCrm({ tiles, cards, customers, query, canMove }: { tiles: C
   }
 
   return <div className="container page-shell admin-crm">
-    <h1 className="page-title">{w.title}</h1>
 
     <section aria-labelledby="crm-today">
       <h2 id="crm-today" className="crm-heading">{w.today}</h2>
@@ -91,14 +90,14 @@ export function AdminCrm({ tiles, cards, customers, query, canMove }: { tiles: C
     {cards.length > 0 || canMove ? <section aria-labelledby="crm-pipeline">
       <h2 id="crm-pipeline" className="crm-heading">{w.pipeline}</h2>
       {error && <p className="notice error" role="alert">{error}</p>}
-      <div className="crm-board">{PIPELINE.map(stage => {
+      <div className="crm-board-scroll" tabIndex={0} aria-label={w.pipeline}><div className="crm-board">{PIPELINE.map(stage => {
         const column = board.filter(card => stageOf(card.status as RequestStatus) === stage);
         return <section key={stage} className="crm-column" aria-label={w.stages[stage]} onDragOver={event => { if (canMove) event.preventDefault(); }}
           onDrop={() => { const card = board.find(item => item.id === drag.current); drag.current = null; if (card && canMove) void move(card, stage); }}>
           <h3>{w.stages[stage]} <span className="crm-count">{column.length}</span></h3>
           {column.length === 0 && <p className="small muted">{w.empty}</p>}
           {column.map(card => <article key={card.id} className="crm-card" draggable={canMove} onDragStart={() => { drag.current = card.id; }}>
-            <strong>{card.reference}</strong>
+            <strong title={card.reference}>{shortReference(card.reference)}</strong>
             <span>{card.name}</span>
             <small className="muted">{card.service ?? ""}{card.service ? " · " : ""}{statusText("request", card.status, locale)} · {formatDate(card.createdAt)}</small>
             <div className="crm-card-actions">
@@ -110,7 +109,7 @@ export function AdminCrm({ tiles, cards, customers, query, canMove }: { tiles: C
             </div>
           </article>)}
         </section>;
-      })}</div>
+      })}</div></div>
     </section> : null}
   </div>;
 }

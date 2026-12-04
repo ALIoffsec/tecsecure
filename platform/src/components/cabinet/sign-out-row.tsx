@@ -11,8 +11,8 @@ const words = {
   en: { ask: "Sign out?", line: "Next time you sign in again with your phone or email.", yes: "Sign out", no: "Cancel", busy: "Signing out…" }
 } as const;
 
-/** "Sign out" as a plain red row at the end of the profile's grouped menu, with a confirmation dialog. */
-export function SignOutRow() {
+/** "Sign out" as a plain red row at the end of a grouped menu (the profile, the admin side menu), with a confirmation dialog. */
+export function SignOutRow({ redirectTo = "/login", className = "cab-group-row cab-sign-out" }: { redirectTo?: string; className?: string } = {}) {
   const { locale, t } = useSitePreferences();
   const w = words[locale];
   const router = useRouter();
@@ -26,7 +26,7 @@ export function SignOutRow() {
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) { setError(t("signOutFailed")); return; }
-      router.replace("/login");
+      router.replace(redirectTo);
       router.refresh();
     } catch {
       setError(t("signOutFailed"));
@@ -36,7 +36,7 @@ export function SignOutRow() {
   }
 
   return <>
-    <button type="button" className="cab-group-row cab-sign-out" onClick={() => setAsking(true)}>{t("logoutAccount")}</button>
+    <button type="button" className={className} onClick={() => setAsking(true)}>{t("logoutAccount")}</button>
     {asking && <SiteDialog title={w.ask} className="site-dialog cab-confirm" onClose={() => { if (!busy) setAsking(false); }}>
       <p className="muted">{w.line}</p>
       {error && <p className="notice error" role="alert">{error}</p>}

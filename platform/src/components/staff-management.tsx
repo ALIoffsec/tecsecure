@@ -119,7 +119,6 @@ export function StaffManagement({ users, founder }: { users: ManagedUser[]; foun
   return (
     <section className="panel-card">
       {dialog}
-      <h2>{t("staffManagementHeading")}</h2>
       <ToastMessage message={error || notice} variant={error ? "error" : "success"} />
       <details className="staff-create-panel">
         <summary>{t("addStaffAccount")}</summary>

@@ -40,7 +40,6 @@ export function WalletReviewManager({ transactions }: { transactions: ReviewReco
   }
 
   return <section className="panel-card">
-    <h2>{t("walletReview")}</h2>
     <ToastMessage message={error} variant="error" />
     {rows.length ? <div className="list">{rows.map((item) => <article className="list-row" key={item.id}>
       <div><strong>{item.user.name} · {item.user.email}</strong><p>{item.kind === "DEPOSIT" ? t("walletDeposit") : t("walletWithdrawal")} · {formatNumber(item.amountMinor / 100)} UZS</p><p className="small muted">{item.reference ?? item.details}</p>{item.proofMediaId && <a href={`/api/media/${item.proofMediaId}`} target="_blank" rel="noreferrer">{t("walletProof")}</a>}</div>

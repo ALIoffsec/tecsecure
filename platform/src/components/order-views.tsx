@@ -195,8 +195,6 @@ export function AdminOrders({ orders, counts, total, status, canRefund = false, 
     return orders.filter(order => [order.reference, order.recipientName, order.phone, order.customer.name, order.customer.email, ...order.items.flatMap(item => [item.name, item.sku ?? ""])].join(" ").toLocaleLowerCase().includes(needle));
   }, [orders, query]);
   return <div className="container page-shell admin-orders">
-    <Link className="small text-link" href="/admin">← {copy.admin.back}</Link>
-    <h1 className="page-title">{copy.admin.ordersTitle}</h1>
     <nav className="shop-cats" aria-label={copy.admin.byStatus}>
       <Link className={`shop-chip${!status ? " is-active" : ""}`} href="/admin/orders">{copy.admin.all} · {total}</Link>
       {orderStatuses.map((value) => <Link className={`shop-chip${status === value ? " is-active" : ""}`} key={value} href={`/admin/orders?status=${value}`}>{c.status[value]} · {counts[value] ?? 0}</Link>)}

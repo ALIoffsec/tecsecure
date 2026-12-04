@@ -174,8 +174,6 @@ export function AdminShops({ shops, counts, status, view = "shops", waiting }: {
     return count ? ` · ${count}` : "";
   };
   return <div className="container page-shell admin-orders admin-shops">
-    <Link className="small text-link" href="/admin">← {siteCopy[locale].admin.back}</Link>
-    <h1 className="page-title">{c.admin.title}</h1>
     <nav className="admin-management-tabs admin-marketplace-tabs" aria-label={c.admin.title}>
       {(Object.keys(names) as MarketplaceView[]).map(key => <Link key={key} className={`admin-management-category${view === key ? " active" : ""}`} href={key === "shops" ? "/admin/shops" : `/admin/shops?view=${key}`}>{names[key]}{badge(key)}</Link>)}
     </nav>

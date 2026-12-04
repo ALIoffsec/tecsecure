@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PIPELINE, crmAccess, moveTarget, sortTimeline, stageOf, statusesOf } from "./crm";
+import { PIPELINE, crmAccess, moveTarget, shortReference, sortTimeline, stageOf, statusesOf } from "./crm";
 
 test("every active request status sits in exactly one stage; closed ones leave the board", () => {
   const seen = PIPELINE.flatMap(stage => statusesOf(stage));
@@ -45,4 +45,9 @@ test("customer data opens only with a CRM module; conversations follow the inbox
   const customer = crmAccess({ role: "CUSTOMER", permissions: ["REQUESTS"] });
   assert.equal(customer.customers, false);
   assert.equal(customer.conversations, false);
+});
+
+test("a card shows the last six characters of a long reference", () => {
+  assert.equal(shortReference("REQ-20261204-AB12CD"), "…AB12CD");
+  assert.equal(shortReference("R-123"), "R-123");
 });

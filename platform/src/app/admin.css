@@ -240,3 +240,74 @@
   #app-shell .admin-area :is(.button, .shop-chip, .admin-sidebar-item, .field input, .field select) { min-height: 44px; }
 }
 html[data-motion="off"] #app-shell .admin-area :is(.admin-sidebar-item, .button, .shop-chip) { transition: none; }
+
+/* ===== One frame for every /admin page (components/admin-shell.tsx): the grouped side menu, one Large Title,
+   sign out at the bottom. On a phone the menu is a sheet that opens from the "Sections" button. ===== */
+#app-shell .admin-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 24px; align-items: start; width: min(1360px, calc(100% - 40px)); margin-inline: auto; padding: 24px 0 72px; }
+#app-shell .admin-main { min-width: 0; }
+#app-shell .admin-main > .container, #app-shell .admin-main .admin-section-content > .container { width: auto; margin-inline: 0; }
+#app-shell .admin-main .page-shell { min-height: 0; padding: 0; }
+#app-shell .admin-topbar { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 16px; }
+#app-shell .admin-page-title { margin: 0; font-size: clamp(1.75rem, 3vw, 2.125rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
+#app-shell .admin-menu-button { display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 999px; background: var(--glass-control); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+#app-shell .admin-menu-glyph { width: 16px; height: 2px; border-radius: 2px; background: currentColor; box-shadow: 0 -5px 0 currentColor, 0 5px 0 currentColor; }
+
+/* The side menu */
+#app-shell .admin-nav { position: sticky; top: 88px; display: flex; flex-direction: column; max-height: calc(100vh - 104px); padding: 10px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 22px; background: var(--glass-fill); box-shadow: var(--glass-shadow); overflow: hidden; }
+#app-shell .admin-nav-groups { display: grid; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#app-shell .admin-nav-group { display: grid; gap: 1px; }
+#app-shell .admin-nav-group-title { padding: 4px 10px 2px; color: var(--muted); font-size: .72rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+#app-shell .admin-nav-item { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 5px 8px; border-radius: 10px; color: var(--text); font-size: .9rem; line-height: 1.2; text-decoration: none; transition: background-color 150ms, transform 200ms var(--ios-spring, ease); }
+#app-shell .admin-nav-item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#app-shell .admin-nav-item:active { transform: scale(.98); }
+#app-shell .admin-nav-item[aria-current="page"] { background: color-mix(in srgb, var(--accent) 20%, transparent); font-weight: 600; }
+#app-shell .admin-nav-icon { display: grid; flex: none; width: 26px; height: 26px; place-items: center; border-radius: 7px; color: #fff; }
+#app-shell .admin-nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app-shell .admin-nav-count { flex: none; min-width: 22px; margin-left: auto; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text); font-size: .75rem; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; }
+#app-shell .admin-nav-footer { margin-top: 8px; padding-top: 8px; border-top: var(--ios-hair, .5px) solid var(--line); }
+#app-shell .admin-nav-sign-out { display: flex; align-items: center; width: 100%; min-height: 38px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: #ff453a; font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+#app-shell .admin-nav-sign-out:hover { background: color-mix(in srgb, #ff453a 10%, transparent); }
+#app-shell .admin-nav-sheet-head, #app-shell .admin-nav-backdrop { display: none; }
+
+/* Short empty states: an icon, one line, at most one button. */
+#app-shell .admin-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 14px 16px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 16px; background: var(--glass-control); color: var(--muted); }
+#app-shell .admin-empty p { flex: 1 1 220px; margin: 0; font-size: .9rem; }
+#app-shell .admin-empty-icon { display: grid; flex: none; width: 32px; height: 32px; place-items: center; border-radius: 9px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+#app-shell .admin-area .empty-state { padding: 14px 16px; border-style: solid; border-width: var(--ios-hair, .5px); font-size: .9rem; }
+#app-shell .admin-area .panel-card, #app-shell .admin-area .admin-panel-section { height: auto; min-height: 0; }
+
+/* Requests: the main facts on one line, one quick action, the rest under "Details". */
+#app-shell .admin-request-list { display: grid; gap: 8px; }
+#app-shell .admin-area .admin-request-card { padding: 10px 14px; }
+#app-shell .admin-request-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+#app-shell .admin-request-ref { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+#app-shell .admin-request-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 24ch; }
+#app-shell .admin-request-service { flex: 1 1 120px; min-width: 0; overflow: hidden; color: var(--muted); font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
+#app-shell .admin-request-date { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+#app-shell .admin-request-card .admin-request-details { margin-top: 6px; padding-top: 6px; }
+#app-shell .admin-request-card .admin-request-details summary { font-size: .85rem; font-weight: 600; }
+#app-shell .admin-request-card .admin-request-details[open] > .admin-request-description { margin-top: 10px; }
+
+/* CRM pipeline: the columns scroll sideways inside their own box, never the page. */
+#app-shell .admin-crm { min-width: 0; }
+#app-shell .crm-board-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; border-radius: 18px; }
+#app-shell .crm-board-scroll .crm-board { grid-auto-columns: minmax(220px, 240px); width: max-content; overflow: visible; }
+#app-shell .crm-card strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
+#app-shell .crm-search .field { flex: 0 0 auto; min-width: 158px; margin: 0; }
+#app-shell .crm-search .field input[type="date"] { width: 100%; min-width: 150px; }
+
+@media (max-width: 900px) {
+  #app-shell .admin-shell { grid-template-columns: minmax(0, 1fr); gap: 0; width: calc(100% - 32px); padding-top: 12px; }
+  #app-shell .admin-menu-button { display: inline-flex; }
+  #app-shell .admin-topbar { flex-wrap: wrap; }
+  #app-shell .admin-page-title { flex-basis: 100%; }
+  #app-shell .admin-nav { position: fixed; z-index: 1300; inset: 0 auto 0 0; width: min(320px, 86vw); max-height: none; padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)); border-radius: 0 22px 22px 0; background: var(--glass-overlay, var(--surface)); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); transform: translateX(-105%); visibility: hidden; transition: transform 320ms var(--ios-spring, ease), visibility 0s linear 320ms; }
+  #app-shell .admin-shell[data-menu-open] .admin-nav { transform: none; visibility: visible; transition: transform 320ms var(--ios-spring, ease); }
+  #app-shell .admin-nav-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 10px; }
+  #app-shell .admin-nav-close { min-height: 44px; padding: 0 6px; border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+  #app-shell .admin-nav-backdrop { position: fixed; z-index: 1299; inset: 0; display: block; padding: 0; border: 0; background: #0008; opacity: 0; pointer-events: none; transition: opacity 240ms; }
+  #app-shell .admin-shell[data-menu-open] .admin-nav-backdrop { opacity: 1; pointer-events: auto; }
+  #app-shell .admin-nav-item { min-height: 44px; }
+  #app-shell .admin-request-name { max-width: 60vw; }
+}
+html[data-motion="off"] #app-shell :is(.admin-nav, .admin-nav-backdrop, .admin-nav-item) { transition: none !important; }

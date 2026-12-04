@@ -1,11 +1,10 @@
 "use client";
 
 import { growthCopy } from "@/lib/growth-copy";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useMemo, useRef, useState } from "react";
 import type { RequestStatus } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AccountSessionActions } from "./account-session-actions";
 import { useSitePreferences } from "@/components/site-preferences";
 import { ToastMessage } from "@/components/toast-provider";
 import { UiIcon, type IconName } from "@/components/ui-icon";
@@ -22,7 +21,6 @@ import { AdminIntegrations } from "@/components/admin-integrations";
 import { AdminDeliverySettings } from "@/components/admin-delivery-settings";
 import { AdminHomeFacts } from "@/components/admin-home-facts";
 import { AdminPartnerBrands } from "@/components/admin-partner-brands";
-import { sellerCopy } from "@/lib/seller-copy";
 import { MediaGallery, MediaUploader } from "@/components/media-uploader";
 import { AdminProductManager, type AdminCategory } from "@/components/admin-product-manager";
 import { LearningContentManager } from "@/components/learning-content-manager";
@@ -30,6 +28,7 @@ import type { AdminModule } from "@/lib/auth";
 import type { MessageKey } from "@/lib/messages";
 import { isSiteDesign, type SiteDesign } from "@/lib/site-designs";
 import { canTransitionRequest } from "@/lib/request-status";
+import { shortReference } from "@/lib/crm";
 import { statusText } from "@/lib/status-labels";
 import { AdminInvoiceCreate, AdminQuoteForm, OpenProjectButton, ProjectStatusActions } from "./admin-project-tools";
 import { formatDate, formatDateTime, formatNumber, minorToMajorInput, parseMajorPrice } from "@/lib/format";
@@ -59,13 +58,17 @@ type Project = {
   id: string; reference: string; name: string; status: string; customerId: string | null; city: string | null; notes: string | null;
   customer?: { name: string; phone: string | null; email: string } | null; request?: { reference: string } | null; quotations?: { number: string; status: string }[];
   items: { id: string; quantity: number; product: { name: string } | null; service: { name: string } | null }[] };
-const inboxLabel = { uz: "Xabarlar qutisi", ru: "Входящие", en: "Inbox" } as const;
 
 const projectWords = {
-  uz: { statusNote: "Holatga izoh (mijozga ko‘rinadi)", fromRequest: "ariza" },
-  ru: { statusNote: "Комментарий к статусу (видит клиент)", fromRequest: "заявка" },
-  en: { statusNote: "Status note (the customer sees it)", fromRequest: "request" }
+  uz: { statusNote: "Holatga izoh (mijozga ko‘rinadi)", fromRequest: "ariza", details: "Batafsil", noAccess: "Sizda bu bo‘limga ruxsat yo‘q.", openProject: "Loyiha ochish", toQuotes: "Takliflarga o‘tish", noQuotes: "Qabul qilingan taklif yo‘q.", noServices: "Bazada xizmat yo‘q. Saytdagi asosiy xizmat kartalari kodda turadi; bu yerda qo‘shilganlari “Xizmatlar” sahifasining pastida chiqadi." },
+  ru: { statusNote: "Комментарий к статусу (видит клиент)", fromRequest: "заявка", details: "Подробнее", noAccess: "У вас нет доступа к этому разделу.", openProject: "Открыть проект", toQuotes: "К предложениям", noQuotes: "Принятых предложений нет.", noServices: "В базе нет услуг. Основные карточки услуг на сайте заданы в коде; добавленные здесь появятся внизу страницы «Услуги»." },
+  en: { statusNote: "Status note (the customer sees it)", fromRequest: "request", details: "Details", noAccess: "You do not have access to this section.", openProject: "Open a project", toQuotes: "Go to quotes", noQuotes: "No accepted quotes yet.", noServices: "No services in the database. The main service cards on the site live in the code; ones added here appear at the bottom of the Services page." }
 } as const;
+
+/** A short empty state: an icon, one line and, when useful, one button. */
+function AdminEmpty({ icon, text, action }: { icon: IconName; text: string; action?: { href: string; label: string } }) {
+  return <div className="admin-empty"><span className="admin-empty-icon" aria-hidden="true"><UiIcon name={icon} size={18} /></span><p>{text}</p>{action && <Link className="button secondary small" href={action.href}>{action.label}</Link>}</div>;
+}
 
 type Article = { id: string; title: string; excerpt: string; content: string; status: string; publishedAt: Date | null; media: unknown };
 type Notice = { id: string; event: string; status: string; createdAt: Date };
@@ -74,60 +77,11 @@ type PendingPayment = { id: string; amountMinor: number; currency: string; metho
 type Plan = { id: string; name: string; interval: string; priceMinor: number | null; currency: string; trialDays: number; active: boolean; features: string[] };
 type ManagedUser = { id: string; name: string; email: string; role: "CUSTOMER" | "STAFF" | "ADMIN" | "FOUNDER"; active: boolean; permissions: string[] };
 type AdminSection = "requests" | "projects" | "services" | "products" | "news" | "company" | "users" | "invoices" | "subscriptions" | "payments" | "content" | "learning" | "portfolio" | "wallet" | "system";
-type AdminNavigationSection = AdminSection | "management";
-type ManagementGroup = "catalog" | "content" | "operations";
-const managementSections: AdminSection[] = [
-  "services", "products", "news", "learning", "invoices", "content",
-  "company", "subscriptions", "portfolio", "system"
-];
-const managementGroupSections: Record<ManagementGroup, AdminSection[]> = {
-  catalog: ["services", "products"],
-  content: ["learning", "news", "content", "portfolio"],
-  operations: ["company", "invoices", "subscriptions", "system"]
-};
-const managementGroupLabelKeys: Record<ManagementGroup, MessageKey> = {
-  catalog: "managementCatalog",
-  content: "managementContent",
-  operations: "managementOperations"
-};
-/** The sections shown under "CRM" in the side menu (with the CRM home and the inbox). */
-const crmSections: AdminSection[] = ["requests", "projects", "invoices", "payments", "wallet"];
-const crmLabel = { uz: "CRM: bugun va voronka", ru: "CRM: сегодня и воронка", en: "CRM: today and pipeline" } as const;
-const managementGroupLabel = { uz: "Boshqaruv", ru: "Управление", en: "Management" } as const;
-/** Each section's coloured square in the side menu, as in the profile's menu. */
-const sectionTones: Record<AdminSection, string> = {
-  requests: "teal", projects: "violet", services: "blue", products: "orange", news: "red", company: "grey", users: "blue", invoices: "green",
-  subscriptions: "green", payments: "green", content: "violet", learning: "violet", portfolio: "orange", wallet: "gold", system: "grey"
-};
 const sectionModules: Record<AdminSection, AdminModule> = {
   requests: "REQUESTS", projects: "PROJECTS", services: "SERVICES", products: "PRODUCTS", news: "NEWS",
   company: "COMPANY", users: "USERS", invoices: "PAYMENTS", subscriptions: "SUBSCRIPTIONS", payments: "PAYMENTS",
   content: "CONTENT", learning: "CONTENT", portfolio: "PORTFOLIO", wallet: "WALLET", system: "SYSTEM"
 };
-const sectionLabelKeys: Record<AdminSection, MessageKey> = {
-  requests: "incomingRequests", projects: "projectQuotes", services: "serviceCatalog", products: "products",
-  news: "newsCms", company: "companyInformation", users: "usersAndStaff", invoices: "invoices",
-  subscriptions: "monitoringPlans", payments: "pendingPayments", content: "siteBlocks", learning: "learningContent",
-  portfolio: "portfolioManagement", wallet: "walletReview", system: "integrationsTitle"
-};
-const sectionIcons: Record<AdminSection, IconName> = {
-  requests: "clipboard",
-  projects: "network",
-  services: "toolbox",
-  products: "box",
-  news: "newspaper",
-  company: "building",
-  users: "users",
-  invoices: "receipt",
-  subscriptions: "monitor",
-  payments: "creditCard",
-  content: "layout",
-  learning: "book",
-  portfolio: "briefcase",
-  wallet: "wallet",
-  system: "server"
-};
-
 const requestStatuses: RequestStatus[] = ["NEW", "UNDER_REVIEW", "CONTACTED", "INSPECTION_REQUIRED", "QUOTATION_SENT", "APPROVED", "IN_PROGRESS", "COMPLETED", "REJECTED", "CANCELLED"];
 const activeRequestStatuses: RequestStatus[] = ["UNDER_REVIEW", "CONTACTED", "INSPECTION_REQUIRED", "QUOTATION_SENT", "APPROVED", "IN_PROGRESS"];
 const closedRequestStatuses: RequestStatus[] = ["REJECTED", "CANCELLED"];
@@ -166,7 +120,7 @@ function priceFromForm(data: FormData, field: string) {
   return value;
 }
 
-export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, services, requests: initialRequests, requestStats, requestTotal, productCategories, articles, settings, notifications, projects, quotations, pendingPayments, plans, users, siteBlocks, portfolioPosts, walletRequests, metrics, role, permissions, actorId }: {
+export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, services, requests: initialRequests, requestStats, requestTotal, productCategories, articles, settings, notifications, projects, quotations, pendingPayments, plans, users, siteBlocks, portfolioPosts, walletRequests, metrics, role, permissions, actorId, section }: {
   overview: AdminOverviewData;
   newOrderCount: number;
   pendingShopCount?: number;
@@ -190,6 +144,8 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
   role: "FOUNDER" | "ADMIN" | "STAFF";
   permissions: string[];
   actorId: string;
+  /** The ?section= of the address; none shows the overview. */
+  section?: string | null;
 }) {
   const router = useRouter();
   const { t, locale } = useSitePreferences();
@@ -204,17 +160,8 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
   const serviceEditorRef = useRef<HTMLDetailsElement>(null);
   const articleEditorRef = useRef<HTMLDetailsElement>(null);
   const planEditorRef = useRef<HTMLDetailsElement>(null);
-  const [activeSection, setActiveSection] = useState<AdminSection>("requests");
-  // A link such as /admin?section=payments (from the CRM "Today" view) opens that section.
-  useEffect(() => {
-    const wanted = new URLSearchParams(window.location.search).get("section");
-    if (wanted && wanted in sectionModules) setActiveSection(wanted as AdminSection);
-  }, []);
-  const [managementGroup, setManagementGroup] = useState<ManagementGroup>("catalog");
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  // On a phone the section list is a vertical list that folds to the current section once one is picked.
-  const closeSidebarOnPhone = () => { if (window.matchMedia("(max-width: 760px)").matches) setSidebarOpen(false); };
-  useEffect(() => { closeSidebarOnPhone(); }, []);
+  // The section comes from the address (/admin?section=payments): each has its own URL and the side menu marks it.
+  const activeSection = section && section in sectionModules ? section as AdminSection : null;
   const [requestFilter, setRequestFilter] = useState("");
   const [requestSearch, setRequestSearch] = useState("");
   const [additionalRequests, setAdditionalRequests] = useState<RequestRecord[]>([]);
@@ -228,42 +175,14 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
   }, [initialRequests, additionalRequests]);
   const isPrivileged = role === "FOUNDER" || role === "ADMIN";
   const canProjects = isPrivileged || permissions.includes("PROJECTS");
-  const [showOverview, setShowOverview] = useState(true);
-  const overviewLabel = siteCopy[locale].admin.overview;
   const availableSections = useMemo(() => (Object.keys(sectionModules) as AdminSection[]).filter((section) =>
     isPrivileged ? true : section !== "users" && permissions.includes(sectionModules[section])
   ), [isPrivileged, permissions]);
-  const availableManagementSections = useMemo(
-    () => managementSections.filter((section) => availableSections.includes(section)),
-    [availableSections]
-  );
-  const availableManagementGroups = useMemo(
-    () => (Object.keys(managementGroupSections) as ManagementGroup[]).filter((group) =>
-      managementGroupSections[group].some((section) => availableManagementSections.includes(section))
-    ),
-    [availableManagementSections]
-  );
-  const selectedManagementGroup = availableManagementGroups.includes(managementGroup)
-    ? managementGroup
-    : availableManagementGroups[0];
-  const visibleManagementSections = selectedManagementGroup
-    ? managementGroupSections[selectedManagementGroup].filter((section) => availableManagementSections.includes(section))
-    : [];
-  const visibleSections = useMemo<AdminNavigationSection[]>(() => {
-    const standalone = availableSections.filter((section) => !managementSections.includes(section));
-    return availableManagementSections.length ? [...standalone, "management"] : standalone;
-  }, [availableSections, availableManagementSections]);
-  const selectedSection = availableSections.includes(activeSection)
-    ? activeSection
-    : availableManagementSections[0] ?? availableSections[0] ?? "requests";
-  const selectedNavigation: AdminNavigationSection = managementSections.includes(selectedSection) ? "management" : selectedSection;
-  const currentSectionLabel = showOverview ? overviewLabel : selectedNavigation === "management" ? t("managementSection") : t(sectionLabelKeys[selectedNavigation]);
-  const currentSectionIcon = showOverview ? "home" : selectedNavigation === "management" ? "layout" : sectionIcons[selectedNavigation];
-  function selectManagementGroup(group: ManagementGroup) {
-    setManagementGroup(group);
-    const firstSection = managementGroupSections[group].find((section) => availableManagementSections.includes(section));
-    if (firstSection) setActiveSection(firstSection);
-  }
+  const selectedSection = activeSection;
+  const showOverview = !activeSection;
+  // A section this person may not open (an old link, a changed permission) says so instead of showing empty lists.
+  const forbidden = activeSection !== null && !availableSections.includes(activeSection);
+  const pw = projectWords[locale];
   const filteredRequests = useMemo(() => {
     const query = requestSearch.trim().toLocaleLowerCase();
     return requests.filter((request) => {
@@ -468,82 +387,12 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
   }
 
   return (
-    <div className="container page-shell">
-      <div className="section-head">
-        <div><span className="eyebrow">{role === "FOUNDER" ? t("founderRole") : role === "ADMIN" ? t("adminRole") : t("staffRole")}</span><h1 className="page-title">{t("adminPanel")}</h1><p className="muted">{t("changesStored")}</p></div>
-        <AccountSessionActions />
-      </div>
+    <div className="admin-section-content">
       <ToastMessage message={error || notice} variant={error ? "error" : "success"} />
-      <div className="admin-workspace-layout">
-        <aside className={`admin-sidebar ${sidebarOpen ? "" : "collapsed"}`} aria-label={t("adminSections")}>
-          <div className="admin-sidebar-head">
-          <button className="admin-sidebar-toggle button ghost" type="button" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)} title={t("toggleSidebar")}>☰</button>
-          {!sidebarOpen && <button className="admin-sidebar-current" type="button" aria-expanded="false" onClick={() => setSidebarOpen(true)}>
-            <span className="admin-sidebar-marker"><UiIcon name={currentSectionIcon} size={17} /></span><span>{currentSectionLabel}</span>
-          </button>}
-          </div>
-          <nav className="admin-sidebar-nav">
-            <button className={`admin-sidebar-item ${showOverview ? "active" : ""}`} type="button" aria-label={overviewLabel} title={overviewLabel} onClick={() => { setShowOverview(true); closeSidebarOnPhone(); }}>
-              <span className={`admin-sidebar-marker tone-${"blue"}`}><UiIcon name="home" size={17} /></span>
-              {sidebarOpen && <span>{overviewLabel}</span>}
-            </button>
-            {/* CRM: everything about customers and money owed in one group. */}
-            {sidebarOpen && <span className="admin-sidebar-group">CRM</span>}
-            <Link className="admin-sidebar-item" href="/admin/crm" aria-label={crmLabel[locale]} title={crmLabel[locale]}>
-              <span className={`admin-sidebar-marker tone-${"violet"}`}><UiIcon name="users" size={17} /></span>
-              {sidebarOpen && <span>{crmLabel[locale]}</span>}
-            </Link>
-            <Link className="admin-sidebar-item" href="/admin/inbox" aria-label={inboxLabel[locale]} title={inboxLabel[locale]}>
-              <span className={`admin-sidebar-marker tone-${"teal"}`}><UiIcon name="mail" size={17} /></span>
-              {sidebarOpen && <span>{inboxLabel[locale]}</span>}
-            </Link>
-            {visibleSections.filter(section => section !== "management" && crmSections.includes(section)).map((section) => (
-              <button key={section} className={`admin-sidebar-item ${!showOverview && selectedNavigation === section ? "active" : ""}`} type="button" aria-label={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} title={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} onClick={() => { setShowOverview(false); { if (section === "management" && selectedManagementGroup) selectManagementGroup(selectedManagementGroup); else if (section !== "management") setActiveSection(section); setRequestFilter(""); }; closeSidebarOnPhone(); }}>
-                <span className={`admin-sidebar-marker tone-${section === "management" ? "grey" : sectionTones[section]}`}><UiIcon name={section === "management" ? "layout" : sectionIcons[section]} size={17} /></span>
-                {sidebarOpen && <span>{section === "management" ? t("managementSection") : t(sectionLabelKeys[section])}</span>}
-                {sidebarOpen && section === "requests" && <span className="admin-sidebar-count">{requestTotal}</span>}
-                {sidebarOpen && section === "users" && <span className="admin-sidebar-count">{metrics.users}</span>}
-              </button>
-            ))}
-            {sidebarOpen && <span className="admin-sidebar-group">{managementGroupLabel[locale]}</span>}
-            {visibleSections.filter(section => section === "management" || !crmSections.includes(section)).map((section) => (
-              <button key={section} className={`admin-sidebar-item ${!showOverview && selectedNavigation === section ? "active" : ""}`} type="button" aria-label={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} title={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} onClick={() => { setShowOverview(false); { if (section === "management" && selectedManagementGroup) selectManagementGroup(selectedManagementGroup); else if (section !== "management") setActiveSection(section); setRequestFilter(""); }; closeSidebarOnPhone(); }}>
-                <span className={`admin-sidebar-marker tone-${section === "management" ? "grey" : sectionTones[section]}`}><UiIcon name={section === "management" ? "layout" : sectionIcons[section]} size={17} /></span>
-                {sidebarOpen && <span>{section === "management" ? t("managementSection") : t(sectionLabelKeys[section])}</span>}
-                {sidebarOpen && section === "requests" && <span className="admin-sidebar-count">{requestTotal}</span>}
-                {sidebarOpen && section === "users" && <span className="admin-sidebar-count">{metrics.users}</span>}
-              </button>
-            ))}
-            {(isPrivileged || permissions.includes("PRODUCTS")) && <Link className="admin-sidebar-item" href="/admin/orders" aria-label={siteCopy[locale].admin.ordersTitle} title={siteCopy[locale].admin.ordersTitle}>
-              <span className={`admin-sidebar-marker tone-${"orange"}`}><UiIcon name="box" size={17} /></span>
-              {sidebarOpen && <span>{siteCopy[locale].admin.ordersTitle}</span>}
-              {sidebarOpen && newOrderCount > 0 && <span className="admin-sidebar-count">{newOrderCount}</span>}
-            </Link>}
-
-            {(isPrivileged || permissions.includes("SUBSCRIPTIONS")) && <Link className="admin-sidebar-item" href="/admin/monitoring" aria-label="Monitoring" title="Monitoring">
-              <span className={`admin-sidebar-marker tone-${"green"}`}><UiIcon name="server" size={17} /></span>
-              {sidebarOpen && <span>Monitoring</span>}
-            </Link>}
-            {isPrivileged && <Link className="admin-sidebar-item" href="/admin/shops" aria-label={sellerCopy[locale].admin.title} title={sellerCopy[locale].admin.title}>
-              <span className={`admin-sidebar-marker tone-${"gold"}`}><UiIcon name="building" size={17} /></span>
-              {sidebarOpen && <span>{sellerCopy[locale].admin.title}</span>}
-              {sidebarOpen && pendingShopCount > 0 && <span className="admin-sidebar-count">{pendingShopCount}</span>}
-            </Link>}
-          </nav>
-        </aside>
-        <div className="admin-section-content">
-        {showOverview && <AdminOverview data={overview} onOpen={section => { setShowOverview(false); setActiveSection(section); }} />}
-        <div className="admin-section-stack" hidden={showOverview}>
-        {selectedNavigation === "management" && <>
-          <nav className="admin-management-categories" aria-label={t("managementSection")}>
-            {availableManagementGroups.map((group) => <button key={group} className={`admin-management-category ${selectedManagementGroup === group ? "active" : ""}`} type="button" aria-pressed={selectedManagementGroup === group} onClick={() => selectManagementGroup(group)}>{t(managementGroupLabelKeys[group])}</button>)}
-          </nav>
-          <nav className="admin-management-tabs" aria-label={t("managementSection")}>
-            {visibleManagementSections.map((section) => <button key={section} className={`button ${selectedSection === section ? "" : "secondary"}`} type="button" aria-current={selectedSection === section ? "page" : undefined} onClick={() => setActiveSection(section)}>{t(sectionLabelKeys[section])}</button>)}
-          </nav>
-        </>}
+        {showOverview && <AdminOverview data={overview} onOpen={section => router.push(`/admin?section=${section}`)} />}
+        {forbidden && <AdminEmpty icon="shield" text={pw.noAccess} />}
+        <div className="admin-section-stack" hidden={showOverview || forbidden}>
         {availableSections.includes("services") && <section className={`panel-card admin-panel-section ${selectedSection === "services" ? "active" : ""}`}>
-          <h2>{t("serviceCatalog")}</h2>
           <details className="admin-editor-accordion" ref={serviceEditorRef}>
             <summary>{editingService ? `${t("edit")} · ${editingService.name}` : t("addService")}</summary>
             <form className="form" key={editingService?.id ?? "new-service"} onSubmit={saveService}>
@@ -561,7 +410,8 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
               <div className="hero-actions"><button className="button" disabled={busy}>{editingService ? t("save") : t("addService")}</button>{editingService && <button className="button ghost" type="button" onClick={() => { setEditingService(null); setServiceMedia([]); if (serviceEditorRef.current) serviceEditorRef.current.open = false; }}>{t("cancel")}</button>}</div>
             </form>
           </details>
-          <details className="admin-records-accordion">
+          {services.length === 0 && <AdminEmpty icon="toolbox" text={pw.noServices} />}
+          <details className="admin-records-accordion" hidden={services.length === 0}>
             <summary>{t("serviceCatalog")} · {services.length}</summary>
             <div className="list">{services.map((service) => (
               <div className="list-row" key={service.id}>
@@ -577,7 +427,6 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
         {availableSections.includes("learning") && <div className={`admin-panel-section ${selectedSection === "learning" ? "active" : ""}`}><LearningContentManager /></div>}
 
         {availableSections.includes("news") && <section className={`panel-card admin-panel-section ${selectedSection === "news" ? "active" : ""}`}>
-          <h2>{t("newsCms")}</h2>
           <details className="admin-editor-accordion" ref={articleEditorRef}>
             <summary>{editingArticle ? `${t("edit")} · ${editingArticle.title}` : t("news")}</summary>
             <form className="form" key={editingArticle?.id ?? "new-article"} onSubmit={saveArticle}>
@@ -599,7 +448,6 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
         </section>}
 
         {availableSections.includes("requests") && <section className={`panel-card admin-panel-section ${selectedSection === "requests" ? "active" : ""}`}>
-          <h2>{t("incomingRequests")}</h2>
           <div className="request-status-grid">
             {[
               ["NEW", t("newRequests"), requestStats.NEW ?? 0],
@@ -617,10 +465,16 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
           {requests.length ? filteredRequests.length ? <div className="admin-request-list">{filteredRequests.map((request) => {
             const allowedTransitions = requestStatuses.filter((status) => canTransitionRequest(request.status, status, false));
             return <article className="admin-request-card" key={request.id}>
-              <div className="admin-request-card-head">
-                <div><span className="eyebrow">{request.reference}</span><h3>{request.name}</h3><p className="muted">{request.service?.name ?? t("advice")} · {formatDateTime(request.createdAt)}</p></div>
+              <div className="admin-request-line">
+                <span className="admin-request-ref" title={request.reference}>{shortReference(request.reference)}</span>
+                <strong className="admin-request-name">{request.name}</strong>
+                <span className="admin-request-service">{request.service?.name ?? t("advice")}</span>
                 <span className={`status ${request.status}`}>{t(requestStatusLabelKeys[request.status])}</span>
+                <time className="admin-request-date" dateTime={new Date(request.createdAt).toISOString()}>{formatDate(request.createdAt)}</time>
+                <a className="button secondary small" href={`tel:${request.phone.replace(/[^\d+]/g, "")}`}>{t("callCustomer")}</a>
               </div>
+              <details className="admin-request-details">
+                <summary>{pw.details}</summary>
               <p className="admin-request-description">{request.description}</p>
               <div className="admin-request-contact">
                 <span>{request.phone}</span>
@@ -629,14 +483,11 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
                 {request.city && <span>{request.city}</span>}
               </div>
               <div className="admin-request-actions">
-                <a className="button secondary small" href={`tel:${request.phone.replace(/[^\d+]/g, "")}`}>{t("callCustomer")}</a>
                 {request.email && <a className="button secondary small" href={`mailto:${request.email}`}>{t("emailCustomer")}</a>}
                 <label className="field small">{projectWords[locale].statusNote}<input id={`request-note-${request.id}`} maxLength={1000} /></label>
                 {canProjects && <OpenProjectButton requestId={request.id} project={request.project ?? null} guest={!request.customer} />}
                 <label className="field small">{t("status")}<select disabled={!allowedTransitions.length || busy} aria-label={`${request.reference} ${t("status")}`} defaultValue="" onChange={(event) => { const nextStatus = event.currentTarget.value as RequestStatus | ""; event.currentTarget.value = ""; if (nextStatus) void changeRequest(request.id, nextStatus); }}><option value="">{allowedTransitions.length ? t("change") : t(requestStatusLabelKeys[request.status])}</option>{allowedTransitions.map((status) => <option key={status} value={status}>{t(requestStatusLabelKeys[status])}</option>)}</select></label>
               </div>
-              <details className="admin-request-details">
-                <summary>{t("requestCrmDetails")}</summary>
                 <div className="admin-request-details-grid">
                   <p><strong>{t("requestLocation")}:</strong> {[request.city, request.location].filter(Boolean).join(" · ") || "—"}</p>
                   <p><strong>{t("requestBudget")}:</strong> {request.budgetRange || "—"}</p>
@@ -653,12 +504,11 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
                 </li>)}</ol> : <p className="muted">{t("noRequests")}</p>}
               </details>
             </article>;
-          })}</div> : <div className="empty-state">{t("noRequestMatches")}</div> : <div className="empty-state">{t("noRequests")}</div>}
+          })}</div> : <AdminEmpty icon="clipboard" text={t("noRequestMatches")} /> : <AdminEmpty icon="clipboard" text={t("noRequests")} />}
           {requests.length < requestTotal && <button className="button secondary request-load-more" type="button" disabled={loadingMoreRequests} onClick={() => void loadMoreRequests()}>{loadingMoreRequests ? t("loading") : t("requestLoadMore")} · {requests.length}/{requestTotal}</button>}
         </section>}
 
         {availableSections.includes("company") && <section className={`panel-card admin-panel-section ${selectedSection === "company" ? "active" : ""}`}>
-          <h2>{t("companyInformation")}</h2>
           <details className="admin-editor-accordion">
             <summary>{t("edit")} · {t("companyInformation")}</summary>
             <form className="form" onSubmit={updateSettings}>
@@ -719,7 +569,6 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
         </section>}
 
         {availableSections.includes("projects") && <section className={`panel-card admin-panel-section ${selectedSection === "projects" ? "active" : ""}`}>
-          <h2>{t("projectQuotes")}</h2>
           {projects.length ? <div className="list">{projects.map((project) => (
             <div className="list-row" key={project.id}>
               <div className="admin-project-body">
@@ -733,21 +582,19 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
                 <details className="admin-records-accordion"><summary>{t("issueQuote")}</summary><AdminQuoteForm projectId={project.id} /></details>
               </div>
             </div>
-          ))}</div> : <div className="empty-state">{t("noProjects")}</div>}
+          ))}</div> : <AdminEmpty icon="network" text={t("noProjects")} action={availableSections.includes("requests") ? { href: "/admin?section=requests", label: pw.openProject } : undefined} />}
         </section>}
 
         {availableSections.includes("invoices") && <section className={`panel-card admin-panel-section ${selectedSection === "invoices" ? "active" : ""}`}>
-          <h2>{t("createInvoice")}</h2>
           {quotations.length ? <details className="admin-records-accordion"><summary>{t("createInvoice")} · {quotations.length}</summary><div className="list">{quotations.map((quote) => (
             <div className="list-row" key={quote.id}>
               <div><strong>{quote.number} · {quote.project.name}</strong><p>{quote.currency} · {quote.invoices.length ? quote.invoices.map((invoice) => `${invoice.number} (${invoice.status})`).join(", ") : t("noInvoiceIssued")}</p></div>
               {!quote.invoices.length && <AdminInvoiceCreate quotationId={quote.id} />}
             </div>
-          ))}</div></details> : <div className="empty-state">{t("noProjects")}</div>}
+          ))}</div></details> : <AdminEmpty icon="receipt" text={pw.noQuotes} action={availableSections.includes("projects") ? { href: "/admin?section=projects", label: pw.toQuotes } : undefined} />}
         </section>}
 
         {availableSections.includes("subscriptions") && <section className={`panel-card admin-panel-section ${selectedSection === "subscriptions" ? "active" : ""}`}>
-          <h2>{t("monitoringPlans")}</h2>
           <details className="admin-editor-accordion" ref={planEditorRef}>
             <summary>{editingPlan ? `${t("edit")} · ${editingPlan.name}` : t("addPlan")}</summary>
             <form className="form" key={editingPlan?.id ?? "new-plan"} onSubmit={savePlan}>
@@ -764,16 +611,15 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
         </section>}
 
         {availableSections.includes("payments") && <section className={`panel-card admin-panel-section ${selectedSection === "payments" ? "active" : ""}`}>
-          <h2>{t("pendingPayments")}</h2>
           {pendingPayments.length ? <div className="list">{pendingPayments.map((payment) => (
             <div className="list-row" key={payment.id}>
               <div><strong>{payment.invoice.number} · {payment.reference}</strong><p>{formatNumber(payment.amountMinor / 100)} {payment.currency} · {payment.method}</p>{payment.proofMediaId && <a className="small text-link" href={`/api/media/${payment.proofMediaId}`} target="_blank" rel="noreferrer">{t("walletProof")}</a>}</div>
               <div className="hero-actions"><button className="button" onClick={() => reviewPayment(payment.id, "VERIFIED")}>{t("verifyPayment")}</button><button className="button danger" onClick={() => reviewPayment(payment.id, "REJECTED")}>{t("reject")}</button></div>
             </div>
-          ))}</div> : <div className="empty-state">{t("noPendingPayments")}</div>}
+          ))}</div> : <AdminEmpty icon="creditCard" text={t("noPendingPayments")} />}
           <p className="small muted">{t("paymentProviderWarning")}</p>
         </section>}
-        {availableSections.includes("content") && <div className={`admin-panel-section ${selectedSection === "content" ? "active" : ""}`}><nav className="admin-content-links" aria-label="Sertifikatlar"><a className="shop-chip" href="/admin/certifications">Sertifikatlar · Сертификаты · Certificates</a><a className="shop-chip" href="/admin/role-exams">Imtihon hisobotlari · Отчёты экзаменов · Exam reports</a></nav><AdminHomeLayout /><AdminHomeFacts /><AdminPartnerBrands /><SiteBlockManager blocks={siteBlocks} /></div>}
+        {availableSections.includes("content") && <div className={`admin-panel-section ${selectedSection === "content" ? "active" : ""}`}><AdminHomeLayout /><AdminHomeFacts /><AdminPartnerBrands /><SiteBlockManager blocks={siteBlocks} /></div>}
         {availableSections.includes("portfolio") && <div className={`admin-panel-section ${selectedSection === "portfolio" ? "active" : ""}`}><PortfolioManager posts={portfolioPosts} /></div>}
         {availableSections.includes("wallet") && <div className={`admin-panel-section ${selectedSection === "wallet" ? "active" : ""}`}>
           {isPrivileged && <TecGiftManager users={users} actorId={actorId} />}
@@ -782,8 +628,6 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
         {availableSections.includes("system") && <div className={`admin-panel-section ${selectedSection === "system" ? "active" : ""}`}>{isPrivileged && <AdminIntegrations />}<SystemStatus /></div>}
         {availableSections.includes("users") && <div className={`admin-panel-section ${selectedSection === "users" ? "active" : ""}`}><StaffManagement users={users} founder={role === "FOUNDER"} /></div>}
         </div>
-        </div>
-      </div>
     </div>
   );
 }

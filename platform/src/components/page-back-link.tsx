@@ -33,6 +33,8 @@ export function PageBackLink() {
   const { t, locale } = useSitePreferences();
   // The home pages of the site and of learning need no way back.
   if (pathname === "/" || pathname === "/learning") return null;
+  // The admin desk moves by its side menu; its detail pages carry their own link to the list.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
   // In the cabinet "back" is one level up by an ordinary link, named after the page it opens.
   if (pathname.startsWith("/portal")) {
     const parent = cabinetParent(pathname);

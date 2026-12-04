@@ -190,12 +190,13 @@ export function SiteNav() {
 
     {isActive(pathname, ["/products"]) && <ShopCartButton typing={typing} />}
 
-    <nav className="mobile-dock" aria-label={c.nav.primary} data-typing={typing} style={{ "--dock-index": Math.max(dockIndex, 0), "--dock-count": dock.length } as React.CSSProperties}>
+    {/* The admin desk has its own menu; the customer dock would cover its content on a phone. */}
+    {!isActive(pathname, ["/admin"]) && <nav className="mobile-dock" aria-label={c.nav.primary} data-typing={typing} style={{ "--dock-index": Math.max(dockIndex, 0), "--dock-count": dock.length } as React.CSSProperties}>
       {dockIndex >= 0 && <span className="mobile-dock-drop" aria-hidden="true" />}
       {dock.map((item, index) => <Link href={item.href} key={item.href} aria-current={index === dockIndex ? "page" : undefined}>
         <UiIcon name={item.icon} size={21} />
         <span>{item.title}</span>
       </Link>)}
-    </nav>
+    </nav>}
   </>;
 }

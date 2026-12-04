@@ -7,8 +7,10 @@ import { getTelegramCredentials } from "@/lib/integration-credentials";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const actor = await requireAdminPage();
+  const { section: rawSection } = await searchParams;
+  const section = typeof rawSection === "string" ? rawSection : null;
   if (actor.role === "CUSTOMER") redirect("/portal");
   const privileged = actor.role === "FOUNDER" || actor.role === "ADMIN";
   const can = (module: string) => privileged || actor.permissions.includes(module as typeof actor.permissions[number]);
@@ -101,5 +103,5 @@ export default async function AdminPage() {
     prisma.shopPayout.count({ where: { status: "REQUESTED" } }),
     prisma.shopOrder.count({ where: { disputedAt: { not: null }, disputeResolvedAt: null } })
   ])).reduce((sum, count) => sum + count, 0) : 0;
-  return <><AdminSecurityBoundary /><AdminWorkspace overview={overview} newOrderCount={newOrderCount} pendingShopCount={pendingShopCount} services={services} requests={requests} requestStats={requestStats} requestTotal={requestTotal} productCategories={productCategories} articles={articles} settings={Object.fromEntries(settings.map((item) => [item.key, item.value]))} notifications={notifications} projects={projects} quotations={quotations} pendingPayments={pendingPayments} plans={managedPlans} users={managedUsers} siteBlocks={siteBlocks} portfolioPosts={portfolioPosts} walletRequests={walletRequests} metrics={{ users: managedUsers.length, projects: projectCount, invoices }} role={actor.role} permissions={actor.permissions} actorId={actor.id} /></>;
+  return <><AdminSecurityBoundary /><AdminWorkspace section={section} overview={overview} newOrderCount={newOrderCount} pendingShopCount={pendingShopCount} services={services} requests={requests} requestStats={requestStats} requestTotal={requestTotal} productCategories={productCategories} articles={articles} settings={Object.fromEntries(settings.map((item) => [item.key, item.value]))} notifications={notifications} projects={projects} quotations={quotations} pendingPayments={pendingPayments} plans={managedPlans} users={managedUsers} siteBlocks={siteBlocks} portfolioPosts={portfolioPosts} walletRequests={walletRequests} metrics={{ users: managedUsers.length, projects: projectCount, invoices }} role={actor.role} permissions={actor.permissions} actorId={actor.id} /></>;
 }

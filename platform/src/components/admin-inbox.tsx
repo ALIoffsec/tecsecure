@@ -20,8 +20,6 @@ export function AdminInboxList({ conversations, filter }: { conversations: Row[]
   const { locale } = useSitePreferences();
   const w = words[locale];
   return <div className="container page-shell admin-orders">
-    <Link className="small text-link" href="/admin">← {w.back}</Link>
-    <h1 className="page-title">{w.title}</h1>
     <nav className="shop-cats" aria-label={w.filters}>
       {(["OPEN", "CLOSED", "ALL"] as const).map(value => <Link key={value} className={`shop-chip${filter === value ? " is-active" : ""}`} href={`/admin/inbox?status=${value}`} aria-current={filter === value ? "true" : undefined}>{value === "OPEN" ? w.open : value === "CLOSED" ? w.closed : w.all}</Link>)}
     </nav>

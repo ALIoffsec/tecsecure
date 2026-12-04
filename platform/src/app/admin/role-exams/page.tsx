@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminRoleExams } from "@/components/admin-role-exams";
@@ -8,7 +9,9 @@ export const metadata = { title: { absolute: "Amaliy imtihonlar | Tecsecure" }, 
 
 /** Handed-in practical exam reports that wait for a staff grade. */
 export default async function AdminRoleExamsPage() {
-  await requireAdminPage();
+  const actor = await requireAdminPage();
+  // Grading follows the CONTENT module (the same rule as the grade API and the side menu).
+  if (actor.role === "STAFF" && !actor.permissions.includes("CONTENT")) redirect("/admin");
   const certs = await loadRoleCertifications();
   const attempts = await prisma.learningRoleExamAttempt.findMany({
     where: { submittedAt: { not: null }, decision: null },

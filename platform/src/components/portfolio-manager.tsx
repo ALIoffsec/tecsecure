@@ -63,7 +63,6 @@ export function PortfolioManager({ posts }: { posts: PortfolioPost[] }) {
   }
 
   return <section className="panel-card">
-    <h2>{t("portfolioManagement")}</h2>
     <p className="small muted">{t("portfolioManagementDescription")}</p>
     <ToastMessage message={error} variant="error" />
     <details className="admin-editor-accordion" ref={editorRef}>

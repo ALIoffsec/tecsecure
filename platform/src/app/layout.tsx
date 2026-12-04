@@ -103,7 +103,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 <Suspense fallback={null}><NavProgress /><PushSync /></Suspense>
                 <SiteChrome><SiteNav /><PageBackLink /></SiteChrome>
                 <main id="main-content" tabIndex={-1}>{children}</main>
-                <SiteChrome><SiteBlocksRenderer blocks={siteBlocks} /><SiteFooter /><HelpPanel /></SiteChrome>
+                <SiteChrome outsideAdmin><SiteBlocksRenderer blocks={siteBlocks} /><SiteFooter /><HelpPanel /></SiteChrome>
                 </ProductCompareProvider>
               </LearningCatalogProvider>
             </ToastProvider>

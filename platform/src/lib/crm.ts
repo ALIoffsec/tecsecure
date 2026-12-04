@@ -59,3 +59,8 @@ export function crmAccess(actor: Actor) {
   const modules = Object.fromEntries(CRM_MODULES.map(module => [module, has(module)])) as Record<(typeof CRM_MODULES)[number], boolean>;
   return { ...modules, customers: CRM_MODULES.some(has), conversations: staff };
 }
+
+/** A reference number short enough for a card: its last six characters (the full one goes in a tooltip). */
+export function shortReference(reference: string): string {
+  return reference.length > 8 ? `…${reference.slice(-6)}` : reference;
+}

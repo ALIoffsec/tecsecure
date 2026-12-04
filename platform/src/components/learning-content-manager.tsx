@@ -172,9 +172,6 @@ export function LearningContentManager() {
   }
 
   return <section className="panel-card learning-content-manager">
-    <div className="section-head">
-      <div><h2>Ta’lim kontenti</h2><p className="muted">Kurs, yo‘nalish, laboratoriya va imtihonlarni boshqaring. Nashr qilingan kontent saytda ko‘rinadi.</p></div>
-    </div>
     {error && <p className="notice error" role="alert">{error}</p>}
     {notice && <p className="notice success" role="status">{notice}</p>}
     <div className="learning-cms-toolbar">

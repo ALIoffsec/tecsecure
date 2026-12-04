@@ -33,7 +33,6 @@ function Grade({ row }: { row: RoleExamRow }) {
 /** Practical exam reports waiting for a grade, oldest first. */
 export function AdminRoleExams({ rows }: { rows: RoleExamRow[] }) {
   return <div className="container page-shell">
-    <h1 className="page-title">Amaliy imtihon hisobotlari</h1>
     {rows.length === 0 ? <p className="muted">Baholanishini kutayotgan hisobot yo‘q.</p> : <ul className="list">{rows.map(row => <li className="list-row panel-card" key={row.id}>
       <div>
         <strong>{row.cert} · {row.learner}</strong>
