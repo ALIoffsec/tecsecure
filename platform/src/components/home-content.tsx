@@ -18,17 +18,19 @@ import { SearchField } from "./search-field";
 import type { PartnerBrands } from "@/lib/partner-brands";
 import { journeyCopy } from "@/lib/journey-copy";
 import { homeCopy } from "@/lib/home-copy";
-import { mainServices, type HomeFacts } from "@/lib/home-facts";
+import { mainServices, monthlyServiceIds, priceFrom, type HomeFacts, type MainServiceId } from "@/lib/home-facts";
 import type { ProductCardData } from "@/lib/product-listing";
 import { formatMinor } from "@/lib/format";
+import { categoryName } from "@/lib/product-i18n";
 import { motionOff } from "@/lib/motion";
 import { bannerFor, blockText, pickInOrder, type HomeBlockId, type HomeLayout } from "@/lib/home-layout";
 
 const serviceIcons = ["camera", "network", "shield", "toolbox"] as const;
 
 /** What staff entered for one service, as label/value rows; empty values are left out. */
-export function serviceFactRows(facts: HomeFacts["services"][keyof HomeFacts["services"]], labels: { price: string; from: string; duration: string; warranty: string }, locale: string): [string, string][] {
-  const from = facts.from ? (locale === "uz" ? `${facts.from} ${labels.from}` : `${labels.from} ${facts.from}`) : "";
+export function serviceFactRows(facts: HomeFacts["services"][keyof HomeFacts["services"]], labels: { price: string; from: string; duration: string; warranty: string }, locale: "uz" | "ru" | "en", serviceId?: MainServiceId): [string, string][] {
+  // "250 000 so‘mdan", "от 250 000 сум / мес": the currency and "from" read naturally in each language.
+  const from = facts.from ? priceFrom(facts.from, locale, serviceId ? monthlyServiceIds.includes(serviceId) : false) : "";
   return ([[labels.price, from], [labels.duration, facts.duration], [labels.warranty, facts.warranty]] as [string, string][]).filter(([, value]) => value);
 }
 
@@ -39,7 +41,7 @@ export function MainServiceCards({ facts, carousel = false, ids }: { facts: Home
   const all = mainServices[locale].map((service, index) => ({ service, index }));
   const shown = ids?.length ? ids.map(id => all.find(item => item.service.id === id)).filter((item): item is (typeof all)[number] => Boolean(item)) : all;
   const cards = shown.map(({ service, index }) => {
-    const rows = serviceFactRows(facts.services[service.id], h, locale);
+    const rows = serviceFactRows(facts.services[service.id], h, locale, service.id);
     return <Link className="hub-path hub-path-services" href={service.href} key={service.id}>
       <div className="hub-path-top"><span className="hub-icon"><UiIcon name={serviceIcons[index]} size={28} /></span></div>
       <h3>{service.title}</h3><strong>{service.hook}</strong>
@@ -127,8 +129,13 @@ export function HomeContent({ work, products, facts, brands, layout, services = 
   const banner = bannerFor(layout, locale);
   const main = layout.services.map(id => mainServices[locale].find(service => service.id === id)).filter((service): service is (typeof mainServices)["uz"][number] => Boolean(service));
   const requestHref = (topic: string) => `/contact?topic=${encodeURIComponent(topic)}`;
-  // The search hint shows real names from the catalogue: two products, a course and a service.
-  const examples = [products[0]?.name, courses[0]?.title[locale], main[0]?.title, products[1]?.name].filter((name): name is string => Boolean(name)).map(name => name.length > 28 ? name.slice(0, 28).trimEnd() : name);
+  // The search hint shows short, general words from the real catalogue: shop categories, course titles and
+  // brands ("Kamera", "Linux asoslari"); long model names are left out rather than cut.
+  const short = (name: string | null | undefined): name is string => Boolean(name && name.length <= 24);
+  const categories = [...new Set(products.map(product => product.category ? categoryName(product.category.name, locale) : null).filter(short))];
+  const courseTitles = courses.map(module => module.title[locale]).filter(short);
+  const brandNames = [...new Set(products.map(product => product.brand).filter(short))];
+  const examples = [...new Set(Array.from({ length: 6 }, (_, index) => [categories[index], courseTitles[index], brandNames[index]]).flat().filter(short))].slice(0, 6);
 
   const tiles: { href: string; label: string; icon: IconName; tone: string }[] = [
     { href: "/services", label: w.tiles.services, icon: "toolbox", tone: "blue" },
@@ -161,12 +168,12 @@ export function HomeContent({ work, products, facts, brands, layout, services = 
       <SectionHead title={text("services", w.services)} href="/services" all={w.all} />
       {main.length > 0 && <div className="home-service-grid">{main.map(service => {
         const index = mainServices[locale].findIndex(item => item.id === service.id);
-        const from = facts.services[service.id]?.from?.trim();
+        const from = priceFrom(facts.services[service.id]?.from ?? "", locale, monthlyServiceIds.includes(service.id));
         return <article className="home-service" key={service.id}>
           <Link className="home-service-link" href={service.href}>
             <span className="home-service-icon" aria-hidden="true"><UiIcon name={serviceIcons[index] ?? "toolbox"} size={24} /></span>
             <strong>{service.title}</strong>
-            {from && <span className="home-service-price">{locale === "uz" ? `${from} ${w.from}` : `${w.from} ${from}`}</span>}
+            {from && <span className="home-service-price">{from}</span>}
           </Link>
           <Link className="home-plus" href={requestHref(service.title)} aria-label={`${w.request}: ${service.title}`}><UiIcon name="plus" size={18} /></Link>
         </article>;
@@ -174,7 +181,7 @@ export function HomeContent({ work, products, facts, brands, layout, services = 
       {services.length > 0 && <ul className="home-service-list">{services.map(service => <li key={service.id}>
         <Link className="home-service-row" href={`/services/${service.slug}`}>
           <span className="home-service-row-name">{service.name}</span>
-          {service.startingPriceMinor !== null && <span className="home-service-price">{locale === "uz" ? `${formatMinor(service.startingPriceMinor, service.currency)} ${w.from}` : `${w.from} ${formatMinor(service.startingPriceMinor, service.currency)}`}</span>}
+          {service.startingPriceMinor !== null && <span className="home-service-price">{locale === "uz" ? `${formatMinor(service.startingPriceMinor, service.currency, locale)}dan` : `${w.from} ${formatMinor(service.startingPriceMinor, service.currency, locale)}`}</span>}
         </Link>
         <Link className="home-plus" href={requestHref(service.name)} aria-label={`${w.request}: ${service.name}`}><UiIcon name="plus" size={18} /></Link>
       </li>)}</ul>}

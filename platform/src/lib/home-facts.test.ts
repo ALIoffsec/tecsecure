@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { emptyHomeFacts, homeFactsSchema, parseHomeFacts } from "./home-facts";
+import { emptyHomeFacts, homeFactsSchema, parseHomeFacts, priceFrom } from "./home-facts";
 
 test("missing or broken stored figures count as empty, so nothing invented reaches the page", () => {
   assert.deepEqual(parseHomeFacts(null), emptyHomeFacts);
@@ -23,3 +23,17 @@ test("the admin form cannot store unknown keys or long values", () => {
   assert.equal(homeFactsSchema.safeParse({ trust: { projects: "y".repeat(41), years: "", clients: "", warranty: "" }, services }).success, false);
   assert.equal(homeFactsSchema.safeParse({ trust: { projects: "", years: "", clients: "", warranty: "" }, services }).success, true);
 });
+
+test("a starting price reads with its currency in each language; monthly services say so; nothing is invented", () => {
+  const nb = (text: string) => text.replace(/[  ]/g, " ");
+  assert.equal(nb(priceFrom("250 000", "uz")), "250 000 so‘mdan");
+  assert.equal(nb(priceFrom("250 000", "ru")), "от 250 000 сум");
+  assert.equal(nb(priceFrom("250 000", "en")), "from 250 000 UZS");
+  assert.equal(nb(priceFrom("1 500 000 minimal", "uz", true)), "1 500 000 so‘mdan / oy");
+  assert.equal(nb(priceFrom("1 500 000 minimal", "ru", true)), "от 1 500 000 сум / мес");
+  assert.equal(nb(priceFrom("1 000 000 so‘m", "en")), "from 1 000 000 UZS");
+  assert.equal(nb(priceFrom("$150", "en")), "from 150 USD");
+  assert.equal(priceFrom("kelishiladi", "uz"), "kelishiladi");
+  assert.equal(priceFrom("  ", "uz"), "");
+});
+

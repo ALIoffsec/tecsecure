@@ -2,6 +2,7 @@
 
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { Locale, MessageKey, messages } from "@/lib/messages";
+import { THEME_STORAGE_KEY as themeStorageKey, chosenTheme, preferenceBootstrapScript, preferenceCookieValue } from "@/lib/theme-preference";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { journeyCopy } from "@/lib/journey-copy";
@@ -26,7 +27,6 @@ type Preferences = {
 
 const PreferencesContext = createContext<Preferences | null>(null);
 const consentCookie = "tecsecure-cookie-consent";
-const themeStorageKey = "tecsecure-theme";
 const preferenceCookie = "tecsecure-preferences";
 type CookieConsent = "essential" | "all";
 
@@ -42,6 +42,8 @@ function writeCookie(name: string, value: string, maxAge = 31536000) {
 export function SitePreferencesProvider({ children, overrides = {} }: { children: ReactNode; overrides?: TextOverrides }) {
   const [locale, setLocaleState] = useState<Locale>("uz");
   const [theme, setThemeState] = useState<ThemeMode>("light");
+  // Whether the visitor picked the theme; only then is it written to the cookie.
+  const [themeChosen, setThemeChosen] = useState(false);
   const [ready, setReady] = useState(false);
   const [cookieConsent, setCookieConsent] = useState<CookieConsent | null>(null);
   const [pushOffer, setPushOffer] = useState<"none" | "ask" | "ios">("none");
@@ -59,7 +61,7 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     setAnalyticsOn(readCookie(ANALYTICS_COOKIE) === "1");
     if (consent !== "all" && readCookie(preferenceCookie)) writeCookie(preferenceCookie, "", 0);
     const preferenceValue = consent === "all" ? readCookie(preferenceCookie) : null;
-    let cookiePreferences: Partial<{ locale: Locale; theme: ThemeMode }> = {};
+    let cookiePreferences: Partial<{ locale: Locale; theme: ThemeMode; v: number; themeChosen: boolean }> = {};
     if (preferenceValue) {
       try {
         cookiePreferences = JSON.parse(decodeURIComponent(preferenceValue)) as typeof cookiePreferences;
@@ -70,11 +72,12 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     const savedLocale = cookiePreferences.locale;
     if (savedLocale === "uz" || savedLocale === "ru" || savedLocale === "en") setLocaleState(savedLocale);
 
-    // A chosen appearance is kept on this device (like the motion switch); a first visit opens in light mode.
+    // A picked appearance is kept on this device and in a version-2 cookie; an old cookie's theme (written
+    // by the old code as a default) is ignored, so a visitor who never picked opens in light mode.
     let storedTheme: string | null = null;
     try { storedTheme = localStorage.getItem(themeStorageKey); } catch { storedTheme = null; }
-    const savedTheme = storedTheme ?? cookiePreferences.theme;
-    if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") setThemeState(savedTheme);
+    const savedTheme = chosenTheme(cookiePreferences, storedTheme);
+    if (savedTheme) { setThemeState(savedTheme); setThemeChosen(true); }
     setReady(true);
   }, []);
 
@@ -82,9 +85,9 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     if (!ready) return;
     document.documentElement.lang = locale;
     if (cookieConsent === "all") {
-      writeCookie(preferenceCookie, encodeURIComponent(JSON.stringify({ locale, theme })));
+      writeCookie(preferenceCookie, encodeURIComponent(JSON.stringify(preferenceCookieValue(locale, theme, themeChosen))));
     }
-  }, [locale, theme, ready, cookieConsent]);
+  }, [locale, theme, themeChosen, ready, cookieConsent]);
 
   useEffect(() => {
     if (!ready) return;
@@ -99,16 +102,16 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     applyTheme();
     media.addEventListener("change", applyTheme);
     if (cookieConsent === "all") {
-      writeCookie(preferenceCookie, encodeURIComponent(JSON.stringify({ locale, theme })));
+      writeCookie(preferenceCookie, encodeURIComponent(JSON.stringify(preferenceCookieValue(locale, theme, themeChosen))));
     }
     return () => media.removeEventListener("change", applyTheme);
-  }, [theme, locale, ready, cookieConsent]);
+  }, [theme, themeChosen, locale, ready, cookieConsent]);
 
   const value = useMemo<Preferences>(() => ({
     locale,
     theme,
     setLocale: setLocaleState,
-    setTheme: (next: ThemeMode) => { try { localStorage.setItem(themeStorageKey, next); } catch { /* private mode: the choice lasts this visit */ } setThemeState(next); },
+    setTheme: (next: ThemeMode) => { try { localStorage.setItem(themeStorageKey, next); } catch { /* private mode: the choice lasts this visit */ } setThemeChosen(true); setThemeState(next); },
     openCookieSettings: () => { setCookieDetails(true); setRememberChoice(readCookie(consentCookie) !== "essential"); setAnalyticsChoice(readCookie(ANALYTICS_COOKIE) === "1"); setCookieSettingsOpen(true); },
     t: (key) => overrides[locale]?.[key] ?? messages[locale][key]
   }), [locale, theme, overrides]);
@@ -121,7 +124,7 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     writeCookie(ANALYTICS_COOKIE, statistics ? "1" : "0");
     setAnalyticsOn(statistics);
     if (consent === "all") {
-      writeCookie(preferenceCookie, encodeURIComponent(JSON.stringify({ locale, theme })));
+      writeCookie(preferenceCookie, encodeURIComponent(JSON.stringify(preferenceCookieValue(locale, theme, themeChosen))));
     } else {
       writeCookie(preferenceCookie, "", 0);
     }
@@ -273,4 +276,4 @@ const pushWords = {
   en: { title: "Turn on notifications", hint: "News about orders, requests and replies on your phone or computer — even with the site closed.", ios: "To get notifications on an iPhone: in Safari tap Share → Add to Home Screen, then open the site from that icon." }
 } as const;
 
-export const preferenceBootstrapScript = `(()=>{const r=document.documentElement;try{if(localStorage.getItem("tecsecure-motion")==="off")r.dataset.motion="off"}catch{}try{const c=document.cookie.split("; ").find(x=>x.startsWith("${consentCookie}="))?.slice("${consentCookie}".length+1);const p=c==="all"?document.cookie.split("; ").find(x=>x.startsWith("${preferenceCookie}="))?.slice("${preferenceCookie}".length+1):null;const v=p?JSON.parse(decodeURIComponent(p)):{};let s=null;try{s=localStorage.getItem("${themeStorageKey}")}catch{}const t=s||v.theme||"light";const l=v.locale||"uz";const d=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;r.dataset.theme=d;r.style.colorScheme=d;r.lang=["uz","ru","en"].includes(l)?l:"uz"}catch{r.dataset.theme="light";r.style.colorScheme="light"}})()`;
+export { preferenceBootstrapScript };

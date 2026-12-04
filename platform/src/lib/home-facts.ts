@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Locale } from "./messages";
+import { formatMoney } from "./format";
 
 /**
  * Numbers the home and services pages may show: only what staff typed in the admin panel. An empty value
@@ -58,3 +59,27 @@ export const mainServices: Record<Locale, { id: MainServiceId; href: string; tit
     { id: "support", href: "/xizmat/kompaniyalar-uchun-it-yordam", title: "Monthly IT support", hook: "A monthly service instead of an in-house IT hire", includes: ["Remote and on-site help", "Monitoring and backup checks", "Monthly status report"] }
   ]
 };
+
+/** Services sold by the month: their starting price reads "… / month". */
+export const monthlyServiceIds: readonly MainServiceId[] = ["support"];
+
+/**
+ * A starting price as people read it: "250 000 so‘mdan", "от 250 000 сум", "from 250 000 UZS", with
+ * " / oy" for a monthly service. It takes the first number staff typed (words such as "minimal" are
+ * dropped); a dollar sign or "USD" makes it dollars. Text with no number is shown as typed.
+ */
+export function priceFrom(text: string, locale: Locale, monthly = false): string {
+  const raw = text.trim();
+  if (!raw) return "";
+  const match = raw.match(/\d[\d\s.,]*/);
+  if (!match) return raw;
+  const digits = match[0].replace(/[^\d]/g, "");
+  const amount = Number(digits);
+  if (!digits || !Number.isSafeInteger(amount) || amount <= 0) return raw;
+  const currency = /\$|usd|dollar|доллар/i.test(raw) ? "USD" : "UZS";
+  const money = currency === "UZS" ? formatMoney(amount, "UZS", locale) : formatMoney(amount, "USD", locale).replace(/[.,]00(?=\D|$)/, "");
+  const from = locale === "uz" ? (currency === "UZS" ? `${money}dan` : `${money} dan`) : locale === "ru" ? `от ${money}` : `from ${money}`;
+  const period = monthly || /(^|[\s/(])(oy|oyiga|oylik|мес|месяц|month)/i.test(raw) ? (locale === "uz" ? " / oy" : locale === "ru" ? " / мес" : " / month") : "";
+  return from + period;
+}
+
