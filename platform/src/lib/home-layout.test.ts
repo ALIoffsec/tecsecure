@@ -46,3 +46,13 @@ test("chosen items keep their order and skip ones that no longer exist", () => {
   assert.deepEqual(pickInOrder([], available, available.slice(0, 2), 8).map(item => item.slug), ["a", "b"]);
   assert.deepEqual(pickInOrder(["a", "b", "c"], available, available, 2).map(item => item.slug), ["a", "b"]);
 });
+
+test("merge: a block missing from the saved layout comes back on, in its default place; a block staff switched off stays off", () => {
+  // Saved before "sections" existed: it is added, switched on, right after the banner.
+  const before = parseHomeLayout(JSON.stringify({ blocks: [{ id: "banner", enabled: true }, { id: "services", enabled: true }, { id: "learning", enabled: true }, { id: "shop", enabled: true }] }));
+  assert.deepEqual(before.blocks.slice(0, 3), [{ id: "banner", enabled: true }, { id: "sections", enabled: true }, { id: "services", enabled: true }]);
+  // Saved with "sections" switched off in admin: that choice is kept, not overruled by the default.
+  const chosen = parseHomeLayout(JSON.stringify({ blocks: [{ id: "banner", enabled: true }, { id: "sections", enabled: false }, { id: "services", enabled: true }] }));
+  assert.equal(chosen.blocks.find(block => block.id === "sections")?.enabled, false);
+});
+
