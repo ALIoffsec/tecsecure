@@ -130,7 +130,7 @@ export function CertificateView({ name, title, acronym, accent, score, issuedAt,
         <header><span className="cert-brand">TECSECURE ACADEMY</span><span className="cert-status">{c.verified}</span></header>
         <div className="cert-badge">{legacy
           ? <><CertificateBadge slug={slug} acronym={acronym} level={badgeWords[locale].level} accent={accent} legacyLabel={badgeWords[locale].previous} size={96} /><small className="muted">{badgeWords[locale].previous}</small></>
-          : <CertificateArt slug={slug} acronym={acronym} name={artName} theme={theme} variant="card" className="cert-badge-art" />}</div>
+          : <CertificateArt slug={slug} acronym={acronym} name={artName} theme={theme} variant="card" className="cert-badge-art" spinOnHover />}</div>
         <p className="cert-kicker">{c.kicker}</p>
         <h1 className="cert-name">{name}</h1>
         <p className="cert-line">{c.line}</p>

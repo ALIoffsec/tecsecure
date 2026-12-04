@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./journeys.css";
 import "./liquid-glass.css";
@@ -13,6 +13,7 @@ import "./liquid-search.css";
 import "./growth.css";
 import "./portal.css";
 import "./tma.css";
+import "./home-market.css";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { NavProgress } from "@/components/nav-progress";
@@ -37,6 +38,7 @@ import { HelpPanel } from "@/components/help-panel";
 import { TelegramBridge } from "@/components/telegram-bridge";
 import { SiteChrome } from "@/components/site-chrome";
 import { siteOrigin } from "@/lib/site-origin";
+import { HOME_LAYOUT_KEY, parseHomeLayout } from "@/lib/home-layout";
 import { fontStylesheetFor } from "@/lib/site-fonts";
 
 export const metadata: Metadata = {
@@ -58,22 +60,28 @@ export const metadata: Metadata = {
   }
 };
 
+// A first visit opens in light mode; the bar colour follows a chosen dark mode from the page script.
+export const viewport: Viewport = { themeColor: "#f4f7fb" };
+
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // One round of queries for every page: site texts, blocks, design and the learning catalogue together.
-  const [[content, siteBlocks, designSetting], modules, paths] = await Promise.all([
+  const [[content, siteBlocks, designSetting, layoutSetting], modules, paths] = await Promise.all([
     isPreviewMode
-      ? Promise.resolve([[], [] as SiteBlockRecord[], null] as const)
+      ? Promise.resolve([[], [] as SiteBlockRecord[], null, null] as const)
       : Promise.all([
         prisma.contentOverride.findMany({ select: { locale: true, key: true, value: true } }),
         prisma.siteBlock.findMany({ where: { enabled: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
-        prisma.siteSetting.findUnique({ where: { key: "siteDesign" }, select: { value: true } })
+        prisma.siteSetting.findUnique({ where: { key: "siteDesign" }, select: { value: true } }),
+        // The home layout also holds the footer effect switch (admin → Site blocks).
+        prisma.siteSetting.findUnique({ where: { key: HOME_LAYOUT_KEY }, select: { value: true } })
       ]),
     getPublishedLearningDocuments("module"),
     getPublishedLearningDocuments("path")
   ]);
   const design = isSiteDesign(designSetting?.value) ? designSetting.value : "liquid";
+  const footerEffect = parseHomeLayout(layoutSetting?.value).footerEffect;
   const learningCatalog = { modules: modules.map(toLearningModulePreview), paths };
   const overrides: Partial<Record<Locale, Partial<Record<MessageKey, string>>>> = {};
   for (const item of content) {
@@ -103,7 +111,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 <Suspense fallback={null}><NavProgress /><PushSync /></Suspense>
                 <SiteChrome><SiteNav /><PageBackLink /></SiteChrome>
                 <main id="main-content" tabIndex={-1}>{children}</main>
-                <SiteChrome outsideAdmin><SiteBlocksRenderer blocks={siteBlocks} /><SiteFooter /><HelpPanel /></SiteChrome>
+                <SiteChrome outsideAdmin><SiteBlocksRenderer blocks={siteBlocks} /><SiteFooter effect={footerEffect} /><HelpPanel /></SiteChrome>
                 </ProductCompareProvider>
               </LearningCatalogProvider>
             </ToastProvider>

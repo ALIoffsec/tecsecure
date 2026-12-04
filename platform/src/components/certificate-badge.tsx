@@ -6,13 +6,14 @@ import { motionPreference } from "@/lib/motion";
 
 /**
  * A certificate's artwork, inline: the full composition (hero or card) or the small round badge.
- * The seal and the radar turn slowly; with motion off in the site menu they stand still.
+ * The seal and the radar stand still. Only on the certificate page (`spinOnHover`) do they turn, while the
+ * pointer rests on the art and motion is on in the site menu.
  */
-export function CertificateArt({ slug, acronym, name, variant, stats, certified, accent, className, theme }: {
-  slug: string; acronym: string; name?: string; variant: ArtVariant; stats?: ArtStat[]; certified?: string; accent?: string; className?: string; theme?: ArtTheme;
+export function CertificateArt({ slug, acronym, name, variant, stats, certified, accent, className, theme, spinOnHover = false }: {
+  slug: string; acronym: string; name?: string; variant: ArtVariant; stats?: ArtStat[]; certified?: string; accent?: string; className?: string; theme?: ArtTheme; spinOnHover?: boolean;
 }) {
   const box = useRef<HTMLSpanElement>(null);
-  const animate = variant !== "small";
+  const animate = spinOnHover && variant !== "small";
   const svg = useMemo(() => certificateArtSvg({
     slug, acronym, variant, stats, certified, animate,
     name: name ?? acronym,
@@ -23,10 +24,15 @@ export function CertificateArt({ slug, acronym, name, variant, stats, certified,
     const element = box.current?.querySelector("svg");
     if (!element || !animate) return;
     const motion = motionPreference();
-    const apply = () => { if (motion.matches) element.pauseAnimations(); else element.unpauseAnimations(); };
+    let hovering = false;
+    const apply = () => { if (hovering && !motion.matches) element.unpauseAnimations(); else element.pauseAnimations(); };
+    const enter = () => { hovering = true; apply(); };
+    const leave = () => { hovering = false; apply(); };
     apply();
+    element.addEventListener("pointerenter", enter);
+    element.addEventListener("pointerleave", leave);
     motion.addEventListener("change", apply);
-    return () => motion.removeEventListener("change", apply);
+    return () => { element.removeEventListener("pointerenter", enter); element.removeEventListener("pointerleave", leave); motion.removeEventListener("change", apply); };
   }, [svg, animate]);
 
   return <span ref={box} className={`cert-art cert-art-${variant}${className ? ` ${className}` : ""}`} dangerouslySetInnerHTML={{ __html: svg }} />;

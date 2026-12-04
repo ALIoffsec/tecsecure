@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { blockText, defaultHomeLayout, homeBlockIds, parseHomeLayout, pickInOrder } from "./home-layout";
+import { bannerFor, blockText, defaultHomeLayout, homeBlockIds, parseHomeLayout, pickInOrder, safeBannerHref } from "./home-layout";
 
 test("nothing stored, or something broken, gives the code's layout", () => {
   assert.deepEqual(parseHomeLayout(null), defaultHomeLayout);
@@ -9,17 +9,30 @@ test("nothing stored, or something broken, gives the code's layout", () => {
 });
 
 test("every block appears exactly once, in the stored order, unknown ones dropped", () => {
-  const layout = parseHomeLayout(JSON.stringify({ blocks: [{ id: "shop", enabled: false }, { id: "hero", enabled: true }, { id: "shop", enabled: true }, { id: "ghost", enabled: true }] }));
-  assert.deepEqual(layout.blocks.slice(0, 2), [{ id: "shop", enabled: false }, { id: "hero", enabled: true }]);
+  const layout = parseHomeLayout(JSON.stringify({ blocks: [{ id: "shop", enabled: false }, { id: "services", enabled: true }, { id: "shop", enabled: true }, { id: "ghost", enabled: true }, { id: "hero", enabled: true }] }));
+  assert.deepEqual(layout.blocks.filter(block => block.id === "shop" || block.id === "services"), [{ id: "shop", enabled: false }, { id: "services", enabled: true }]);
   assert.equal(layout.blocks.length, homeBlockIds.length);
   assert.deepEqual(new Set(layout.blocks.map(block => block.id)), new Set(homeBlockIds));
 });
 
-test("texts are trimmed, empty ones fall back to the default", () => {
-  const layout = parseHomeLayout(JSON.stringify({ texts: { hero: { title: { uz: "  Salom  ", ru: "   " } }, ghost: { title: { uz: "x" } } } }));
-  assert.equal(blockText(layout, "hero", "title", "uz", "default"), "Salom");
-  assert.equal(blockText(layout, "hero", "title", "ru", "по умолчанию"), "по умолчанию");
-  assert.equal("ghost" in layout.texts, false);
+test("the market layout: banner and sections first; work and brands start off; an older saved layout gets the new blocks on top", () => {
+  assert.deepEqual(defaultHomeLayout.blocks.map(block => block.id), ["banner", "sections", "services", "shop", "learning", "work", "brands"]);
+  assert.deepEqual(defaultHomeLayout.blocks.filter(block => !block.enabled).map(block => block.id), ["work", "brands"]);
+  const old = parseHomeLayout(JSON.stringify({ blocks: [{ id: "hero", enabled: true }, { id: "services", enabled: true }, { id: "learning", enabled: true }, { id: "shop", enabled: false }, { id: "how", enabled: true }, { id: "work", enabled: true }] }));
+  assert.deepEqual(old.blocks.map(block => block.id), ["banner", "sections", "services", "learning", "shop", "work", "brands"]);
+  assert.equal(old.blocks.find(block => block.id === "brands")?.enabled, false);
+  assert.equal(old.blocks.find(block => block.id === "work")?.enabled, true);
+});
+
+test("the banner shows only when staff filled it in; its link stays safe; the footer effect is on unless switched off", () => {
+  assert.equal(bannerFor(defaultHomeLayout, "uz"), null);
+  const layout = parseHomeLayout(JSON.stringify({ banner: { mediaId: "abc123", href: "javascript:alert(1)", title: { uz: " Yangi kurslar " } } }));
+  assert.deepEqual(bannerFor(layout, "ru"), { mediaId: "abc123", href: "", title: "Yangi kurslar" });
+  assert.equal(safeBannerHref("/learning"), "/learning");
+  assert.equal(safeBannerHref("//evil.example"), "");
+  assert.equal(safeBannerHref("https://t.me/tecsecure"), "https://t.me/tecsecure");
+  assert.equal(defaultHomeLayout.footerEffect, true);
+  assert.equal(parseHomeLayout(JSON.stringify({ footerEffect: false })).footerEffect, false);
 });
 
 test("services keep only known ids without repeats; none chosen means all", () => {

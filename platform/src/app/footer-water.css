@@ -1,0 +1,18 @@
+/* The footer's water band (components/footer-water.tsx). Loaded only while the footer effect is on;
+   the plain footer's own rules live in liquid-water.css. */
+#app-shell .feature-footer:has(> .feature-footer-glow) { --footer-water: #143f74; --footer-text: #eaf5ff; --footer-muted: #bdd6ee; margin-top: 170px; border-top: 0; }
+:root[data-theme="light"] #app-shell .feature-footer:has(> .feature-footer-glow) { --footer-water: #a9d0f5; --footer-text: #0c2747; --footer-muted: #2d4a6d; }
+#app-shell .feature-footer:has(> .feature-footer-glow) .feature-footer-body { padding-block: 34px 22px; background: linear-gradient(180deg, var(--footer-water), color-mix(in srgb, var(--footer-water) 78%, var(--bg))); }
+#app-shell .feature-footer-glow { position: absolute; inset: auto 0 100%; height: 300px; overflow: hidden; z-index: 0; margin-bottom: -1px; pointer-events: none; }
+#app-shell .feature-footer-liquid { position: absolute; inset: 0 -70px -50px; }
+#app-shell .feature-footer-liquid::after { content: ""; position: absolute; inset: auto 0 0; height: 110px; background: var(--footer-water); }
+#app-shell .feature-footer-liquid i { position: absolute; bottom: 20px; border-radius: 50%; background: var(--footer-water); transform: translate(-50%, 0) scale(1); animation: footer-float-up 5s ease-in infinite; animation-play-state: paused; }
+#app-shell .feature-footer-glow[data-running="true"] i { animation-play-state: running; }
+@keyframes footer-float-up { from { transform: translate(-50%, 0) scale(1); } to { transform: translate(-50%, calc(var(--uplift) * -1)) scale(0); } }
+@media (max-width: 640px) {
+  #app-shell .feature-footer:has(> .feature-footer-glow) { margin-top: 130px; }
+}
+:root[data-motion="off"] #app-shell .feature-footer-liquid i { animation: none; }
+@media (forced-colors: active), print {
+  #app-shell .feature-footer-glow { display: none; }
+}

@@ -1,24 +1,28 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment } from "react";
+import Image from "next/image";
+import { Fragment, useEffect, useState } from "react";
 import { useSitePreferences } from "./site-preferences";
-import { HomeHero, type HeroProduct } from "./home-hero";
 import { WorkCarousel } from "./work-carousel";
-import { UiIcon } from "./ui-icon";
+import { UiIcon, type IconName } from "./ui-icon";
 import { useLearningCatalog } from "./learning-catalog-context";
-import { ModuleCard } from "./learning-catalog";
-import { ProductCard } from "./product-card";
+import { LearningCardArt } from "./learning-card-art";
+import { TecAmount } from "./learning-shared";
+import { ProductMedia } from "./product-media";
+import { CurrencyPrice } from "./currency-context";
+import { addToCart, useCart } from "./cart";
 import { ShowcaseCarousel } from "./showcase-carousel";
 import { BrandMarquee } from "./brand-marquee";
+import { SearchField } from "./search-field";
 import type { PartnerBrands } from "@/lib/partner-brands";
 import { journeyCopy } from "@/lib/journey-copy";
-import { defaultContact } from "@/lib/site-contact";
 import { homeCopy } from "@/lib/home-copy";
 import { mainServices, type HomeFacts } from "@/lib/home-facts";
-import { serviceGuideCopy } from "@/lib/service-journeys";
 import type { ProductCardData } from "@/lib/product-listing";
-import { blockText, pickInOrder, type HomeBlockId, type HomeLayout } from "@/lib/home-layout";
+import { formatMinor } from "@/lib/format";
+import { motionOff } from "@/lib/motion";
+import { bannerFor, blockText, pickInOrder, type HomeBlockId, type HomeLayout } from "@/lib/home-layout";
 
 const serviceIcons = ["camera", "network", "shield", "toolbox"] as const;
 
@@ -28,102 +32,176 @@ export function serviceFactRows(facts: HomeFacts["services"][keyof HomeFacts["se
   return ([[labels.price, from], [labels.duration, facts.duration], [labels.warranty, facts.warranty]] as [string, string][]).filter(([, value]) => value);
 }
 
-/** The four main services as the same 01–04 cards the home page uses for its three directions. */
+/** The four main services as the same 01–04 cards the services page uses. */
 export function MainServiceCards({ facts, carousel = false, ids }: { facts: HomeFacts; carousel?: boolean; ids?: string[] }) {
   const { locale } = useSitePreferences();
   const h = homeCopy[locale];
-  // Staff may choose which services the home page shows and in what order; the icon stays with its service.
   const all = mainServices[locale].map((service, index) => ({ service, index }));
   const shown = ids?.length ? ids.map(id => all.find(item => item.service.id === id)).filter((item): item is (typeof all)[number] => Boolean(item)) : all;
-  const cards = shown.map(({ service, index }, position) => {
-      const rows = serviceFactRows(facts.services[service.id], h, locale);
-      return <Link className="hub-path hub-path-services" href={service.href} key={service.id}>
-        <div className="hub-path-top"><span className="hub-icon"><UiIcon name={serviceIcons[index]} size={28} /></span></div>
-        <h3>{service.title}</h3><strong>{service.hook}</strong>
-        <p>{service.includes.join(" · ")}</p>
-        {rows.length > 0 && <p className="hub-path-facts">{rows.map(([label, value]) => <span key={label}>{label}: <b>{value}</b></span>)}</p>}
-        <span className="hub-path-action">{h.more}<span aria-hidden="true">→</span></span>
-      </Link>;
-    });
+  const cards = shown.map(({ service, index }) => {
+    const rows = serviceFactRows(facts.services[service.id], h, locale);
+    return <Link className="hub-path hub-path-services" href={service.href} key={service.id}>
+      <div className="hub-path-top"><span className="hub-icon"><UiIcon name={serviceIcons[index]} size={28} /></span></div>
+      <h3>{service.title}</h3><strong>{service.hook}</strong>
+      <p>{service.includes.join(" · ")}</p>
+      {rows.length > 0 && <p className="hub-path-facts">{rows.map(([label, value]) => <span key={label}>{label}: <b>{value}</b></span>)}</p>}
+      <span className="hub-path-action">{h.more}<span aria-hidden="true">→</span></span>
+    </Link>;
+  });
   return carousel
     ? <ShowcaseCarousel kind="services" label={h.servicesTitle}>{cards}</ShowcaseCarousel>
     : <nav className="hub-paths hub-paths-four" aria-label={h.servicesTitle}>{cards}</nav>;
 }
 
-export function HomeContent({ contact, work, products, facts, brands, layout }: {
-  contact: Record<string, string>;
+const words = {
+  uz: { search: "Qidirish", go: "Qidirish", sections: "Bo‘limlar", all: "Hammasi", services: "Ko‘p so‘raladigan xizmatlar", shop: "Do‘kondan", learning: "Ta’lim", from: "dan", request: "Ariza qoldirish", addToCart: "Savatga qo‘shish", inCart: "Savatda", free: "Bepul", tiles: { services: "Xizmatlar", learning: "Ta’lim", shop: "Do‘kon", certs: "Sertifikatlar" }, try: "Masalan" },
+  ru: { search: "Поиск", go: "Найти", sections: "Разделы", all: "Все", services: "Популярные услуги", shop: "Из магазина", learning: "Обучение", from: "от", request: "Оставить заявку", addToCart: "В корзину", inCart: "В корзине", free: "Бесплатно", tiles: { services: "Услуги", learning: "Обучение", shop: "Магазин", certs: "Сертификаты" }, try: "Например" },
+  en: { search: "Search", go: "Search", sections: "Sections", all: "All", services: "Popular services", shop: "From the shop", learning: "Learning", from: "from", request: "Request", addToCart: "Add to cart", inCart: "In cart", free: "Free", tiles: { services: "Services", learning: "Learning", shop: "Shop", certs: "Certificates" }, try: "Try" }
+} as const;
+
+type DbService = { id: string; slug: string; name: string; startingPriceMinor: number | null; currency: string };
+
+/** The wide search under the top row: real catalogue names rotate in the placeholder; it stays at the top on scroll. */
+function HomeSearch({ examples }: { examples: string[] }) {
+  const { locale } = useSitePreferences();
+  const w = words[locale];
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    // The hint changes without any movement, and not at all while motion is off.
+    if (examples.length < 2 || motionOff()) return;
+    const timer = window.setInterval(() => setIndex(value => (value + 1) % examples.length), 3500);
+    return () => window.clearInterval(timer);
+  }, [examples.length]);
+  const hint = examples.length ? `${examples[index % examples.length]}…` : w.search;
+  return <div className="home-search-wrap">
+    <form className="home-search" action="/search" role="search">
+      <SearchField id="home-search" placeholder={hint} />
+      <button className="home-search-go" type="submit" aria-label={w.go}><span aria-hidden="true">→</span></button>
+    </form>
+  </div>;
+}
+
+function SectionHead({ title, href, all }: { title: string; href?: string; all?: string }) {
+  return <div className="home-row-head"><h2>{title}</h2>{href && all && <Link className="home-row-all" href={href}>{all} <span aria-hidden="true">›</span></Link>}</div>;
+}
+
+/** A product on a white tile: the real photo at its own shape, name, price and "+" for the cart. */
+function HomeProductTile({ product }: { product: ProductCardData }) {
+  const { locale } = useSitePreferences();
+  const w = words[locale];
+  const inCart = useCart().some(line => line.productId === product.id);
+  const outOfStock = product.stockStatus === "OUT_OF_STOCK";
+  const href = `/products/${product.slug}`;
+  return <article className="home-product">
+    <Link className="home-product-media" href={href} tabIndex={-1} aria-hidden="true">
+      <ProductMedia assets={product.assets} title={product.name} slug={product.slug} categorySlug={product.category?.slug} />
+    </Link>
+    <Link className="home-product-name" href={href}>{product.name}</Link>
+    <div className="home-product-foot">
+      <span className="home-product-price">{product.priceMinor !== null ? <CurrencyPrice amountMinor={product.priceMinor} currency={product.currency} /> : null}</span>
+      {inCart
+        ? <Link className="home-plus is-done" href="/cart" aria-label={`${w.inCart}: ${product.name}`}><UiIcon name="check" size={18} /></Link>
+        : <button type="button" className="home-plus" disabled={outOfStock || product.priceMinor === null} aria-label={`${w.addToCart}: ${product.name}`}
+          onClick={() => addToCart({ productId: product.id, name: product.name, slug: product.slug, categorySlug: product.category?.slug })}><UiIcon name="plus" size={18} /></button>}
+    </div>
+  </article>;
+}
+
+export function HomeContent({ work, products, facts, brands, layout, services = [] }: {
+  contact?: Record<string, string>;
   work: { id: string; title: string; description: string; media: unknown }[];
   products: ProductCardData[];
   facts: HomeFacts;
   brands: PartnerBrands;
   layout: HomeLayout;
+  services?: DbService[];
 }) {
   const { locale, t } = useSitePreferences();
+  const w = words[locale];
   const c = journeyCopy[locale];
-  const h = homeCopy[locale];
   const catalog = useLearningCatalog();
-  const phone = (contact.phone || defaultContact.phone).split(/[\n,;|]+/)[0].trim();
   const modules = catalog.modules;
-  const lessonTotal = modules.reduce((total, module) => total + module.sections.length, 0);
   const defaultCourses = [...modules].sort((a, b) => Number(b.modulePriceTec === 0) - Number(a.modulePriceTec === 0));
-  const featuredCourses = pickInOrder(layout.learning.modules, modules, defaultCourses, 8);
-  const featuredPaths = pickInOrder(layout.learning.paths, catalog.paths, [], 6);
-  const text = (block: HomeBlockId, field: "title" | "note" | "lead" | "primary" | "secondary", fallback: string) => blockText(layout, block, field, locale, fallback);
-  // Shop products with a photo, for the hero stack.
-  const heroProducts: HeroProduct[] = products.flatMap(product => {
-    const image = product.assets.find(asset => asset.mimeType.startsWith("image/"));
-    return image ? [{ id: product.id, name: product.name, imageId: image.id }] : [];
-  });
-  const trust = ([[facts.trust.projects, h.projects], [facts.trust.years, h.years], [facts.trust.clients, h.clients], [facts.trust.warranty, h.warrantyLabel]] as [string, string][]).filter(([value]) => value);
+  const courses = pickInOrder(layout.learning.modules, modules, defaultCourses, 4);
+  const text = (block: HomeBlockId, fallback: string) => blockText(layout, block, "title", locale, fallback);
+  const banner = bannerFor(layout, locale);
+  const main = layout.services.map(id => mainServices[locale].find(service => service.id === id)).filter((service): service is (typeof mainServices)["uz"][number] => Boolean(service));
+  const requestHref = (topic: string) => `/contact?topic=${encodeURIComponent(topic)}`;
+  // The search hint shows real names from the catalogue: two products, a course and a service.
+  const examples = [products[0]?.name, courses[0]?.title[locale], main[0]?.title, products[1]?.name].filter((name): name is string => Boolean(name)).map(name => name.length > 28 ? name.slice(0, 28).trimEnd() : name);
 
-  // Each block of the home page; staff choose which show and in what order (lib/home-layout.ts).
+  const tiles: { href: string; label: string; icon: IconName; tone: string }[] = [
+    { href: "/services", label: w.tiles.services, icon: "toolbox", tone: "blue" },
+    { href: "/learning", label: w.tiles.learning, icon: "book", tone: "violet" },
+    { href: "/products", label: w.tiles.shop, icon: "box", tone: "orange" },
+    { href: "/learning/certifications", label: w.tiles.certs, icon: "shield", tone: "green" }
+  ];
+
   const blocks: Record<HomeBlockId, () => React.ReactNode> = {
-    hero: () => <HomeHero products={heroProducts} texts={{
-      title: text("hero", "title", h.title),
-      highlight: layout.texts.hero?.title?.[locale] ? "" : h.highlight,
-      lead: text("hero", "lead", h.lead),
-      primary: text("hero", "primary", h.inspect),
-      secondary: text("hero", "secondary", h.calculate)
-    }} />,
-    services: () => <section className="section home-main-services"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">{c.services}</span><h2>{text("services", "title", h.servicesTitle)}</h2></div><p>{text("services", "note", h.servicesNote)}</p></div>
-      <MainServiceCards facts={facts} carousel ids={layout.services} />
+    banner: () => banner && <section className="home-row"><div className="container">
+      {(() => {
+        const inner = <>
+          {banner.mediaId && <span className="home-banner-media"><Image src={`/api/media/${banner.mediaId}`} alt="" fill sizes="(max-width: 1240px) 100vw, 1200px" priority /></span>}
+          {banner.title && <strong className="home-banner-title">{banner.title}</strong>}
+        </>;
+        const className = `home-banner${banner.mediaId ? " has-media" : ""}`;
+        return banner.href
+          ? (banner.href.startsWith("/") ? <Link className={className} href={banner.href}>{inner}</Link> : <a className={className} href={banner.href} rel="noopener">{inner}</a>)
+          : <div className={className}>{inner}</div>;
+      })()}
     </div></section>,
-    learning: () => featuredCourses.length > 0 && <section className="section home-academy"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">{h.academyTitle}</span><h2>{text("learning", "title", `${modules.length} ${h.courses} · ${lessonTotal} ${h.lessons}`)}</h2></div><p>{text("learning", "note", h.academyNote)}</p></div>
-      {featuredPaths.length > 0 && <nav className="home-paths-row" aria-label={h.academyTitle}>{featuredPaths.map(path => <Link className="shop-chip" key={path.slug} href={`/learning/paths/${path.slug}`}>{path.title[locale]}</Link>)}</nav>}
-      <ShowcaseCarousel kind="courses" label={h.academyTitle}>{featuredCourses.map(module => <ModuleCard key={module.slug} module={module} percent={0} />)}</ShowcaseCarousel>
-      <p className="home-more-link"><Link className="text-link" href="/learning">{h.allCourses} →</Link></p>
+    sections: () => <section className="home-row"><div className="container">
+      <SectionHead title={text("sections", w.sections)} href="/search" all={w.all} />
+      <nav className="home-tiles" aria-label={w.sections}>{tiles.map(tile => <Link className="home-tile" href={tile.href} key={tile.href}>
+        <span className={`home-tile-icon tone-${tile.tone}`} aria-hidden="true"><UiIcon name={tile.icon} size={26} /></span>
+        <span className="home-tile-label">{tile.label}</span>
+      </Link>)}</nav>
     </div></section>,
-    shop: () => products.length > 0 && <section className="section home-shop"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">{c.shop}</span><h2>{text("shop", "title", h.shopTitle)}</h2></div><p>{text("shop", "note", h.shopNote)}</p></div>
-      <ShowcaseCarousel kind="products" label={h.shopTitle}>{products.map(({ assets, ...product }) => <ProductCard key={product.id} product={product} assets={assets} />)}</ShowcaseCarousel>
-      <p className="home-more-link"><Link className="text-link" href="/products">{h.allProducts} →</Link></p>
+    services: () => (main.length > 0 || services.length > 0) && <section className="home-row"><div className="container">
+      <SectionHead title={text("services", w.services)} href="/services" all={w.all} />
+      {main.length > 0 && <div className="home-service-grid">{main.map(service => {
+        const index = mainServices[locale].findIndex(item => item.id === service.id);
+        const from = facts.services[service.id]?.from?.trim();
+        return <article className="home-service" key={service.id}>
+          <Link className="home-service-link" href={service.href}>
+            <span className="home-service-icon" aria-hidden="true"><UiIcon name={serviceIcons[index] ?? "toolbox"} size={24} /></span>
+            <strong>{service.title}</strong>
+            {from && <span className="home-service-price">{locale === "uz" ? `${from} ${w.from}` : `${w.from} ${from}`}</span>}
+          </Link>
+          <Link className="home-plus" href={requestHref(service.title)} aria-label={`${w.request}: ${service.title}`}><UiIcon name="plus" size={18} /></Link>
+        </article>;
+      })}</div>}
+      {services.length > 0 && <ul className="home-service-list">{services.map(service => <li key={service.id}>
+        <Link className="home-service-row" href={`/services/${service.slug}`}>
+          <span className="home-service-row-name">{service.name}</span>
+          {service.startingPriceMinor !== null && <span className="home-service-price">{locale === "uz" ? `${formatMinor(service.startingPriceMinor, service.currency)} ${w.from}` : `${w.from} ${formatMinor(service.startingPriceMinor, service.currency)}`}</span>}
+        </Link>
+        <Link className="home-plus" href={requestHref(service.name)} aria-label={`${w.request}: ${service.name}`}><UiIcon name="plus" size={18} /></Link>
+      </li>)}</ul>}
     </div></section>,
-    how: () => <section className="section home-how"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">Tecsecure</span><h2>{text("how", "title", h.howTitle)}</h2></div></div>
-      <ol className="journey-steps">{serviceGuideCopy[locale].steps.map((step, index) => <li key={step}><span>{index + 1}</span><strong>{step}</strong></li>)}</ol>
+    shop: () => products.length > 0 && <section className="home-row"><div className="container">
+      <SectionHead title={text("shop", w.shop)} href="/products" all={w.all} />
+      <div className="home-scroll home-products">{products.map(product => <HomeProductTile key={product.id} product={product} />)}</div>
     </div></section>,
-    work: () => work.length > 0 && <section className="section home-portfolio"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">{c.portfolioEyebrow}</span><h2>{text("work", "title", t("sitePortfolioTitle"))}</h2></div><p>{text("work", "note", c.portfolioNote)}</p></div>
+    learning: () => courses.length > 0 && <section className="home-row"><div className="container">
+      <SectionHead title={text("learning", w.learning)} href="/learning" all={w.all} />
+      <div className="home-scroll home-courses">{courses.map(module => <Link className="home-course" href={`/learning/${module.slug}`} key={module.slug}>
+        <span className="home-course-cover"><LearningCardArt category={module.category} slug={module.slug} title={module.title[locale]} /></span>
+        <strong>{module.title[locale]}</strong>
+        <span className="home-course-price">{module.modulePriceTec === 0 ? w.free : <TecAmount amount={module.modulePriceTec} />}</span>
+      </Link>)}</div>
+    </div></section>,
+    work: () => work.length > 0 && <section className="home-row"><div className="container">
+      <SectionHead title={text("work", t("sitePortfolioTitle"))} href="/work" all={w.all} />
+      <p className="muted">{blockText(layout, "work", "note", locale, c.portfolioNote)}</p>
       <WorkCarousel posts={work} showLink />
     </div></section>,
-    trust: () => trust.length > 0 && <section className="section home-trust"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">Tecsecure</span><h2>{text("trust", "title", h.trustTitle)}</h2></div></div>
-      <div className="hub-paths">{trust.map(([value, label]) => <div className="hub-path home-trust-card" key={label}><strong className="home-trust-value">{value}</strong><p>{label}</p></div>)}</div>
-    </div></section>,
-    brands: () => <BrandMarquee brands={brands} />,
-    contact: () => <section className="section home-contact-section"><div className="container"><div className="hub-contact">
-      <div><span className="eyebrow">TECSECURE / {c.details}</span><h2>{text("contact", "title", c.contactTitle)}</h2><p className="muted">{text("contact", "note", c.contactText)}</p></div>
-      <div className="journey-actions">
-        <Link className="button" href="/contact?mode=callback">{c.callback}</Link>
-        <a className="button secondary" href={`tel:${phone.replace(/[^\d+]/g, "")}`}><UiIcon name="phone" />{phone}</a>
-        <Link className="text-link" href="/terms">{c.terms}</Link>
-      </div>
-    </div></div></section>
+    brands: () => <BrandMarquee brands={brands} />
   };
 
-  return <div className="home-page">
+  return <div className="home-page home-market">
+    <h1 className="sr-only">{homeCopy[locale].title} {homeCopy[locale].highlight}</h1>
+    <HomeSearch examples={examples} />
     {layout.blocks.filter(block => block.enabled).map(block => <Fragment key={block.id}>{blocks[block.id]()}</Fragment>)}
   </div>;
 }

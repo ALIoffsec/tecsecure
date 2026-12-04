@@ -178,7 +178,7 @@
 #app-shell .cab-notice.is-unread { border-color: color-mix(in srgb, var(--accent) 45%, var(--glass-edge)); }
 
 /* Waiting: the shape of a real row */
-#app-shell .cab-skel { min-height: 56px; border-radius: 14px; background: var(--glass-control); animation: tma-pulse 1.2s ease-in-out infinite; }
+#app-shell .cab-skel { min-height: 56px; border-radius: 14px; background: var(--glass-control); }
 html[data-motion="off"] #app-shell .cab-skel { animation: none; }
 
 /* Dialogs */

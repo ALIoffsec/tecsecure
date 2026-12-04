@@ -9,7 +9,7 @@
   position: absolute; top: calc(100% + 14px); left: 50%; z-index: 50; display: grid; gap: 2px; width: 340px; padding: 10px; translate: -50% 0;
   /* A backdrop filter cannot see past the bar it sits in, so this panel carries its own density. */
   border: 1px solid var(--glass-edge); border-radius: 24px; background: linear-gradient(150deg, #ffffff14, #ffffff03 50%), color-mix(in srgb, var(--surface) 97%, transparent); box-shadow: var(--glass-shadow), 0 30px 70px -20px #01061ad9;
-  animation: mega-in 320ms var(--ease-lux) both;
+  animation: mega-in 160ms var(--ease-lux) both;
 }
 #app-shell .portal-mega::before { content: ""; position: absolute; inset: -16px 0 auto; height: 16px; }
 @keyframes mega-in { from { opacity: 0; transform: translateY(-8px) scale(.985); } to { opacity: 1; transform: none; } }
@@ -27,12 +27,12 @@
 #app-shell .portal-burger[data-open="true"] i:nth-child(2) { transform: rotate(-45deg); }
 
 /* ---------- Menu: a sheet of glass, from the right on desktop and from below on phones ---------- */
-#app-shell .portal-sheet-scrim { position: fixed; inset: 0; z-index: 60; border: 0; padding: 0; background: #020a1c66; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: scrim-in 300ms linear both; }
+#app-shell .portal-sheet-scrim { position: fixed; inset: 0; z-index: 60; border: 0; padding: 0; background: #020a1c66; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: scrim-in 160ms linear both; }
 @keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
 #app-shell .portal-sheet {
   position: fixed; top: 12px; right: 12px; bottom: 12px; z-index: 61; display: flex; flex-direction: column; gap: 18px; width: min(460px, calc(100vw - 24px)); padding: 22px; overflow-y: auto; overscroll-behavior: contain;
   color: var(--text); border: 1px solid var(--glass-edge); border-radius: 30px; background: var(--glass-overlay); box-shadow: var(--glass-shadow), 0 40px 90px -20px #01061ae6;
-  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); animation: sheet-right 460ms var(--ease-lux) both;
+  -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); animation: sheet-right 200ms var(--ease-lux) both;
 }
 @keyframes sheet-right { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes sheet-up { from { transform: translateY(60px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -86,7 +86,7 @@
 html[data-sheet-open] { overflow: hidden; }
 
 /* ---------- Cookies: small, quiet, never in the way ---------- */
-#app-shell .cookie-consent { position: fixed; left: 16px; right: auto; bottom: 16px; z-index: 54; display: grid; gap: 10px; width: min(400px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 22px; animation: sheet-up 520ms var(--ease-lux) both; }
+#app-shell .cookie-consent { position: fixed; left: 16px; right: auto; bottom: 16px; z-index: 54; display: grid; gap: 10px; width: min(400px, calc(100vw - 32px)); padding: 16px 18px; border-radius: 22px; animation: sheet-up 200ms var(--ease-lux) both; }
 #app-shell .cookie-consent[data-details="true"] { width: min(460px, calc(100vw - 32px)); }
 #app-shell .cookie-consent-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #app-shell .cookie-consent-head strong { font-size: .98rem; }
@@ -112,7 +112,7 @@ html[data-sheet-open] { overflow: hidden; }
 #app-shell .checkout { scroll-margin-top: 90px; }
 #app-shell .shop-steps button { display: flex; align-items: center; width: 100%; padding: 0; color: inherit; font: inherit; text-align: left; border: 0; background: none; cursor: pointer; }
 #app-shell .shop-steps button:disabled { cursor: default; opacity: 1; }
-#app-shell .checkout-main { display: grid; gap: 18px; min-width: 0; animation: glass-arrive 480ms var(--ease-lux) both; }
+#app-shell .checkout-main { display: grid; gap: 18px; min-width: 0; }
 #app-shell .checkout-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 #app-shell .checkout-actions > * { flex: 1 1 140px; justify-content: center; text-align: center; }
 #app-shell .checkout-total strong { font-size: 1.15rem; }
@@ -138,7 +138,7 @@ html[data-sheet-open] { overflow: hidden; }
 #app-shell .pay-method-dot { flex: none; width: 22px; height: 22px; border: 2px solid var(--muted); border-radius: 50%; transition: border-color var(--t-quick) linear, box-shadow var(--t-base) var(--ease-water); }
 #app-shell .pay-method[data-selected="true"] .pay-method-dot { border-color: var(--accent); box-shadow: inset 0 0 0 4px var(--bg), inset 0 0 0 12px var(--accent); }
 #app-shell .pay-method-soon { flex: none; padding: 3px 10px; color: var(--muted); font-size: .72rem; font-weight: 600; border: 1px solid var(--glass-edge); border-radius: 999px; }
-#app-shell .pay-transfer { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--glass-edge); border-radius: 20px; background: #ffffff08; animation: glass-arrive 420ms var(--ease-lux) both; }
+#app-shell .pay-transfer { display: grid; gap: 14px; padding: 16px; border: 1px solid var(--glass-edge); border-radius: 20px; background: #ffffff08; }
 #app-shell .pay-transfer-steps { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: var(--muted); font-size: .86rem; }
 #app-shell .pay-card { display: grid; gap: 10px; width: min(100%, 400px); padding: 18px 20px; color: #f3f9ff; border: 1px solid #ffffff42; border-radius: 22px; background: linear-gradient(55deg, #0c2d5ceb 42%, #123f7ceb 42.5%, #1d62b0e6); box-shadow: 0 24px 44px -24px #01061ae6, inset 1px 1px 0 #ffffff73; }
 #app-shell .pay-card-bank { color: #cfe5fa; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
@@ -171,8 +171,7 @@ html[data-sheet-open] { overflow: hidden; }
 #app-shell .work-stage { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 8.2; min-height: 300px; overflow: hidden; border: 1px solid var(--glass-edge); border-radius: 34px; background: #050c1e; box-shadow: var(--glass-shadow); touch-action: pan-y; cursor: grab; user-select: none; isolation: isolate; perspective: 1500px; }
 #app-shell .work-stage:active { cursor: grabbing; }
 #app-shell .work-stage[data-single="true"] { cursor: default; }
-#app-shell .work-ambient { position: absolute; inset: -14%; z-index: -1; width: 128%; height: 128%; max-width: none; object-fit: cover; opacity: .5; filter: blur(46px) saturate(1.35); animation: work-ambient-in 900ms var(--ease-lux) both; pointer-events: none; }
-@keyframes work-ambient-in { from { opacity: 0; } to { opacity: .5; } }
+#app-shell .work-ambient { position: absolute; inset: -14%; z-index: -1; width: 128%; height: 128%; max-width: none; object-fit: cover; opacity: .5; filter: blur(46px) saturate(1.35); pointer-events: none; }
 #app-shell .work-stage::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 80% 90% at 50% 50%, transparent 40%, #030816b3); pointer-events: none; }
 #app-shell .work-track { position: relative; width: min(58%, 780px); aspect-ratio: 16 / 10; transform-style: preserve-3d; }
 #app-shell .work-slide { position: absolute; inset: 0; display: block; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 1px solid #ffffff4d; border-radius: 26px; background: #0a142a; box-shadow: 0 40px 70px -28px #01061af2, inset 0 1px 0 #ffffff59; cursor: inherit; will-change: transform; backface-visibility: hidden; }
@@ -183,7 +182,7 @@ html[data-sheet-open] { overflow: hidden; }
 #app-shell .work-slide-zoom { position: absolute; right: 12px; top: 12px; display: grid; width: 38px; height: 38px; place-items: center; color: #fff; font-size: 1rem; border: 1px solid #ffffff4d; border-radius: 50%; background: #06122a66; opacity: 0; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: opacity var(--t-base) var(--ease-lux); }
 #app-shell .work-slide[data-active="true"]:hover .work-slide-zoom { opacity: 1; }
 #app-shell .work-panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: clamp(16px, 2.4vw, 24px) clamp(18px, 3vw, 30px); border: 1px solid var(--glass-edge); border-radius: 26px; background: var(--glass-fill); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
-#app-shell .work-caption { min-width: 0; animation: glass-arrive 560ms var(--ease-lux) both; }
+#app-shell .work-caption { min-width: 0; }
 #app-shell .work-count { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
 #app-shell .work-count b { color: var(--accent); font-size: 1rem; }
 #app-shell .work-caption h3 { margin: 4px 0 6px; font-size: clamp(1.15rem, 2vw, 1.5rem); line-height: 1.2; letter-spacing: -.02em; }
@@ -232,7 +231,7 @@ html[data-sheet-open] { overflow: hidden; }
 #app-shell .admin-alert span { color: var(--muted); font-size: .85rem; }
 #app-shell .admin-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 #app-shell .admin-tile { position: relative; display: grid; align-content: start; justify-items: start; gap: 4px; min-height: 124px; padding: 16px; color: var(--text); font: inherit; text-align: left; text-decoration: none; border: 1px solid var(--glass-edge); border-radius: 20px; background: var(--glass-control); box-shadow: inset 0 1px 0 #ffffff24; cursor: pointer; transition: transform 320ms var(--ease-water), border-color var(--t-base) var(--ease-lux); }
-#app-shell .admin-tile:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 50%, var(--glass-edge)); }
+#app-shell .admin-tile:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--glass-edge)); }
 #app-shell .admin-tile[data-busy="true"] { border-color: color-mix(in srgb, var(--accent) 55%, var(--glass-edge)); box-shadow: inset 0 1px 0 #ffffff33, 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
 #app-shell .admin-tile-icon { display: grid; width: 38px; height: 38px; margin-bottom: 4px; place-items: center; color: var(--accent); border: 1px solid var(--glass-edge); border-radius: 12px; background: linear-gradient(160deg, #ffffff24, #ffffff06); }
 #app-shell .admin-tile strong { font-size: 1.5rem; line-height: 1.15; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -380,7 +379,7 @@ html { scroll-padding-top: 90px; }
 #app-shell .nav-progress[data-state="done"] { opacity: 0; transform: scaleX(1); transition: transform 180ms ease-out, opacity 260ms linear 120ms; }
 #app-shell .route-skel { display: grid; gap: 14px; padding-block: 24px 40px; }
 #app-shell .route-skel-cabinet { padding-block: 0; }
-#app-shell .skel { display: block; border-radius: 14px; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 7%, transparent) 50%, transparent 70%) 0 0 / 220% 100%, var(--glass-control); border: var(--ios-hair, .5px) solid var(--glass-edge); animation: skel-shimmer 1.4s linear infinite; }
+#app-shell .skel { display: block; border-radius: 14px; background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--text) 7%, transparent) 50%, transparent 70%) 0 0 / 220% 100%, var(--glass-control); border: var(--ios-hair, .5px) solid var(--glass-edge); }
 #app-shell .skel-title { width: min(340px, 60%); height: 34px; }
 #app-shell .skel-line { width: min(520px, 85%); height: 14px; border-radius: 999px; }
 #app-shell .skel-bar { height: 44px; border-radius: 999px; }
@@ -389,7 +388,6 @@ html { scroll-padding-top: 90px; }
 #app-shell .route-skel-shop .skel-card { height: 300px; }
 #app-shell .route-skel-rows { display: grid; gap: 8px; margin-top: 6px; }
 #app-shell .route-skel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-top: 6px; }
-@keyframes skel-shimmer { from { background-position: 120% 0, 0 0; } to { background-position: -120% 0, 0 0; } }
 @media (max-width: 900px) { #app-shell .route-skel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } #app-shell .skel-card { height: 200px; } }
 html[data-motion="off"] #app-shell .skel { animation: none; }
 

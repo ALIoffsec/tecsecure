@@ -37,7 +37,7 @@ export async function PUT(request: Request) {
         ? prisma.contentOverride.upsert({ where: { locale_key: { locale, key: "footerTagline" } }, create: { locale, key: "footerTagline", value: text }, update: { value: text } })
         : prisma.contentOverride.deleteMany({ where: { locale, key: "footerTagline" } });
     }),
-    prisma.auditLog.create({ data: { actorId: actor.id, action: "HOME_LAYOUT_UPDATED", entity: "SiteSetting", metadata: { blocks: layout.blocks.map(block => `${block.id}:${block.enabled ? "on" : "off"}`) } } })
+    prisma.auditLog.create({ data: { actorId: actor.id, action: "HOME_LAYOUT_UPDATED", entity: "SiteSetting", metadata: { blocks: layout.blocks.map(block => `${block.id}:${block.enabled ? "on" : "off"}`), footerEffect: layout.footerEffect } } })
   ]);
   revalidatePath("/");
   return Response.json({ layout });

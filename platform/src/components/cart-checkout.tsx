@@ -1,5 +1,7 @@
 "use client";
 
+import { hasChosenCity } from "@/components/location-pill";
+import { cityById } from "@/lib/locations";
 import { motionPreference } from "@/lib/motion";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -99,6 +101,11 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
       const saved = JSON.parse(window.localStorage.getItem(REMEMBER_KEY) ?? "null") as (Partial<typeof form> & { region?: string }) | null;
       if (saved) setForm(current => ({ ...current, phone: current.phone || saved.phone || "", city: saved.city || current.city, address: saved.address || "" }));
       if (saved?.region && (regionCodes as readonly string[]).includes(saved.region)) setRegion(saved.region as RegionCode);
+      // Otherwise the city picked on the home page fills the region and the city (delivery prices follow the region).
+      else if (hasChosenCity()) {
+        const picked = cityById(window.localStorage.getItem("tecsecure-city"));
+        if (picked) { setRegion(picked.region); setForm(current => ({ ...current, city: current.city || picked.name[locale] })); }
+      }
     } catch { /* storage may be unavailable; the form simply starts empty */ }
   }, []);
 

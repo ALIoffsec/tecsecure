@@ -22,9 +22,8 @@
   --water-glow: #1c7fe0b8;
   --water-rim: #cdeaff66;
   --water-light: #ffffff4d;
-  --footer-water: #143f74;
-  --footer-text: #eaf5ff;
-  --footer-muted: #bdd6ee;
+  --footer-text: var(--text);
+  --footer-muted: var(--muted);
 }
 /* Saturating an already bright backdrop turns light glass cyan, so the light theme stays near neutral. */
 :root[data-material="liquid"][data-theme="light"] {
@@ -39,9 +38,6 @@
   --water-mid: #1a66c6;
   --water-low: #1353a6;
   --water-glow: #1c6fd066;
-  --footer-water: #a9d0f5;
-  --footer-text: #0c2747;
-  --footer-muted: #2d4a6d;
 }
 
 /* ---------- Blocks ---------- */
@@ -126,7 +122,7 @@
   background: radial-gradient(circle, #ffffff8c, #ffffff40 46%, transparent 72%); opacity: 0; pointer-events: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  #app-shell :is(.button, .shop-add-to-cart, .auth-submit, .shop-chip, .shop-quick-view, .shop-compare-button, .portal-icon-link, .portal-account, .preference-button, .account-button, .service-category-tab, .admin-management-category, .feature-hero-selector button, .work-arrow, .feature-wallet-flip):not(:disabled):hover { transform: translateY(-1px) scale(1.016, .992); }
+  #app-shell :is(.button, .shop-add-to-cart, .auth-submit, .shop-chip, .shop-quick-view, .shop-compare-button, .portal-icon-link, .portal-account, .preference-button, .account-button, .service-category-tab, .admin-management-category, .feature-hero-selector button, .work-arrow, .feature-wallet-flip):not(:disabled):hover { transform: translateY(-1px); }
 }
 #app-shell :is(.button, .shop-add-to-cart, .auth-submit, .shop-chip, .shop-quick-view, .shop-compare-button, .portal-icon-link, .portal-account, .preference-button, .account-button, .service-category-tab, .admin-management-category, .feature-hero-selector button, .work-arrow, .feature-wallet-flip):not(:disabled):active { transform: scale(.972, 1.012); transition-duration: 120ms; }
 
@@ -183,7 +179,7 @@ html[data-refract] #app-shell .brand-glass-pane {
 #app-shell .feature-hero-selector a { text-decoration: none; transition: transform 200ms var(--ios-spring, ease); }
 #app-shell .feature-hero-selector a:active { transform: scale(.97); }
 #app-shell .feature-hero-selector :is(button, a) { border-radius: 999px; }
-#app-shell .feature-hero-detail { animation: glass-arrive var(--t-slow) var(--ease-lux); }
+#app-shell .feature-hero-detail { }
 
 /* ---------- Sign in: the supplied sliding window, on glass ---------- */
 #app-shell .original-auth {
@@ -239,13 +235,11 @@ html[data-refract] #app-shell .brand-glass-pane {
 /* ---------- 404: the supplied swinging lamp ---------- */
 #app-shell .feature-not-found { position: relative; display: grid; place-items: center; min-height: calc(100svh - 120px); max-width: none; overflow: hidden; padding: 300px 16px 70px; text-align: center; isolation: isolate; }
 #app-shell .feature-lamp-stars { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
-#app-shell .feature-lamp-stars i { position: absolute; inset: -200px 0 0; background-image: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 60%, #fffc, transparent), radial-gradient(1.5px 1.5px at 45% 80%, #cfe9ff, transparent), radial-gradient(1px 1px at 88% 18%, #fff9, transparent); background-size: 340px 340px; opacity: .55; animation: lamp-stars 42s linear infinite; }
-#app-shell .feature-lamp-stars i:nth-child(2) { background-size: 520px 520px; opacity: .35; animation-duration: 66s; }
-#app-shell .feature-lamp-stars i:nth-child(3) { background-size: 230px 230px; opacity: .22; animation-duration: 90s; }
-@keyframes lamp-stars { to { transform: translateY(-200px); } }
+#app-shell .feature-lamp-stars i { position: absolute; inset: -200px 0 0; background-image: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 60%, #fffc, transparent), radial-gradient(1.5px 1.5px at 45% 80%, #cfe9ff, transparent), radial-gradient(1px 1px at 88% 18%, #fff9, transparent); background-size: 340px 340px; opacity: .55; }
+#app-shell .feature-lamp-stars i:nth-child(2) { background-size: 520px 520px; opacity: .35; }
+#app-shell .feature-lamp-stars i:nth-child(3) { background-size: 230px 230px; opacity: .22; }
 :root[data-theme="light"] #app-shell .feature-lamp-stars { display: none; }
-#app-shell .feature-lamp { position: absolute; left: 50%; top: -40px; z-index: -1; display: flex; width: 300px; margin-left: -150px; flex-direction: column; align-items: center; transform-origin: center top; animation: feature-lamp-move 5.1s cubic-bezier(.6, 0, .38, 1) infinite; }
-@keyframes feature-lamp-move { 0%, 100% { transform: rotate(32deg); } 50% { transform: rotate(-32deg); } }
+#app-shell .feature-lamp { position: absolute; left: 50%; top: -40px; z-index: -1; display: flex; width: 300px; margin-left: -150px; flex-direction: column; align-items: center; transform-origin: center top; }
 #app-shell .feature-lamp i { display: block; }
 #app-shell .feature-lamp-cable { width: 6px; height: 210px; background: linear-gradient(#2094daa8, #7fd0ff); border-radius: 3px; }
 #app-shell .feature-lamp-cover { position: relative; z-index: 2; width: 180px; height: 72px; border: 1px solid #ffffff59; border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: linear-gradient(120deg, #bdf3ffcc, #1fb2d9b3 45%, #127fbacc); box-shadow: inset 2px 3px 8px #ffffff8c; }
@@ -258,14 +252,10 @@ html[data-refract] #app-shell .brand-glass-pane {
 #app-shell .feature-not-found .hero-actions { justify-content: center; margin-top: 22px; }
 
 /* ---------- Footer: the supplied gooey band, grown out of a body of water ---------- */
-#app-shell .feature-footer { margin-top: 170px; padding: 0; color: var(--footer-text); border: 0; background: transparent; }
-#app-shell .feature-footer-glow { position: absolute; inset: auto 0 100%; height: 300px; overflow: hidden; z-index: 0; margin-bottom: -1px; }
-#app-shell .feature-footer-liquid { position: absolute; inset: 0 -70px -50px; }
-#app-shell .feature-footer-liquid::after { content: ""; position: absolute; inset: auto 0 0; height: 110px; background: var(--footer-water); }
-#app-shell .feature-footer-liquid i { position: absolute; bottom: 20px; border-radius: 50%; background: var(--footer-water); transform: translate(-50%, 0) scale(1); animation: footer-float-up 5s ease-in infinite; animation-play-state: paused; }
-#app-shell .feature-footer-glow[data-running="true"] i { animation-play-state: running; }
-@keyframes footer-float-up { from { transform: translate(-50%, 0) scale(1); } to { transform: translate(-50%, calc(var(--uplift) * -1)) scale(0); } }
-#app-shell .feature-footer-body { position: relative; z-index: 1; padding-block: 34px 22px; background: linear-gradient(180deg, var(--footer-water), color-mix(in srgb, var(--footer-water) 78%, var(--bg))); }
+/* The plain footer. The water band above it (and its colours) loads only when staff keep the footer
+   effect on: app/footer-water.css with components/footer-water.tsx. */
+#app-shell .feature-footer { position: relative; margin-top: 40px; padding: 0; color: var(--footer-text); border: 0; border-top: var(--ios-hair, .5px) solid var(--line); background: transparent; }
+#app-shell .feature-footer-body { position: relative; z-index: 1; padding-block: 28px 20px; }
 #app-shell .footer-columns { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: 32px; padding-bottom: 28px; border-bottom: 1px solid #ffffff2e; }
 :root[data-theme="light"] #app-shell .footer-columns { border-bottom-color: #0c274726; }
 #app-shell .footer-brand { display: grid; align-content: start; gap: 8px; color: var(--footer-muted); }
@@ -331,7 +321,6 @@ html[data-refract] #app-shell .brand-glass-pane {
   #app-shell .feature-lamp-cover, #app-shell .feature-lamp-in-cover { width: 130px; }
   #app-shell .feature-lamp-cover { height: 54px; }
   #app-shell .feature-lamp-light { top: 196px; width: 320px; margin-left: -160px; }
-  #app-shell .feature-footer { margin-top: 130px; }
   #app-shell .feature-footer .footer-inner { flex-direction: row; align-items: center; flex-wrap: wrap; }
 }
 :root[data-motion="off"] {
@@ -339,11 +328,7 @@ html[data-refract] #app-shell .brand-glass-pane {
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
 }
-@media (forced-colors: active) {
-  #app-shell .feature-footer-glow { display: none; }
-}
 @media print {
-  #app-shell .feature-footer-glow { display: none; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
 }
 

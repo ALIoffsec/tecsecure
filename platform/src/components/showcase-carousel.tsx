@@ -5,6 +5,7 @@ import { useSitePreferences } from "./site-preferences";
 import { motionPreference } from "@/lib/motion";
 import { homeCopy } from "@/lib/home-copy";
 
+const AUTOPLAY = false;
 const STEP_MS = 3000;
 const TOUCH_HOLD_MS = 8000;
 
@@ -98,7 +99,8 @@ export function ShowcaseCarousel({ kind, label, children }: { kind: "services" |
     };
   }, []);
 
-  const running = !motionOff && visible && !pageHidden && !hovered && !focused && !touchHold && positions > 1;
+  // No auto-advance (spec 2026-12-06): the visitor moves the cards with the arrows, dots or a swipe.
+  const running = AUTOPLAY && !motionOff && visible && !pageHidden && !hovered && !focused && !touchHold && positions > 1;
 
   useEffect(() => {
     if (!running) return;

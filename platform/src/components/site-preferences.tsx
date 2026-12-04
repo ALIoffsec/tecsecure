@@ -5,7 +5,7 @@ import { Locale, MessageKey, messages } from "@/lib/messages";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { journeyCopy } from "@/lib/journey-copy";
-import { FooterGlow } from "./feature-visuals";
+import dynamic from "next/dynamic";
 import { siteCopy } from "@/lib/site-copy";
 import { featureCopy } from "@/lib/feature-copy";
 import { growthCopy, seoFooterLinks } from "@/lib/growth-copy";
@@ -26,6 +26,7 @@ type Preferences = {
 
 const PreferencesContext = createContext<Preferences | null>(null);
 const consentCookie = "tecsecure-cookie-consent";
+const themeStorageKey = "tecsecure-theme";
 const preferenceCookie = "tecsecure-preferences";
 type CookieConsent = "essential" | "all";
 
@@ -40,7 +41,7 @@ function writeCookie(name: string, value: string, maxAge = 31536000) {
 
 export function SitePreferencesProvider({ children, overrides = {} }: { children: ReactNode; overrides?: TextOverrides }) {
   const [locale, setLocaleState] = useState<Locale>("uz");
-  const [theme, setThemeState] = useState<ThemeMode>("dark");
+  const [theme, setThemeState] = useState<ThemeMode>("light");
   const [ready, setReady] = useState(false);
   const [cookieConsent, setCookieConsent] = useState<CookieConsent | null>(null);
   const [pushOffer, setPushOffer] = useState<"none" | "ask" | "ios">("none");
@@ -69,7 +70,10 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     const savedLocale = cookiePreferences.locale;
     if (savedLocale === "uz" || savedLocale === "ru" || savedLocale === "en") setLocaleState(savedLocale);
 
-    const savedTheme = cookiePreferences.theme;
+    // A chosen appearance is kept on this device (like the motion switch); a first visit opens in light mode.
+    let storedTheme: string | null = null;
+    try { storedTheme = localStorage.getItem(themeStorageKey); } catch { storedTheme = null; }
+    const savedTheme = storedTheme ?? cookiePreferences.theme;
     if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") setThemeState(savedTheme);
     setReady(true);
   }, []);
@@ -89,6 +93,8 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
       const resolved = theme === "system" ? (media.matches ? "dark" : "light") : theme;
       document.documentElement.dataset.theme = resolved;
       document.documentElement.style.colorScheme = resolved;
+      // The browser bar follows the page, so nothing flashes dark above a light page.
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#07111f" : "#f4f7fb");
     };
     applyTheme();
     media.addEventListener("change", applyTheme);
@@ -102,7 +108,7 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     locale,
     theme,
     setLocale: setLocaleState,
-    setTheme: setThemeState,
+    setTheme: (next: ThemeMode) => { try { localStorage.setItem(themeStorageKey, next); } catch { /* private mode: the choice lasts this visit */ } setThemeState(next); },
     openCookieSettings: () => { setCookieDetails(true); setRememberChoice(readCookie(consentCookie) !== "essential"); setAnalyticsChoice(readCookie(ANALYTICS_COOKIE) === "1"); setCookieSettingsOpen(true); },
     t: (key) => overrides[locale]?.[key] ?? messages[locale][key]
   }), [locale, theme, overrides]);
@@ -203,7 +209,10 @@ export function useOptionalSitePreferences(): Preferences | null {
   return useContext(PreferencesContext);
 }
 
-export function SiteFooter() {
+// The water band is its own chunk with its own stylesheet: nothing of it loads while the effect is off.
+const FooterWater = dynamic(() => import("./footer-water"), { ssr: false });
+
+export function SiteFooter({ effect = true }: { effect?: boolean }) {
   const { t, locale, openCookieSettings } = useSitePreferences();
   const c = journeyCopy[locale];
   const f = featureCopy[locale];
@@ -212,13 +221,13 @@ export function SiteFooter() {
   // The water stays everywhere; only the columns of links belong to the home page.
   if (pathname !== "/") return (
     <footer className="footer feature-footer feature-footer-compact">
-      <FooterGlow />
+      {effect && <FooterWater />}
       <div className="feature-footer-body"><div className="container footer-compact-line">© {new Date().getFullYear()} Tecsecure</div></div>
     </footer>
   );
   return (
     <footer className="footer feature-footer">
-      <FooterGlow />
+      {effect && <FooterWater />}
       <div className="feature-footer-body">
         <div className="container footer-columns">
           <div className="footer-brand"><strong>Tecsecure</strong><span>{t("footerTagline")}</span></div>
@@ -264,4 +273,4 @@ const pushWords = {
   en: { title: "Turn on notifications", hint: "News about orders, requests and replies on your phone or computer — even with the site closed.", ios: "To get notifications on an iPhone: in Safari tap Share → Add to Home Screen, then open the site from that icon." }
 } as const;
 
-export const preferenceBootstrapScript = `(()=>{const r=document.documentElement;try{if(localStorage.getItem("tecsecure-motion")==="off")r.dataset.motion="off"}catch{}try{const c=document.cookie.split("; ").find(x=>x.startsWith("${consentCookie}="))?.slice("${consentCookie}".length+1);const p=c==="all"?document.cookie.split("; ").find(x=>x.startsWith("${preferenceCookie}="))?.slice("${preferenceCookie}".length+1):null;const v=p?JSON.parse(decodeURIComponent(p)):{};const t=v.theme||"dark";const l=v.locale||"uz";const d=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;r.dataset.theme=d;r.style.colorScheme=d;r.lang=["uz","ru","en"].includes(l)?l:"uz"}catch{r.dataset.theme="dark";r.style.colorScheme="dark"}})()`;
+export const preferenceBootstrapScript = `(()=>{const r=document.documentElement;try{if(localStorage.getItem("tecsecure-motion")==="off")r.dataset.motion="off"}catch{}try{const c=document.cookie.split("; ").find(x=>x.startsWith("${consentCookie}="))?.slice("${consentCookie}".length+1);const p=c==="all"?document.cookie.split("; ").find(x=>x.startsWith("${preferenceCookie}="))?.slice("${preferenceCookie}".length+1):null;const v=p?JSON.parse(decodeURIComponent(p)):{};let s=null;try{s=localStorage.getItem("${themeStorageKey}")}catch{}const t=s||v.theme||"light";const l=v.locale||"uz";const d=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;r.dataset.theme=d;r.style.colorScheme=d;r.lang=["uz","ru","en"].includes(l)?l:"uz"}catch{r.dataset.theme="light";r.style.colorScheme="light"}})()`;

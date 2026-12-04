@@ -226,25 +226,19 @@
 #app-shell:has(dialog[open]) { overflow: hidden; }
 
 @media (hover: hover) and (pointer: fine) {
-  #app-shell :is(.hub-path, .shop-card, .learn-module-card, .learn-path-card):hover { transform: translateY(-5px); box-shadow: var(--glass-shadow), 0 24px 48px #0002; }
+  #app-shell :is(.hub-path, .shop-card, .learn-module-card, .learn-path-card):hover { box-shadow: var(--glass-shadow), 0 24px 48px #0002; }
   #app-shell :is(.button, .portal-icon-link, .portal-account, .shop-quick-view):hover { transform: translateY(-2px); }
-  #app-shell .shop-card:is(:hover, :focus-within) .product-media-card img { transform: scale(1.055); }
   #app-shell .shop-card:is(:hover, :focus-within) .product-media-alternate { opacity: 1; }
-  #app-shell .shop-card:hover .product-media-fallback .product-visual { transform: scale(1.04); }
 }
 :where(:root:not([data-motion="off"])) {
   /* The hero copy is the page's largest paint: it slides in but never starts invisible, so LCP is not held back. */
-  #app-shell .brand-hero-copy > * { animation: glass-rise 850ms var(--glass-ease) both; }
   #app-shell .brand-hero-copy h1 { animation-delay: 80ms; }
   #app-shell .brand-hero-copy .lead { animation-delay: 160ms; }
-  #app-shell .brand-glass-scene { animation: glass-arrive 1100ms var(--glass-ease) both; }
-  #app-shell :is(.hub-path, .shop-card, .learn-module-card, .need-card) { animation: glass-arrive 600ms var(--glass-ease) backwards; }
   #app-shell :is(.hub-path, .shop-card, .learn-module-card, .need-card):nth-child(3n + 2) { animation-delay: 65ms; }
   #app-shell :is(.hub-path, .shop-card, .learn-module-card, .need-card):nth-child(3n + 3) { animation-delay: 130ms; }
-  #app-shell dialog[open] { animation: glass-arrive 260ms var(--glass-ease); }
+  #app-shell dialog[open] { animation: glass-arrive 180ms var(--glass-ease); }
 }
 @keyframes glass-arrive { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes glass-rise { from { transform: translateY(16px); } to { transform: translateY(0); } }
 @media (max-width: 900px) {
   #app-shell .brand-hero-layout { gap: 28px; grid-template-columns: 1.2fr .8fr; }
   #app-shell .brand-hero h1 { font-size: clamp(2.6rem, 5.8vw, 4.4rem); }

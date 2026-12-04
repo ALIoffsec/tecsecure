@@ -22,7 +22,7 @@ export const metadata = pageMetadata({
 
 export default async function HomePage() {
   if (isPreviewMode) return <HomeContent contact={{}} work={[]} products={[]} facts={parseHomeFacts(null)} brands={parsePartnerBrands(null)} layout={parseHomeLayout(null)} />;
-  const [settings, work, candidates, factsRecord, brandsRecord, layoutRecord] = await Promise.all([
+  const [settings, work, candidates, factsRecord, brandsRecord, layoutRecord, services] = await Promise.all([
     prisma.siteSetting.findMany({ where: { key: { in: ["phone", "email", "telegram", "instagram"] } } }),
     prisma.portfolioPost.findMany({ where: { published: true }, orderBy: { updatedAt: "desc" }, take: 6 }),
     prisma.product.findMany({
@@ -32,7 +32,9 @@ export default async function HomePage() {
     }),
     prisma.siteSetting.findUnique({ where: { key: HOME_FACTS_KEY }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: PARTNER_BRANDS_KEY }, select: { value: true } }),
-    prisma.siteSetting.findUnique({ where: { key: HOME_LAYOUT_KEY }, select: { value: true } })
+    prisma.siteSetting.findUnique({ where: { key: HOME_LAYOUT_KEY }, select: { value: true } }),
+    // Services staff added in admin, with their real starting price (none is made up).
+    prisma.service.findMany({ where: { status: "PUBLISHED", availability: true }, orderBy: { createdAt: "asc" }, take: 6, select: { id: true, slug: true, name: true, startingPriceMinor: true, currency: true } })
   ]);
   const layout = parseHomeLayout(layoutRecord?.value);
   // The shop block: the products staff chose (still on sale, in their order), otherwise picked automatically.
@@ -59,6 +61,7 @@ export default async function HomePage() {
       products={picked.flatMap(id => cards.filter(card => card.id === id))}
       facts={parseHomeFacts(factsRecord?.value)}
       brands={parsePartnerBrands(brandsRecord?.value)}
-      layout={layout} />
+      layout={layout}
+      services={services} />
   </>;
 }

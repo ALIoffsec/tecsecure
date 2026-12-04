@@ -6,6 +6,7 @@ import { useSitePreferences } from "@/components/site-preferences";
 import { ToastMessage } from "@/components/toast-provider";
 import Link from "next/link";
 import { journeyCopy } from "@/lib/journey-copy";
+import { hasChosenCity, useChosenCity } from "@/components/location-pill";
 
 export type ServiceOption = { id: string; name: string };
 
@@ -17,6 +18,9 @@ export function ServiceRequestForm({ services, showRegisterLink = false, initial
   const [mode, setMode] = useState(initialMode);
   const [message, setMessage] = useState<{ text: string; reference?: string; error: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  // The city picked on the home page fills the city field (only one the visitor chose, not the default).
+  const chosen = useChosenCity();
+  const cityValue = chosen && hasChosenCity() ? chosen.name[locale] : "";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,7 +76,7 @@ export function ServiceRequestForm({ services, showRegisterLink = false, initial
             {services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
           </select>
         </div>
-        <div className="field"><label htmlFor="request-city">{t("city")}</label><input id="request-city" name="city" maxLength={100} /></div>
+        <div className="field"><label htmlFor="request-city">{t("city")}</label><input key={cityValue} id="request-city" name="city" maxLength={100} defaultValue={cityValue} /></div>
       </div>
       <div className="field"><label htmlFor="request-location">{t("siteAddressOptional")}</label><input id="request-location" name="location" maxLength={500} /></div>
       </fieldset>
