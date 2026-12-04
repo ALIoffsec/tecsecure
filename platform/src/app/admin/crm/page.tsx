@@ -18,7 +18,7 @@ export default async function AdminCrmPage({ searchParams }: { searchParams: Pro
   const [tiles, cards, customers] = await Promise.all([
     crmToday(actor),
     seeRequests ? crmPipeline({ q, from: day(from), to: day(to, true) }) : Promise.resolve([]),
-    q && (seeRequests || crmCan(actor, "PRODUCTS")) ? crmSearch(q) : Promise.resolve([])
+    q ? crmSearch(actor, q) : Promise.resolve([])
   ]);
   return <AdminCrm tiles={tiles} cards={cards} customers={customers} query={{ q, from, to }} canMove={seeRequests} />;
 }

@@ -94,6 +94,11 @@ const managementGroupLabelKeys: Record<ManagementGroup, MessageKey> = {
 const crmSections: AdminSection[] = ["requests", "projects", "invoices", "payments", "wallet"];
 const crmLabel = { uz: "CRM: bugun va voronka", ru: "CRM: сегодня и воронка", en: "CRM: today and pipeline" } as const;
 const managementGroupLabel = { uz: "Boshqaruv", ru: "Управление", en: "Management" } as const;
+/** Each section's coloured square in the side menu, as in the profile's menu. */
+const sectionTones: Record<AdminSection, string> = {
+  requests: "teal", projects: "violet", services: "blue", products: "orange", news: "red", company: "grey", users: "blue", invoices: "green",
+  subscriptions: "green", payments: "green", content: "violet", learning: "violet", portfolio: "orange", wallet: "gold", system: "grey"
+};
 const sectionModules: Record<AdminSection, AdminModule> = {
   requests: "REQUESTS", projects: "PROJECTS", services: "SERVICES", products: "PRODUCTS", news: "NEWS",
   company: "COMPANY", users: "USERS", invoices: "PAYMENTS", subscriptions: "SUBSCRIPTIONS", payments: "PAYMENTS",
@@ -479,22 +484,22 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
           </div>
           <nav className="admin-sidebar-nav">
             <button className={`admin-sidebar-item ${showOverview ? "active" : ""}`} type="button" aria-label={overviewLabel} title={overviewLabel} onClick={() => { setShowOverview(true); closeSidebarOnPhone(); }}>
-              <span className="admin-sidebar-marker"><UiIcon name="home" size={17} /></span>
+              <span className={`admin-sidebar-marker tone-${"blue"}`}><UiIcon name="home" size={17} /></span>
               {sidebarOpen && <span>{overviewLabel}</span>}
             </button>
             {/* CRM: everything about customers and money owed in one group. */}
             {sidebarOpen && <span className="admin-sidebar-group">CRM</span>}
             <Link className="admin-sidebar-item" href="/admin/crm" aria-label={crmLabel[locale]} title={crmLabel[locale]}>
-              <span className="admin-sidebar-marker"><UiIcon name="users" size={17} /></span>
+              <span className={`admin-sidebar-marker tone-${"violet"}`}><UiIcon name="users" size={17} /></span>
               {sidebarOpen && <span>{crmLabel[locale]}</span>}
             </Link>
             <Link className="admin-sidebar-item" href="/admin/inbox" aria-label={inboxLabel[locale]} title={inboxLabel[locale]}>
-              <span className="admin-sidebar-marker"><UiIcon name="mail" size={17} /></span>
+              <span className={`admin-sidebar-marker tone-${"teal"}`}><UiIcon name="mail" size={17} /></span>
               {sidebarOpen && <span>{inboxLabel[locale]}</span>}
             </Link>
             {visibleSections.filter(section => section !== "management" && crmSections.includes(section)).map((section) => (
               <button key={section} className={`admin-sidebar-item ${!showOverview && selectedNavigation === section ? "active" : ""}`} type="button" aria-label={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} title={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} onClick={() => { setShowOverview(false); { if (section === "management" && selectedManagementGroup) selectManagementGroup(selectedManagementGroup); else if (section !== "management") setActiveSection(section); setRequestFilter(""); }; closeSidebarOnPhone(); }}>
-                <span className="admin-sidebar-marker"><UiIcon name={section === "management" ? "layout" : sectionIcons[section]} size={17} /></span>
+                <span className={`admin-sidebar-marker tone-${section === "management" ? "grey" : sectionTones[section]}`}><UiIcon name={section === "management" ? "layout" : sectionIcons[section]} size={17} /></span>
                 {sidebarOpen && <span>{section === "management" ? t("managementSection") : t(sectionLabelKeys[section])}</span>}
                 {sidebarOpen && section === "requests" && <span className="admin-sidebar-count">{requestTotal}</span>}
                 {sidebarOpen && section === "users" && <span className="admin-sidebar-count">{metrics.users}</span>}
@@ -503,24 +508,24 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
             {sidebarOpen && <span className="admin-sidebar-group">{managementGroupLabel[locale]}</span>}
             {visibleSections.filter(section => section === "management" || !crmSections.includes(section)).map((section) => (
               <button key={section} className={`admin-sidebar-item ${!showOverview && selectedNavigation === section ? "active" : ""}`} type="button" aria-label={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} title={section === "management" ? t("managementSection") : t(sectionLabelKeys[section])} onClick={() => { setShowOverview(false); { if (section === "management" && selectedManagementGroup) selectManagementGroup(selectedManagementGroup); else if (section !== "management") setActiveSection(section); setRequestFilter(""); }; closeSidebarOnPhone(); }}>
-                <span className="admin-sidebar-marker"><UiIcon name={section === "management" ? "layout" : sectionIcons[section]} size={17} /></span>
+                <span className={`admin-sidebar-marker tone-${section === "management" ? "grey" : sectionTones[section]}`}><UiIcon name={section === "management" ? "layout" : sectionIcons[section]} size={17} /></span>
                 {sidebarOpen && <span>{section === "management" ? t("managementSection") : t(sectionLabelKeys[section])}</span>}
                 {sidebarOpen && section === "requests" && <span className="admin-sidebar-count">{requestTotal}</span>}
                 {sidebarOpen && section === "users" && <span className="admin-sidebar-count">{metrics.users}</span>}
               </button>
             ))}
             {(isPrivileged || permissions.includes("PRODUCTS")) && <Link className="admin-sidebar-item" href="/admin/orders" aria-label={siteCopy[locale].admin.ordersTitle} title={siteCopy[locale].admin.ordersTitle}>
-              <span className="admin-sidebar-marker"><UiIcon name="box" size={17} /></span>
+              <span className={`admin-sidebar-marker tone-${"orange"}`}><UiIcon name="box" size={17} /></span>
               {sidebarOpen && <span>{siteCopy[locale].admin.ordersTitle}</span>}
               {sidebarOpen && newOrderCount > 0 && <span className="admin-sidebar-count">{newOrderCount}</span>}
             </Link>}
 
             {(isPrivileged || permissions.includes("SUBSCRIPTIONS")) && <Link className="admin-sidebar-item" href="/admin/monitoring" aria-label="Monitoring" title="Monitoring">
-              <span className="admin-sidebar-marker"><UiIcon name="server" size={17} /></span>
+              <span className={`admin-sidebar-marker tone-${"green"}`}><UiIcon name="server" size={17} /></span>
               {sidebarOpen && <span>Monitoring</span>}
             </Link>}
             {isPrivileged && <Link className="admin-sidebar-item" href="/admin/shops" aria-label={sellerCopy[locale].admin.title} title={sellerCopy[locale].admin.title}>
-              <span className="admin-sidebar-marker"><UiIcon name="building" size={17} /></span>
+              <span className={`admin-sidebar-marker tone-${"gold"}`}><UiIcon name="building" size={17} /></span>
               {sidebarOpen && <span>{sellerCopy[locale].admin.title}</span>}
               {sidebarOpen && pendingShopCount > 0 && <span className="admin-sidebar-count">{pendingShopCount}</span>}
             </Link>}

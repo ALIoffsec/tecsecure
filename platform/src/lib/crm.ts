@@ -42,3 +42,20 @@ export type TimelineEntry = { at: string; kind: "request" | "status" | "quote" |
 export function sortTimeline(entries: TimelineEntry[]): TimelineEntry[] {
   return [...entries].sort((a, b) => b.at.localeCompare(a.at));
 }
+
+/** The CRM modules that open a customer's card (their name, email and phone). */
+export const CRM_MODULES = ["REQUESTS", "PROJECTS", "PAYMENTS", "PRODUCTS", "WALLET"] as const;
+type Actor = { role: string; permissions: readonly string[] };
+
+/**
+ * What a staff member may see about customers. Founders and admins see everything; other staff only the
+ * parts their modules cover. Without any CRM module the customer card and the customer search stay
+ * closed. Conversations follow the inbox's own rule (every staff member works it).
+ */
+export function crmAccess(actor: Actor) {
+  const all = actor.role === "FOUNDER" || actor.role === "ADMIN";
+  const staff = all || actor.role === "STAFF";
+  const has = (module: (typeof CRM_MODULES)[number]) => all || (staff && actor.permissions.includes(module));
+  const modules = Object.fromEntries(CRM_MODULES.map(module => [module, has(module)])) as Record<(typeof CRM_MODULES)[number], boolean>;
+  return { ...modules, customers: CRM_MODULES.some(has), conversations: staff };
+}

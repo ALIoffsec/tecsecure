@@ -1,11 +1,12 @@
 import type { Prisma } from "@prisma/client";
 import type { AdminModule, AuthUser } from "./auth";
 import { prisma } from "./prisma";
-import { sortTimeline, stageOf, type TimelineEntry } from "./crm";
+import { crmAccess, sortTimeline, stageOf, type TimelineEntry } from "./crm";
+import { formatMinor } from "./format";
 
 /** Whether this staff member may see a part of the CRM (founders and admins see everything). */
 export function crmCan(actor: AuthUser, module: AdminModule) {
-  return actor.role === "FOUNDER" || actor.role === "ADMIN" || actor.permissions.includes(module);
+  return actor.role === "FOUNDER" || actor.role === "ADMIN" || (actor.role === "STAFF" && actor.permissions.includes(module));
 }
 
 export type CrmTile = { key: "messages" | "requests" | "quotes" | "payments" | "receipts" | "wallet"; count: number; href: string };
@@ -41,9 +42,10 @@ export async function crmPipeline(filter: { q?: string; from?: Date; to?: Date }
 }
 
 /** Customers matching a name, email, phone or any of their reference numbers. */
-export async function crmSearch(q: string) {
+export async function crmSearch(actor: AuthUser, q: string) {
   const text = q.trim().slice(0, 80);
-  if (text.length < 2) return [];
+  // Customers' contact details are for staff with a CRM module only.
+  if (text.length < 2 || !crmAccess(actor).customers) return [];
   return prisma.user.findMany({
     where: {
       role: "CUSTOMER",
@@ -60,14 +62,16 @@ export async function crmSearch(q: string) {
 
 /** One customer on one page: their details, counts and every event in time order. */
 export async function crmCustomer(actor: AuthUser, id: string) {
+  const access = crmAccess(actor);
+  if (!access.customers) return null;
   const customer = await prisma.user.findFirst({ where: { id, role: "CUSTOMER" }, select: { id: true, name: true, email: true, phone: true, createdAt: true, rewardPoints: true } });
   if (!customer) return null;
   const seeRequests = crmCan(actor, "REQUESTS"), seeProjects = crmCan(actor, "PROJECTS"), seePayments = crmCan(actor, "PAYMENTS"), seeOrders = crmCan(actor, "PRODUCTS"), seeWallet = crmCan(actor, "WALLET");
   const [requests, projects, orders, conversations, wallet] = await Promise.all([
     seeRequests ? prisma.serviceRequest.findMany({ where: { customerId: id }, orderBy: { createdAt: "desc" }, take: 100, select: { id: true, reference: true, status: true, createdAt: true, history: { select: { toStatus: true, createdAt: true }, orderBy: { createdAt: "asc" } } } }) : [],
-    seeProjects || seePayments ? prisma.project.findMany({ where: { customerId: id }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, reference: true, status: true, createdAt: true, quotations: { select: { id: true, number: true, status: true, createdAt: true, invoices: { select: { id: true, number: true, status: true, createdAt: true, payments: { select: { id: true, reference: true, status: true, amountMinor: true, createdAt: true } } } } } } } }) : [],
+    seeProjects || seePayments ? prisma.project.findMany({ where: { customerId: id }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, reference: true, status: true, createdAt: true, quotations: { select: { id: true, number: true, status: true, createdAt: true, invoices: { select: { id: true, number: true, status: true, currency: true, createdAt: true, payments: { select: { id: true, reference: true, status: true, amountMinor: true, createdAt: true } } } } } } } }) : [],
     seeOrders ? prisma.order.findMany({ where: { customerId: id }, orderBy: { createdAt: "desc" }, take: 100, select: { id: true, reference: true, status: true, paymentStatus: true, totalMinor: true, createdAt: true } }) : [],
-    prisma.portalConversation.findMany({ where: { customerId: id }, orderBy: { lastMessageAt: "desc" }, take: 50, select: { id: true, reference: true, subject: true, status: true, lastMessageAt: true, createdAt: true } }),
+    !access.conversations ? [] : prisma.portalConversation.findMany({ where: { customerId: id }, orderBy: { lastMessageAt: "desc" }, take: 50, select: { id: true, reference: true, subject: true, status: true, lastMessageAt: true, createdAt: true } }),
     seeWallet ? prisma.walletTransaction.findMany({ where: { userId: id }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, kind: true, status: true, amountMinor: true, createdAt: true } }) : []
   ]);
   const timeline: TimelineEntry[] = [];
@@ -79,7 +83,7 @@ export async function crmCustomer(actor: AuthUser, id: string) {
     if (seeProjects) timeline.push({ at: quote.createdAt.toISOString(), kind: "quote", title: quote.number, detail: quote.status, href: "/admin?section=projects" });
     for (const invoice of quote.invoices) {
       if (seePayments) timeline.push({ at: invoice.createdAt.toISOString(), kind: "invoice", title: invoice.number, detail: invoice.status, href: "/admin?section=invoices" });
-      if (seePayments) for (const payment of invoice.payments) timeline.push({ at: payment.createdAt.toISOString(), kind: "payment", title: payment.reference, detail: `${payment.status} · ${payment.amountMinor}`, href: "/admin?section=payments" });
+      if (seePayments) for (const payment of invoice.payments) timeline.push({ at: payment.createdAt.toISOString(), kind: "payment", title: payment.reference, detail: `${payment.status} · ${formatMinor(payment.amountMinor, invoice.currency)}`, href: "/admin?section=payments" });
     }
   }
   for (const order of orders) timeline.push({ at: order.createdAt.toISOString(), kind: "order", title: order.reference, detail: `${order.status} · ${order.paymentStatus}`, href: `/admin/orders` });

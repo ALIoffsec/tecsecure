@@ -209,8 +209,10 @@
 #app-shell .admin-area .admin-sidebar-item:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 #app-shell .admin-area .admin-sidebar-item:active { transform: scale(.97); }
 #app-shell .admin-area .admin-sidebar-item.active { color: var(--text); background: color-mix(in srgb, var(--accent) 20%, transparent); font-weight: 600; }
-#app-shell .admin-area .admin-sidebar-marker { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
-#app-shell .admin-area .admin-sidebar-item.active .admin-sidebar-marker { background: var(--accent); color: #fff; }
+#app-shell .admin-area .admin-sidebar-marker[class*="tone-"] { color: #fff; }
+#app-shell .admin-area .admin-sidebar-marker:not([class*="tone-"]) { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+#app-shell .admin-area .admin-sidebar-marker { display: grid; flex: none; width: 28px; height: 28px; place-items: center; border: 0; border-radius: 8px; }
+#app-shell .admin-area .admin-sidebar-item.active .admin-sidebar-marker { box-shadow: 0 0 0 2px var(--accent); }
 /* Cards and sections: the same glass card everywhere, one radius, one padding. */
 #app-shell .admin-area :is(.panel-card, .order-card, .admin-request-card, .metric) { border-width: var(--ios-hair, .5px); border-radius: 20px; }
 #app-shell .admin-area .panel-card { padding: 18px; }

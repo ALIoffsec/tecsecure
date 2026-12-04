@@ -38,7 +38,7 @@ export function MainServiceCards({ facts, carousel = false, ids }: { facts: Home
   const cards = shown.map(({ service, index }, position) => {
       const rows = serviceFactRows(facts.services[service.id], h, locale);
       return <Link className="hub-path hub-path-services" href={service.href} key={service.id}>
-        <div className="hub-path-top"><span className="hub-icon"><UiIcon name={serviceIcons[index]} size={28} /></span><span className="hub-number">0{position + 1}</span></div>
+        <div className="hub-path-top"><span className="hub-icon"><UiIcon name={serviceIcons[index]} size={28} /></span></div>
         <h3>{service.title}</h3><strong>{service.hook}</strong>
         <p>{service.includes.join(" · ")}</p>
         {rows.length > 0 && <p className="hub-path-facts">{rows.map(([label, value]) => <span key={label}>{label}: <b>{value}</b></span>)}</p>}
@@ -102,7 +102,7 @@ export function HomeContent({ contact, work, products, facts, brands, layout }: 
     </div></section>,
     how: () => <section className="section home-how"><div className="container">
       <div className="section-head"><div><span className="eyebrow">Tecsecure</span><h2>{text("how", "title", h.howTitle)}</h2></div></div>
-      <ol className="journey-steps">{serviceGuideCopy[locale].steps.map((step, index) => <li key={step}><span>0{index + 1}</span><strong>{step}</strong></li>)}</ol>
+      <ol className="journey-steps">{serviceGuideCopy[locale].steps.map((step, index) => <li key={step}><span>{index + 1}</span><strong>{step}</strong></li>)}</ol>
     </div></section>,
     work: () => work.length > 0 && <section className="section home-portfolio"><div className="container">
       <div className="section-head"><div><span className="eyebrow">{c.portfolioEyebrow}</span><h2>{text("work", "title", t("sitePortfolioTitle"))}</h2></div><p>{text("work", "note", c.portfolioNote)}</p></div>
