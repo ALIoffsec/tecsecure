@@ -46,6 +46,17 @@ function AdminFrame({ role, permissions, badges, children, pathname, section }: 
   // Inside the staff Mini App (opened from /tg/staff) the admin panel gets Telegram's bottom tabs.
   const [telegram, setTelegram] = useState(false);
   useEffect(() => { try { setTelegram(sessionStorage.getItem(SESSION_KEY) === "staff"); } catch { setTelegram(false); } }, []);
+  // While the on-screen keyboard is up (a field has focus) the bottom tabs step aside.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (!telegram) return;
+    const isField = (target: EventTarget | null) => target instanceof HTMLElement && target.matches("input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select");
+    const onIn = (event: FocusEvent) => { if (isField(event.target)) setTyping(true); };
+    const onOut = (event: FocusEvent) => { if (isField(event.target)) setTyping(false); };
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); };
+  }, [telegram]);
   const groups = visibleNav({ role, permissions });
   const active = activeNavItem(pathname, section);
   const title = active?.exact ? active.item.label[locale] : null;
@@ -97,12 +108,12 @@ function AdminFrame({ role, permissions, badges, children, pathname, section }: 
       </div>
       {children}
     </div>
-    {telegram && <nav className="admin-tabbar" aria-label={w.sections}>
+    {telegram && <nav className="admin-tabbar" aria-label={w.sections} data-typing={typing || undefined}>
       {tabs.map(tab => <Link key={tab.key} href={tab.item.href} prefetch={false} onClick={tap} aria-current={active?.item.key === tab.key ? "page" : undefined}>
         <UiIcon name={tab.icon} size={22} /><span>{w.tabs[tab.tab]}</span>
         {tab.item.badge && (badges[tab.item.badge] ?? 0) > 0 && <b className="admin-tabbar-count">{badges[tab.item.badge]}</b>}
       </Link>)}
-      <button type="button" onClick={() => { tap(); setOpen(true); }} aria-expanded={open} aria-controls="admin-nav"><UiIcon name="layout" size={22} /><span>{w.tabs.more}</span></button>
+      <Link href="/admin/more" prefetch={false} onClick={tap} aria-current={pathname === "/admin/more" ? "page" : undefined}><UiIcon name="layout" size={22} /><span>{w.tabs.more}</span></Link>
     </nav>}
   </div>;
 }

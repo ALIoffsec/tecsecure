@@ -29,7 +29,7 @@ export async function openDispute(customerId: string, orderId: string, shopId: s
   if (!claimed) return { ok: false, status: 409, error: "Holat o‘zgargan. Sahifani yangilang." };
   const ref = escapeTelegramHtml(part.order.reference);
   await notifyTelegramAdmins(`<b>⚠️ Mijoz muammo bildirdi</b>\nBuyurtma <code>${ref}</code>, do‘kon “${escapeTelegramHtml(part.shop.name)}”.\n${escapeTelegramHtml(note)}\n\nPul ushlab turilibdi. Admin panel → Do‘konlar → Murojaatlar.`, part.order.reference);
-  await notifyShopOwner(part.shop.ownerId, `<b>⚠️ Mijoz muammo bildirdi</b>\nBuyurtma <code>${ref}</code>: ${escapeTelegramHtml(note)}\nTecsecure xodimi bog‘lanadi; hal bo‘lguncha bu buyurtma puli balansga yozilmaydi.`, { orderNews: true });
+  await notifyShopOwner(part.shop.ownerId, `<b>⚠️ Mijoz muammo bildirdi</b>\nBuyurtma <code>${ref}</code>: ${escapeTelegramHtml(note)}\nTecsecure xodimi bog‘lanadi; hal bo‘lguncha bu buyurtma puli balansga yozilmaydi.`, { orderNews: true, open: `order:${orderId}` });
   return { ok: true };
 }
 
@@ -83,12 +83,12 @@ export async function decideDispute(shopOrderId: string, action: "RELEASE" | "RE
   const shopName = escapeTelegramHtml(part.shop.name);
   if (action === "RELEASE") {
     await notifyTelegramUser(part.order.customerId, `<b>Tecsecure: murojaatingiz ko‘rib chiqildi</b>\nBuyurtma <code>${ref}</code>, sotuvchi “${shopName}”.\n${escapeTelegramHtml(note)}`);
-    await notifyShopOwner(part.shop.ownerId, `<b>✅ Murojaat yopildi</b>\nBuyurtma <code>${ref}</code>: pul odatdagidek balansingizga yoziladi.\n${escapeTelegramHtml(note)}`, { orderNews: true });
+    await notifyShopOwner(part.shop.ownerId, `<b>✅ Murojaat yopildi</b>\nBuyurtma <code>${ref}</code>: pul odatdagidek balansingizga yoziladi.\n${escapeTelegramHtml(note)}`, { orderNews: true, open: `order:${part.orderId}` });
     await creditOrderShipments(part.orderId, actorId);
   } else {
     const how = refunded ? `\nHamyoningizga qaytarildi: <b>${escapeTelegramHtml(formatMinor(refunded, "UZS"))}</b>` : "\nXodimimiz qaytarish bo‘yicha bog‘lanadi.";
     await notifyTelegramUser(part.order.customerId, `<b>Tecsecure: pulingiz qaytariladi</b>\nBuyurtma <code>${ref}</code>, sotuvchi “${shopName}”.${how}\n${escapeTelegramHtml(note)}`);
-    await notifyShopOwner(part.shop.ownerId, `<b>↩️ Murojaat mijoz foydasiga hal qilindi</b>\nBuyurtma <code>${ref}</code> bekor qilindi, pul balansingizga yozilmaydi.\n${escapeTelegramHtml(note)}`, { orderNews: true });
+    await notifyShopOwner(part.shop.ownerId, `<b>↩️ Murojaat mijoz foydasiga hal qilindi</b>\nBuyurtma <code>${ref}</code> bekor qilindi, pul balansingizga yozilmaydi.\n${escapeTelegramHtml(note)}`, { orderNews: true, open: `order:${part.orderId}` });
   }
   return { ok: true };
 }

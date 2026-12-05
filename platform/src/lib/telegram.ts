@@ -312,7 +312,7 @@ export async function connectTelegramBot(): Promise<TelegramConnection> {
   const plan = [
     { bot: "customer" as const, token: botToken, secret: webhookSecret, param: "", menu: "/tg", text: "Tecsecure", commands: [{ command: "start", description: "Tecsecure'ni ochish" }] },
     { bot: "staff" as const, token: staffBotToken, secret: staffWebhookSecret, param: "?bot=staff", menu: "/tg/staff", text: "Ish oynasi", commands: [{ command: "start", description: "Ish oynasini ochish" }, { command: "menu", description: "Bo‘limlar: Bugun, Xabarlar, Arizalar, Buyurtmalar" }, { command: "bugun", description: "Bugungi holat" }] },
-    { bot: "shop" as const, token: shopBotToken, secret: shopWebhookSecret, param: "?bot=shop", menu: "/tg/shop", text: "Do'kon kabineti", commands: [{ command: "start", description: "Do'kon holati va kabinet" }, { command: "buyurtmalar", description: "Kutayotgan buyurtmalar" }, { command: "balans", description: "Balans va pul yechish" }] }
+    { bot: "shop" as const, token: shopBotToken, secret: shopWebhookSecret, param: "?bot=shop", menu: "/tg/shop", text: "Do'kon kabineti", commands: [{ command: "start", description: "Do‘kon kabinetini ochish" }, { command: "menu", description: "Bo‘limlar: Bugun, Buyurtmalar, Mahsulotlar, Moliya" }, { command: "bugun", description: "Bugungi holat" }] }
   ].filter(item => item.token);
   const bots: TelegramConnection["bots"] = [];
   for (const item of plan) {

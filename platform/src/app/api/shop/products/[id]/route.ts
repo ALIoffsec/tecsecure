@@ -1,10 +1,11 @@
+import { photosAllowed } from "@/lib/shop-photo-library";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { escapeTelegramHtml } from "@/lib/telegram";
 import { editNeedsReview, sellerProductSchema, sellerQuickSchema, stockStatusFor } from "@/lib/marketplace";
 import { syncShopProducts } from "@/lib/marketplace-server";
 import { notifyStaffPlain } from "@/lib/shop-server";
-import { noStore, photosBelongTo, requireSellingShop, sellerProductData, sellerProductSelect } from "@/lib/shop-products-server";
+import { noStore, requireSellingShop, sellerProductData, sellerProductSelect } from "@/lib/shop-products-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export async function PUT(request: Request, context: Context) {
   if (!(await prisma.productCategory.findUnique({ where: { id: parsed.data.categoryId }, select: { id: true } }))) {
     return Response.json({ error: "Kategoriya topilmadi." }, { status: 400 });
   }
-  if (!(await photosBelongTo(seller.user.id, parsed.data.media))) return Response.json({ error: "Rasmlarni qayta yuklang." }, { status: 400 });
+  if (!(await photosAllowed(seller.user.id, parsed.data.media))) return Response.json({ error: "Rasmlarni qayta yuklang." }, { status: 400 });
   const review = current.moderation !== "APPROVED" || editNeedsReview({
     name: current.name, description: current.description, categoryId: current.categoryId ?? undefined, brand: current.brand ?? undefined, model: current.model ?? undefined,
     warrantyDescription: current.warrantyDescription ?? undefined, specifications: (current.specifications ?? {}) as Record<string, string>, media: (current.media ?? []) as string[],

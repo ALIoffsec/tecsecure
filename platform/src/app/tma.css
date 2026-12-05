@@ -281,3 +281,8 @@ body:has(.tma-shell) .cookie-consent { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .tma-skel, .tma-photo.is-loading { animation: none; } }
 html[data-motion="off"] :is(.tma-skel, .tma-photo.is-loading) { animation: none; }
 @media (max-width: 380px) { .tma-stats.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tma-form-row { grid-template-columns: 1fr; } }
+/* "Pick from the site's photos": the real photo on a white tile, never cropped. */
+.tma-library { display: grid; gap: 10px; margin-top: 10px; }
+.tma-library-open { margin-top: 10px; width: 100%; }
+.tma-photo.is-library button { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: #fff; cursor: pointer; }
+.tma-photo.is-library img { width: 100%; height: 100%; object-fit: contain; }

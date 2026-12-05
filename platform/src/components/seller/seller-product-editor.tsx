@@ -117,6 +117,7 @@ export function SellerProductEditor({ id, nav }: { id: string | null; nav: Selle
         {remaining > uploading && <li className="tma-photo is-add"><button type="button" onClick={() => fileInput.current?.click()}><span aria-hidden="true">+</span>{e.addPhoto}</button></li>}
       </ul>
       <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={event => { void addPhotos(event.currentTarget.files); event.currentTarget.value = ""; }} />
+      {remaining > 0 && <PhotoLibrary typing={draft.name} chosen={draft.media} onPick={mediaId => setDraft(current => current.media.length >= MAX_PRODUCT_PHOTOS || current.media.includes(mediaId) ? current : { ...current, media: [...current.media, mediaId] })} />}
     </section>
 
     <section className="tma-section tma-form">
@@ -167,4 +168,39 @@ export function SellerProductEditor({ id, nav }: { id: string | null; nav: Selle
 
     <BottomActions main={{ text: id ? e.submitEdit : e.submitNew, busy, disabled: uploading > 0, onClick: () => void submit() }} />
   </>;
+}
+
+const libraryWords = {
+  uz: { open: "Saytdagi rasmlardan tanlash", close: "Yopish", search: "Nom, model yoki brend", none: "Rasm topilmadi.", hint: "Saytdagi mahsulotlar rasmlari: nusxa olinmaydi, o‘sha rasm ulanadi.", loading: "Yuklanmoqda…" },
+  ru: { open: "Выбрать из фото сайта", close: "Закрыть", search: "Название, модель или бренд", none: "Фото не найдены.", hint: "Фото товаров сайта: копия не создаётся, подключается то же фото.", loading: "Загрузка…" },
+  en: { open: "Pick from the site's photos", close: "Close", search: "Name, model or brand", none: "No photos found.", hint: "Photos of products on the site: nothing is copied, the same photo is linked.", loading: "Loading…" }
+} as const;
+
+/** The site's public product photos (published catalogue and approved shop products), searchable; picking links the photo. */
+function PhotoLibrary({ typing, chosen, onPick }: { typing: string; chosen: string[]; onPick: (mediaId: string) => void }) {
+  const { locale } = useSitePreferences();
+  const w = libraryWords[locale];
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [photos, setPhotos] = useState<{ id: string; productName: string }[] | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      setPhotos(null);
+      void fetch(`/api/shop/photo-library?q=${encodeURIComponent(query)}&name=${encodeURIComponent(typing)}`, { cache: "no-store" })
+        .then(response => response.ok ? response.json() : { photos: [] }).then(data => setPhotos(data.photos ?? [])).catch(() => setPhotos([]));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [open, query, typing]);
+  if (!open) return <button type="button" className="tma-button secondary tma-library-open" onClick={() => setOpen(true)}>{w.open}</button>;
+  return <div className="tma-library">
+    <p className="tma-hint tma-hint-flat">{w.hint}</p>
+    <input className="tma-search" type="search" value={query} placeholder={w.search} onChange={event => setQuery(event.target.value)} />
+    {photos === null ? <p className="tma-hint">{w.loading}</p> : photos.length === 0 ? <p className="tma-hint">{w.none}</p> : <ul className="tma-photo-grid">
+      {photos.filter(photo => !chosen.includes(photo.id)).map(photo => <li key={photo.id} className="tma-photo is-library">
+        <button type="button" onClick={() => onPick(photo.id)} title={photo.productName}><img src={`/api/media/${photo.id}?w=320`} alt={photo.productName} loading="lazy" /></button>
+      </li>)}
+    </ul>}
+    <button type="button" className="tma-button secondary" onClick={() => setOpen(false)}>{w.close}</button>
+  </div>;
 }

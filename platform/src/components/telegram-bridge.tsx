@@ -19,7 +19,7 @@ export type TelegramWebApp = {
 export const SCRIPT_URL = "https://telegram.org/js/telegram-web-app.js";
 export const SESSION_KEY = "tecsecure-tma";
 /** The staff app's tab pages (bottom tabs in components/admin-shell.tsx). */
-const staffRoots = ["/admin", "/admin/crm", "/admin/inbox", "/admin/orders", "/admin/app"];
+const staffRoots = ["/admin", "/admin/crm", "/admin/inbox", "/admin/orders", "/admin/more", "/admin/app"];
 export const webApp = () => (window as unknown as { Telegram?: { WebApp?: TelegramWebApp } }).Telegram?.WebApp;
 
 /** Inside Telegram the system back button replaces the page's own, on every page after the first. */

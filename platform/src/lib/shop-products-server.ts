@@ -9,12 +9,19 @@ export const noStore = { "Cache-Control": "private, no-store" };
 
 type ActiveShop = { user: AuthUser; shop: NonNullable<Awaited<ReturnType<typeof prisma.shop.findUnique>>> };
 
+/** Why a shop may not sell now (no shop, waiting, rejected, suspended or archived), or null when it is ACTIVE. Pure. */
+export function sellingBlock(status: string | null): null | "NO_SHOP" | "SHOP_NOT_ACTIVE" {
+  if (status === null) return "NO_SHOP";
+  return status === "ACTIVE" ? null : "SHOP_NOT_ACTIVE";
+}
+
 /** The signed-in owner of an ACTIVE shop; selling tools are closed while a shop waits, is rejected or suspended. */
 export async function requireSellingShop(): Promise<ActiveShop | Response> {
   const owner = await currentShopOwner();
   if (owner instanceof Response) return owner;
-  if (!owner.shop) return Response.json({ error: "Avval do‘kon arizasini yuboring.", code: "NO_SHOP" }, { status: 404 });
-  if (owner.shop.status !== "ACTIVE") return Response.json({ error: "Do‘kon faol emas: mahsulot va buyurtmalar tasdiqlangandan keyin ochiladi.", code: "SHOP_NOT_ACTIVE" }, { status: 403 });
+  const blocked = sellingBlock(owner.shop?.status ?? null);
+  if (blocked === "NO_SHOP" || !owner.shop) return Response.json({ error: "Avval do‘kon arizasini yuboring.", code: "NO_SHOP" }, { status: 404 });
+  if (blocked) return Response.json({ error: "Do‘kon faol emas: mahsulot va buyurtmalar tasdiqlangandan keyin ochiladi.", code: "SHOP_NOT_ACTIVE" }, { status: 403 });
   // Money whose hold has passed lands before anything reads the balance.
   if (await releaseDueCredits(owner.shop.id)) {
     const shop = await prisma.shop.findUnique({ where: { id: owner.shop.id } });

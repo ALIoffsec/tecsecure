@@ -2,7 +2,7 @@ import type { Locale } from "./messages";
 
 /** Every word of the seller app (Telegram Mini App and web). */
 const uz = {
-  tabs: { home: "Bosh", orders: "Buyurtmalar", products: "Mahsulotlar", balance: "Balans" },
+  tabs: { home: "Bugun", orders: "Buyurtmalar", products: "Mahsulotlar", balance: "Moliya", more: "Yana" },
   common: { save: "Saqlash", saving: "Saqlanmoqda…", cancel: "Bekor qilish", back: "Orqaga", retry: "Qayta urinish", loading: "Yuklanmoqda…", failed: "Bajarilmadi. Qayta urinib ko‘ring.", done: "Bajarildi", sum: "so‘m", pcs: "dona", open: "Ochish", close: "Yopish", copy: "Nusxalash", copied: "Nusxalandi", confirm: "Rostdan ham shu amalni bajarasizmi?" },
   home: {
     hello: "Salom", todo: "Hozir bajarish kerak", allClear: "Hozircha kutayotgan ish yo‘q. Yangi buyurtma kelsa, Telegram’ga xabar keladi.",
@@ -69,7 +69,7 @@ const uz = {
 type SellerAppCopy = typeof uz;
 
 const ru: SellerAppCopy = {
-  tabs: { home: "Главная", orders: "Заказы", products: "Товары", balance: "Баланс" },
+  tabs: { home: "Сегодня", orders: "Заказы", products: "Товары", balance: "Финансы", more: "Ещё" },
   common: { save: "Сохранить", saving: "Сохраняем…", cancel: "Отмена", back: "Назад", retry: "Повторить", loading: "Загрузка…", failed: "Не получилось. Попробуйте ещё раз.", done: "Готово", sum: "сум", pcs: "шт.", open: "Открыть", close: "Закрыть", copy: "Копировать", copied: "Скопировано", confirm: "Точно выполнить это действие?" },
   home: {
     hello: "Здравствуйте", todo: "Нужно сделать сейчас", allClear: "Ожидающих дел нет. Когда придёт заказ, Telegram сообщит.",
@@ -134,7 +134,7 @@ const ru: SellerAppCopy = {
 };
 
 const en: SellerAppCopy = {
-  tabs: { home: "Home", orders: "Orders", products: "Products", balance: "Balance" },
+  tabs: { home: "Today", orders: "Orders", products: "Products", balance: "Money", more: "More" },
   common: { save: "Save", saving: "Saving…", cancel: "Cancel", back: "Back", retry: "Retry", loading: "Loading…", failed: "That did not work. Please try again.", done: "Done", sum: "so‘m", pcs: "pcs", open: "Open", close: "Close", copy: "Copy", copied: "Copied", confirm: "Are you sure?" },
   home: {
     hello: "Hello", todo: "Needs doing now", allClear: "Nothing is waiting. Telegram will tell you when an order comes in.",

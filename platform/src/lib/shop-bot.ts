@@ -57,6 +57,12 @@ export async function handleShopBotUpdate(update: ShopUpdate): Promise<void> {
     await send(`<b>${escapeTelegramHtml(shop.name)}</b>\n${words[shop.status] ?? ""}`, openButton("Kabinetni ochish"));
     return;
   }
+  // /menu: the app's sections as buttons.
+  if (text.startsWith("/menu")) {
+    const open = (label: string, screen?: string) => { const url = shopAppUrl(screen); return url ? [{ text: label, web_app: { url } }] : []; };
+    await send("<b>Bo‘limlar</b>\nKerakli bo‘limni Mini App’da oching.", { inline_keyboard: [[...open("📊 Bugun"), ...open("📦 Buyurtmalar", "orders")], [...open("🛍 Mahsulotlar", "products"), ...open("💰 Moliya", "balance")]].filter(row => row.length) });
+    return;
+  }
   if (text.startsWith("/balans")) {
     await send(`<b>Balans: ${escapeTelegramHtml(formatMinor(shop.balanceMinor, "UZS"))}</b>\nYetkazilgan va to‘langan buyurtmalardan komissiya ayirib yoziladi. Pul yechish — kabinetning “Balans” bo‘limida.`, openButton("Balansni ochish", "balance"));
     return;
@@ -75,14 +81,21 @@ export async function handleShopBotUpdate(update: ShopUpdate): Promise<void> {
     ].join("\n"), openButton("Buyurtmalarni ochish", "orders"));
     return;
   }
-  const waiting = await prisma.shopOrder.count({ where: { shopId: shop.id, status: { in: [...waitingStatuses] } } });
+  // /start and /bugun: today's picture (any other text gets it too).
+  const [waiting, toShip, disputes, payouts] = await Promise.all([
+    prisma.shopOrder.count({ where: { shopId: shop.id, status: { in: [...waitingStatuses] } } }),
+    prisma.shopOrder.count({ where: { shopId: shop.id, status: { in: ["CONFIRMED", "PREPARING"] } } }),
+    prisma.shopOrder.count({ where: { shopId: shop.id, disputedAt: { not: null }, disputeResolvedAt: null } }),
+    prisma.shopPayout.count({ where: { shopId: shop.id, status: "REQUESTED" } })
+  ]);
   await send([
     `<b>${escapeTelegramHtml(shop.name)}</b>`,
-    `Kutayotgan buyurtmalar: <b>${waiting}</b>`,
+    `Kutayotgan buyurtmalar: <b>${waiting}</b> · jo‘natish kerak: <b>${toShip}</b>`,
+    ...(disputes ? [`Ochiq nizolar: <b>${disputes}</b>`] : []),
+    ...(payouts ? [`Kutilayotgan pul yechish so‘rovlari: <b>${payouts}</b>`] : []),
     `Balans: <b>${escapeTelegramHtml(formatMinor(shop.balanceMinor, "UZS"))}</b>`,
     "",
-    "/buyurtmalar — kutayotgan buyurtmalar",
-    "/balans — balans va pul yechish"
+    "/menu — bo‘limlar · /bugun — bugungi holat"
   ].join("\n"), openButton("Kabinetni ochish"));
 }
 

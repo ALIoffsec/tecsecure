@@ -322,3 +322,46 @@ html[data-motion="off"] #app-shell :is(.admin-nav, .admin-nav-backdrop, .admin-n
 #app-shell .admin-shell[data-telegram] .admin-topbar { min-height: 0; }
 #app-shell .desktop-only-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 16px; background: var(--glass-control); }
 #app-shell .desktop-only-note p { flex: 1 1 200px; margin: 0; color: var(--muted); font-size: .9rem; }
+
+/* ===== Staff Mini App on a phone (320–414px, Telegram viewport). Only inside Telegram ([data-telegram]);
+   the admin panel on the site keeps its own layout, tables included. ===== */
+html[data-tma="staff"], html[data-tma="staff"] body { overflow-x: hidden; }
+#app-shell .admin-shell[data-telegram] { display: block; width: calc(100% - 24px); max-width: 720px; padding-top: 8px; font-size: 16px; }
+#app-shell .admin-shell[data-telegram] :is(.admin-nav, .admin-nav-backdrop) { display: none !important; }
+#app-shell .admin-shell[data-telegram] .admin-main { min-width: 0; overflow-x: clip; }
+#app-shell .admin-shell[data-telegram] .admin-topbar { margin-bottom: 12px; }
+#app-shell .admin-shell[data-telegram] .admin-page-title { font-size: 28px; line-height: 1.15; }
+#app-shell .admin-shell[data-telegram] :is(small, .small, .muted.small, .admin-nav-count, .crm-count) { font-size: max(.75rem, 12px); }
+#app-shell .admin-shell[data-telegram] :is(.container, .page-shell) { width: 100%; max-width: 100%; min-width: 0; padding-inline: 0; }
+#app-shell .admin-shell[data-telegram] :is(img, video, iframe) { max-width: 100%; }
+#app-shell .admin-shell[data-telegram] :is(.panel-card, .admin-request-card, .list-row) { min-width: 0; overflow-wrap: anywhere; }
+/* Tabs: above the content, clear of the home indicator, out of the way while typing. */
+#app-shell .admin-tabbar[data-typing] { display: none; }
+#app-shell .admin-shell[data-telegram] { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+/* Today: two tiles a row, the icon and the number on one line, the label up to two lines. */
+#app-shell .admin-shell[data-telegram] .crm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#app-shell .admin-shell[data-telegram] .crm-tile { grid-template-columns: auto 1fr; align-items: center; gap: 6px 10px; padding: 12px; border-radius: 16px; }
+#app-shell .admin-shell[data-telegram] .crm-tile strong { font-size: 1.75rem; line-height: 1; text-align: right; }
+#app-shell .admin-shell[data-telegram] .crm-tile span:last-child { grid-column: 1 / -1; display: -webkit-box; overflow: hidden; font-size: .8125rem; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+#app-shell .admin-shell[data-telegram] .crm-search { display: grid; grid-template-columns: 1fr 1fr; }
+#app-shell .admin-shell[data-telegram] .crm-search > :is(.input, .button) { grid-column: 1 / -1; }
+#app-shell .admin-shell[data-telegram] .crm-search .field { min-width: 0; }
+#app-shell .admin-shell[data-telegram] .crm-search .field input[type="date"] { min-width: 0; }
+/* Lists: grouped rows at least 44px, long text ends in "…". */
+#app-shell .admin-shell[data-telegram] :is(.cab-group-row, .list-row, .admin-request-line) { min-height: 44px; }
+#app-shell .admin-shell[data-telegram] :is(.cab-group-label, .cab-setting-text strong, .cab-setting-text small, .admin-request-name, .admin-request-service) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#app-shell .admin-shell[data-telegram] .cab-setting-text { min-width: 0; }
+/* Tables become cards: one card per row, the header hidden (its cells keep their order). */
+#app-shell .admin-shell[data-telegram] :is(table, thead, tbody, tr, th, td) { display: block; width: 100%; }
+#app-shell .admin-shell[data-telegram] thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+#app-shell .admin-shell[data-telegram] tbody tr { margin-bottom: 8px; padding: 10px 12px; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 16px; background: var(--glass-control); }
+#app-shell .admin-shell[data-telegram] :is(td, th) { padding: 3px 0; border: 0; }
+#app-shell .admin-shell[data-telegram] tbody tr:hover td { background: transparent; }
+/* Forms and buttons fit the width. */
+#app-shell .admin-shell[data-telegram] :is(.form-row, .hero-actions, .journey-actions) { flex-wrap: wrap; }
+#app-shell .admin-shell[data-telegram] .form-row { grid-template-columns: 1fr; }
+#app-shell .admin-shell[data-telegram] :is(.field input, .field select, .field textarea, .input) { width: 100%; min-width: 0; font-size: 16px; }
+/* "More" */
+#app-shell .admin-more { display: grid; gap: 16px; }
+#app-shell .admin-more-group h2 { margin: 0 0 6px 4px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+#app-shell .admin-more .cab-group-row { width: 100%; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }

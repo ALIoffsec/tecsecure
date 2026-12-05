@@ -1,10 +1,11 @@
+import { photosAllowed } from "@/lib/shop-photo-library";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { escapeTelegramHtml } from "@/lib/telegram";
 import { sellerProductSchema, stockStatusFor } from "@/lib/marketplace";
 import { notifyStaffPlain } from "@/lib/shop-server";
-import { noStore, photosBelongTo, productSlug, requireSellingShop, sellerProductData, sellerProductSelect } from "@/lib/shop-products-server";
+import { noStore, productSlug, requireSellingShop, sellerProductData, sellerProductSelect } from "@/lib/shop-products-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   if (!(await prisma.productCategory.findUnique({ where: { id: parsed.data.categoryId }, select: { id: true } }))) {
     return Response.json({ error: "Kategoriya topilmadi." }, { status: 400 });
   }
-  if (!(await photosBelongTo(seller.user.id, parsed.data.media))) return Response.json({ error: "Rasmlarni qayta yuklang." }, { status: 400 });
+  if (!(await photosAllowed(seller.user.id, parsed.data.media))) return Response.json({ error: "Rasmlarni qayta yuklang." }, { status: 400 });
   try {
     const product = await prisma.$transaction(async (tx) => {
       const created = await tx.product.create({

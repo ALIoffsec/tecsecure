@@ -16,7 +16,7 @@ import { SellerProductEditor } from "./seller-product-editor";
 import { SellerBalance } from "./seller-balance";
 import { SellerProfile } from "./seller-profile";
 
-type Tab = "home" | "orders" | "products" | "balance";
+type Tab = "home" | "orders" | "products" | "balance" | "more";
 
 /** What the screens need from the app: moving between screens and short messages. */
 export type SellerNav = {
@@ -57,7 +57,7 @@ export function SellerApp({ shop, staff, variant, initialOpen }: { shop: SellerS
     const [kind, id] = initialOpen.split(":");
     if (kind === "order" && id) setStack([{ kind: "order", id }]);
     else if (kind === "product" && id) setStack([{ kind: "product", id }]);
-    else if (kind === "orders" || kind === "balance" || kind === "products") setTab(kind);
+    else if (kind === "orders" || kind === "balance" || kind === "products" || kind === "more") setTab(kind);
   }, [initialOpen]);
 
   const nav: SellerNav = {
@@ -113,7 +113,8 @@ export function SellerApp({ shop, staff, variant, initialOpen }: { shop: SellerS
     { id: "home", label: c.tabs.home, icon: TabIcon.home },
     { id: "orders", label: c.tabs.orders, icon: TabIcon.orders },
     { id: "products", label: c.tabs.products, icon: TabIcon.products },
-    { id: "balance", label: c.tabs.balance, icon: TabIcon.balance }
+    { id: "balance", label: c.tabs.balance, icon: TabIcon.balance },
+    { id: "more", label: c.tabs.more, icon: TabIcon.profile }
   ];
   return <TmaShell app="shop" variant={variant} tabs={tabs} active={tab} onTab={id => nav.tab(id as Tab)}>
     {toasts}
@@ -121,5 +122,6 @@ export function SellerApp({ shop, staff, variant, initialOpen }: { shop: SellerS
     {tab === "orders" && <SellerOrders nav={nav} />}
     {tab === "products" && <SellerProducts nav={nav} />}
     {tab === "balance" && <SellerBalance nav={nav} />}
+    {tab === "more" && <SellerProfile shop={shop} nav={nav} asTab onSignOut={() => void signOut()} onSaved={() => router.refresh()} />}
   </TmaShell>;
 }
