@@ -232,6 +232,9 @@
 }
 :where(:root:not([data-motion="off"])) {
   /* The hero copy is the page's largest paint: it slides in but never starts invisible, so LCP is not held back. */
+  /* The home hero keeps its a1c849e entrance (owner's decision 2026-12-06); other pages stay still. */
+  #app-shell .brand-hero-copy > * { animation: glass-rise 850ms var(--glass-ease) both; }
+  #app-shell .brand-glass-scene { animation: glass-arrive 1100ms var(--glass-ease) both; }
   #app-shell .brand-hero-copy h1 { animation-delay: 80ms; }
   #app-shell .brand-hero-copy .lead { animation-delay: 160ms; }
   #app-shell :is(.hub-path, .shop-card, .learn-module-card, .need-card):nth-child(3n + 2) { animation-delay: 65ms; }
@@ -239,6 +242,7 @@
   #app-shell dialog[open] { animation: glass-arrive 180ms var(--glass-ease); }
 }
 @keyframes glass-arrive { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes glass-rise { from { transform: translateY(16px); } to { transform: translateY(0); } }
 @media (max-width: 900px) {
   #app-shell .brand-hero-layout { gap: 28px; grid-template-columns: 1.2fr .8fr; }
   #app-shell .brand-hero h1 { font-size: clamp(2.6rem, 5.8vw, 4.4rem); }

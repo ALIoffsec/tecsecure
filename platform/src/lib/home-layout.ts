@@ -7,10 +7,9 @@ import { mainServiceIds, type MainServiceId } from "./home-facts";
  * one SiteSetting (no table); anything missing or broken falls back to the code's defaults.
  */
 export const HOME_LAYOUT_KEY = "homeLayout";
-/** The market-style home page, top to bottom (spec 2026-12-06): banner, sections, services, shop, learning; work and brands are off until staff switch them on. */
-export const homeBlockIds = ["banner", "sections", "services", "shop", "learning", "work", "brands"] as const;
-/** Blocks that start switched off (staff may switch them on). */
-const offByDefault: readonly string[] = ["work", "brands"];
+export const homeBlockIds = ["hero", "services", "learning", "shop", "how", "work", "brands", "trust", "contact"] as const;
+/** Blocks that start switched off (staff may switch them on); none today. */
+const offByDefault: readonly string[] = [];
 export type HomeBlockId = (typeof homeBlockIds)[number];
 export const textFields = ["title", "note", "lead", "primary", "secondary"] as const;
 export type TextField = (typeof textFields)[number];
@@ -26,8 +25,6 @@ export const homeLayoutSchema = z.object({
   learning: z.object({ modules: slugList.default([]), paths: slugList.default([]) }).default({ modules: [], paths: [] }),
   shop: z.object({ mode: z.enum(["auto", "manual"]).default("auto"), products: slugList.default([]) }).default({ mode: "auto", products: [] }),
   footer: z.object({ tagline: text3.default({}) }).default({ tagline: {} }),
-  // One wide card staff fill in; with no picture and no title it is not shown at all. No made-up discounts.
-  banner: z.object({ mediaId: z.string().trim().max(64).default(""), href: z.string().trim().max(300).default(""), title: text3.default({}) }).default({ mediaId: "", href: "", title: {} }),
   // The water band above the footer; off means none of its markup, styles or script reach the page.
   footerEffect: z.boolean().default(true)
 });
@@ -39,7 +36,6 @@ export type HomeLayout = {
   learning: { modules: string[]; paths: string[] };
   shop: { mode: "auto" | "manual"; products: string[] };
   footer: { tagline: Partial<Record<Locale, string>> };
-  banner: { mediaId: string; href: string; title: Partial<Record<Locale, string>> };
   footerEffect: boolean;
 };
 
@@ -50,24 +46,8 @@ export const defaultHomeLayout: HomeLayout = {
   learning: { modules: [], paths: [] },
   shop: { mode: "auto", products: [] },
   footer: { tagline: {} },
-  banner: { mediaId: "", href: "", title: {} },
   footerEffect: true
 };
-
-/** A banner link stays inside the site or goes to a secure address; anything else is dropped. */
-export function safeBannerHref(href: string): string {
-  const value = href.trim();
-  if (/^\/(?!\/)[^\s]*$/.test(value)) return value;
-  if (/^https:\/\/[^\s]+$/i.test(value)) return value;
-  return "";
-}
-
-/** The banner as the home page shows it, or null when staff left it empty. */
-export function bannerFor(layout: HomeLayout, locale: Locale): { mediaId: string; href: string; title: string } | null {
-  const title = layout.banner.title[locale] || layout.banner.title.uz || "";
-  if (!layout.banner.mediaId && !title) return null;
-  return { mediaId: layout.banner.mediaId, href: layout.banner.href, title };
-}
 
 const unique = <T,>(items: T[]) => [...new Set(items)];
 const cleanText = (value: Partial<Record<string, string | undefined>> | undefined) => {
@@ -109,7 +89,6 @@ export function normalizeHomeLayout(input: z.infer<typeof homeLayoutSchema>): Ho
     learning: { modules: unique(input.learning.modules), paths: unique(input.learning.paths) },
     shop: { mode: input.shop.mode, products: unique(input.shop.products) },
     footer: { tagline: cleanText(input.footer.tagline) },
-    banner: { mediaId: /^[A-Za-z0-9_-]*$/.test(input.banner.mediaId) ? input.banner.mediaId : "", href: safeBannerHref(input.banner.href), title: cleanText(input.banner.title) },
     footerEffect: input.footerEffect
   };
 }

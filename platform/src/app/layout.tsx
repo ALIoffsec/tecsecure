@@ -13,7 +13,6 @@ import "./liquid-search.css";
 import "./growth.css";
 import "./portal.css";
 import "./tma.css";
-import "./home-market.css";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { NavProgress } from "@/components/nav-progress";

@@ -12,7 +12,6 @@ import type { Locale } from "@/lib/messages";
 import { AppInstallButton } from "./app-install-button";
 import { SearchPalette } from "./search-field";
 import { motionOff, setMotionOff } from "@/lib/motion";
-import { LocationPill } from "./location-pill";
 
 const languages: { id: Locale; label: string }[] = [{ id: "uz", label: "O‘zbekcha" }, { id: "ru", label: "Русский" }, { id: "en", label: "English" }];
 
@@ -71,9 +70,7 @@ export function SiteNav() {
   useEffect(() => { setMotion(!motionOff()); }, [open]);
   const toggle = useRef<HTMLButtonElement>(null);
   const closeTimer = useRef(0);
-  // The home page is a market app: its top row is the location, the language and the menu; search sits below it.
-  const home = pathname === "/";
-  const hidden = useHideOnScroll(open || mega !== null || searching || home);
+  const hidden = useHideOnScroll(open || mega !== null || searching);
 
   useEffect(() => { setOpen(false); setMega(null); setSearching(false); }, [pathname]);
 
@@ -127,33 +124,30 @@ export function SiteNav() {
   ];
 
   return <>
-    <header className={home ? "portal-nav portal-nav-home" : "portal-nav"} data-hidden={hidden} onKeyDown={event => {
+    <header className="portal-nav" data-hidden={hidden} onKeyDown={event => {
       if (event.key !== "Escape") return;
       if (open) { setOpen(false); toggle.current?.focus(); }
       setMega(null);
     }}>
       <a className="skip-link" href="#main-content">{locale === "uz" ? "Asosiy mazmunga o‘tish" : locale === "ru" ? "К содержимому" : "Skip to content"}</a>
       <div className="container portal-nav-inner">
-        {home ? <LocationPill /> : <Link className="portal-brand" href="/"><img src="/icon.svg" width="32" height="32" alt="" />Tecsecure</Link>}
-        {!home && <nav className="portal-primary" aria-label={c.nav.primary} onMouseLeave={closeMega}>
+        <Link className="portal-brand" href="/"><img src="/icon.svg" width="32" height="32" alt="" />Tecsecure</Link>
+        <nav className="portal-primary" aria-label={c.nav.primary} onMouseLeave={closeMega}>
           {primary.map(item => <div className="portal-primary-item" key={item.key} onMouseEnter={() => openMega(item.key)} onFocus={() => openMega(item.key)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) closeMega(); }}>
             <Link href={item.group.href} aria-current={isActive(pathname, item.active) ? "page" : undefined}>{item.group.title}</Link>
             {mega === item.key && <div className="portal-mega" onMouseEnter={() => openMega(item.key)}>
               {item.group.links.map(link => <Link href={link.href} key={link.href}><strong>{link.title}</strong><span>{link.hint}</span></Link>)}
             </div>}
           </div>)}
-        </nav>}
+        </nav>
         <div className="portal-tools">
-          {home && <label className="home-lang"><span className="sr-only">{c.nav.language}</span>
-            <select value={locale} onChange={event => setLocale(event.target.value as Locale)}>{languages.map(item => <option key={item.id} value={item.id}>{item.id.toUpperCase()}</option>)}</select>
-          </label>}
-          {!home && <><Link className="portal-icon-link portal-search-trigger" data-no-progress href="/search" aria-label={c.nav.search} title={c.nav.search} onClick={event => { if (event.metaKey || event.ctrlKey) return; event.preventDefault(); setSearching(true); }}>
+          <Link className="portal-icon-link portal-search-trigger" data-no-progress href="/search" aria-label={c.nav.search} title={c.nav.search} onClick={event => { if (event.metaKey || event.ctrlKey) return; event.preventDefault(); setSearching(true); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
             <span className="portal-search-label">{c.search.trigger}</span><kbd>Ctrl K</kbd>
           </Link>
           <HelpHeaderButton />
           {/* One button straight to the profile (a guest is sent on to sign in), the same as the phone's dock. */}
-          <Link className="portal-account" href="/portal" aria-current={pathname.startsWith("/portal") ? "page" : undefined}><span className="portal-account-avatar" aria-hidden="true"><UiIcon name="user" size={16} /></span><span>{c.nav.account}</span></Link></>}
+          <Link className="portal-account" href="/portal" aria-current={pathname.startsWith("/portal") ? "page" : undefined}><span className="portal-account-avatar" aria-hidden="true"><UiIcon name="user" size={16} /></span><span>{c.nav.account}</span></Link>
           <button ref={toggle} type="button" className="portal-icon-link portal-menu-toggle" aria-expanded={open} aria-controls="portal-menu" aria-label={open ? c.nav.close : c.nav.menu} onClick={() => setOpen(value => !value)}>
             <span className="portal-burger" data-open={open} aria-hidden="true"><i /><i /></span>
           </button>

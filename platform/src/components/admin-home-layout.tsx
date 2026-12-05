@@ -4,45 +4,45 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSitePreferences } from "./site-preferences";
 import { useLearningCatalog } from "./learning-catalog-context";
 import { UiIcon } from "./ui-icon";
-import { MediaUploader } from "./media-uploader";
 import { mainServices } from "@/lib/home-facts";
 import { defaultHomeLayout, type HomeBlockId, type HomeLayout, type Locale, type TextField } from "@/lib/home-layout";
 
 const words = {
   uz: {
     title: "Bosh sahifa bloklari", intro: "Bloklarni yoqing yoki o‘chiring, sudrab yoki ↑↓ bilan tartiblang, matnlarini uch tilda yozing. Bo‘sh qoldirilgan matn o‘rniga standart matn chiqadi.",
-    blocks: { banner: "Banner", sections: "Bo‘limlar", services: "Ko‘p so‘raladigan xizmatlar", shop: "Do‘kondan", learning: "Ta’lim", work: "Bajarilgan ishlar", brands: "Brendlar" } as Record<HomeBlockId, string>,
-    banner: "Banner rasmi, sarlavhasi va havolasi. Rasm ham, sarlavha ham bo‘sh bo‘lsa, banner ko‘rinmaydi. Chegirma va promokodni faqat haqiqatan bo‘lsa yozing.", bannerTitle: "Banner sarlavhasi", bannerHref: "Havola (/learning yoki https://…)", footerEffect: "Footer effekti", footerEffectNote: "Footer ustidagi suv to‘lqini. O‘chirilsa, effektning belgisi, uslubi va skripti sahifaga umuman yuklanmaydi.",
+    blocks: { hero: "Asosiy blok (hero)", services: "Xizmatlar", learning: "Ta’lim", shop: "Do‘kon", how: "Qanday ishlaymiz", work: "Bajarilgan ishlar", brands: "Brendlar", trust: "Raqamlar", contact: "Aloqa bloki" } as Record<HomeBlockId, string>,
     fields: { title: "Sarlavha", note: "Izoh", lead: "Matn", primary: "Asosiy tugma", secondary: "Ikkinchi tugma" } as Record<TextField, string>,
     edit: "Tahrirlash", close: "Yopish", up: "Yuqoriga", down: "Pastga", on: "Ko‘rinadi", services: "Ko‘rsatiladigan xizmatlar va tartibi", modules: "Kurslar (bo‘sh bo‘lsa — avtomatik)", paths: "Yo‘llar",
     shopMode: "Mahsulotlar", auto: "Avtomatik (top mahsulotlar)", manual: "Qo‘lda tanlangan", products: "Tanlangan mahsulotlar va tartibi", search: "Qidirish", add: "Qo‘shish", remove: "Olib tashlash",
+    footerEffect: "Footer effekti", footerEffectNote: "Footer ustidagi suv to‘lqini. O‘chirilsa, effektning belgisi, uslubi va skripti sahifaga umuman yuklanmaydi.",
     brandsNote: "Brendlar ro‘yxati yuqoridagi «Hamkor brendlar» bo‘limida tahrirlanadi.", footer: "Footer matni", tagline: "Footer shiori",
     save: "Saqlash", saving: "Saqlanmoqda…", saved: "Saqlandi. Bosh sahifa yangilandi.", failed: "Saqlab bo‘lmadi.", reset: "Standartga qaytarish", preview: "Jonli ko‘rinish", previewNote: "Saqlangan holat ko‘rsatiladi.", loading: "Yuklanmoqda…"
   },
   ru: {
     title: "Блоки главной страницы", intro: "Включайте и выключайте блоки, меняйте порядок перетаскиванием или ↑↓, пишите тексты на трёх языках. Пустой текст заменяется стандартным.",
-    blocks: { banner: "Баннер", sections: "Разделы", services: "Популярные услуги", shop: "Из магазина", learning: "Обучение", work: "Наши работы", brands: "Бренды" } as Record<HomeBlockId, string>,
-    banner: "Картинка, заголовок и ссылка баннера. Если пусты и картинка, и заголовок, баннер не показывается. Скидки и промокоды пишите, только если они правда есть.", bannerTitle: "Заголовок баннера", bannerHref: "Ссылка (/learning или https://…)", footerEffect: "Эффект подвала", footerEffectNote: "Водная волна над подвалом. Если выключить, её разметка, стили и скрипт на страницу не загружаются.",
+    blocks: { hero: "Главный блок (hero)", services: "Услуги", learning: "Обучение", shop: "Магазин", how: "Как мы работаем", work: "Наши работы", brands: "Бренды", trust: "Цифры", contact: "Блок контактов" } as Record<HomeBlockId, string>,
     fields: { title: "Заголовок", note: "Подпись", lead: "Текст", primary: "Главная кнопка", secondary: "Вторая кнопка" } as Record<TextField, string>,
     edit: "Изменить", close: "Закрыть", up: "Выше", down: "Ниже", on: "Показывать", services: "Какие услуги показывать и в каком порядке", modules: "Курсы (пусто — автоматически)", paths: "Пути",
     shopMode: "Товары", auto: "Автоматически (топ товаров)", manual: "Выбранные вручную", products: "Выбранные товары и порядок", search: "Поиск", add: "Добавить", remove: "Убрать",
+    footerEffect: "Эффект подвала", footerEffectNote: "Водная волна над подвалом. Если выключить, её разметка, стили и скрипт на страницу не загружаются.",
     brandsNote: "Список брендов редактируется в разделе «Бренды-партнёры» выше.", footer: "Текст подвала", tagline: "Слоган в подвале",
     save: "Сохранить", saving: "Сохраняем…", saved: "Сохранено. Главная обновлена.", failed: "Не удалось сохранить.", reset: "Вернуть стандартные", preview: "Предпросмотр", previewNote: "Показано сохранённое состояние.", loading: "Загрузка…"
   },
   en: {
     title: "Home page blocks", intro: "Switch blocks on or off, reorder them by dragging or with ↑↓, and write their texts in three languages. An empty text shows the built-in one.",
-    blocks: { banner: "Banner", sections: "Sections", services: "Popular services", shop: "From the shop", learning: "Learning", work: "Our work", brands: "Brands" } as Record<HomeBlockId, string>,
-    banner: "The banner's picture, title and link. With neither a picture nor a title it is not shown. Write a discount or promo code only when it is real.", bannerTitle: "Banner title", bannerHref: "Link (/learning or https://…)", footerEffect: "Footer effect", footerEffectNote: "The water wave above the footer. Switched off, none of its markup, styles or script load on the page.",
+    blocks: { hero: "Main block (hero)", services: "Services", learning: "Learning", shop: "Shop", how: "How we work", work: "Our work", brands: "Brands", trust: "Numbers", contact: "Contact block" } as Record<HomeBlockId, string>,
     fields: { title: "Title", note: "Note", lead: "Text", primary: "Main button", secondary: "Second button" } as Record<TextField, string>,
     edit: "Edit", close: "Close", up: "Move up", down: "Move down", on: "Shown", services: "Which services show, in what order", modules: "Courses (empty — automatic)", paths: "Paths",
     shopMode: "Products", auto: "Automatic (top products)", manual: "Chosen by hand", products: "Chosen products and their order", search: "Search", add: "Add", remove: "Remove",
+    footerEffect: "Footer effect", footerEffectNote: "The water wave above the footer. Switched off, none of its markup, styles or script load on the page.",
     brandsNote: "The brand list is edited in “Partner brands” above.", footer: "Footer text", tagline: "Footer tagline",
     save: "Save", saving: "Saving…", saved: "Saved. The home page is updated.", failed: "Could not save.", reset: "Back to defaults", preview: "Live preview", previewNote: "Shows the saved state.", loading: "Loading…"
   }
 } as const;
 
 const blockFields: Record<HomeBlockId, TextField[]> = {
-  banner: [], sections: ["title"], services: ["title"], shop: ["title"], learning: ["title"], work: ["title", "note"], brands: []
+  hero: ["title", "lead", "primary", "secondary"], services: ["title", "note"], learning: ["title", "note"], shop: ["title", "note"],
+  how: ["title"], work: ["title", "note"], brands: [], trust: ["title"], contact: ["title", "note"]
 };
 
 type Option = { id: string; label: string };
@@ -161,12 +161,6 @@ export function AdminHomeLayout() {
           {layout.shop.mode === "manual" && <OrderedPicker label={w.products} options={products} value={layout.shop.products} onChange={next => update({ shop: { ...layout.shop, products: next } })} />}
         </>}
         {block.id === "brands" && <p className="small muted">{w.brandsNote}</p>}
-        {block.id === "banner" && <>
-          <p className="small muted">{w.banner}</p>
-          <MediaUploader scope="CONTENT" value={layout.banner.mediaId ? [layout.banner.mediaId] : []} onChange={ids => update({ banner: { ...layout.banner, mediaId: ids[ids.length - 1] ?? "" } })} />
-          <label className="field"><span>{w.bannerTitle} · {lang.toUpperCase()}</span><input maxLength={300} value={layout.banner.title[lang] ?? ""} onChange={event => update({ banner: { ...layout.banner, title: { ...layout.banner.title, [lang]: event.target.value } } })} /></label>
-          <label className="field"><span>{w.bannerHref}</span><input maxLength={300} value={layout.banner.href} onChange={event => update({ banner: { ...layout.banner, href: event.target.value } })} placeholder="/learning" /></label>
-        </>}
       </div>}
     </li>)}</ol>
 
