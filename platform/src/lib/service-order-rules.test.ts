@@ -105,3 +105,12 @@ test("a service without a price never counts as 0 so'm in the cart or the order"
     assert.deepEqual(order.value.lines.map((line) => line.unitPriceMinor), [null, null]);
   }
 });
+
+test("the services order button moves only by the site's motion switch, never the OS setting", () => {
+  const css = readFileSync(new URL("../app/services-cart.css", import.meta.url), "utf8");
+  const motion = readFileSync(new URL("./button-motion.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /prefers-reduced-motion/);
+  assert.match(css, /html\[data-motion="off"\] #app-shell \.service-runner/);
+  assert.match(motion, /export function startServiceOrderMotion/);
+  assert.match(motion, /motion\.wait\(3850\)/);
+});

@@ -15,7 +15,7 @@ export function ServiceOrderButton({ ref, busy, disabled, label, pending, succes
       <span className="default" aria-hidden="true">{label}</span>
       <span className="success" aria-hidden="true">{success}<svg viewBox="0 0 12 10"><polyline points="1.5 6 4.5 9 10.5 1" /></svg></span>
       <span className="service-runner" aria-hidden="true">
-        <svg viewBox="0 0 32 40" width="26" height="32">
+        <svg viewBox="0 0 32 40" width="30" height="38">
           {/* back limbs first, so the near arm and leg are drawn over the body */}
           <g className="limb arm arm-back"><path d="M16 14 l-5 6 l-3 -2" /></g>
           <g className="limb leg leg-back"><path d="M15 25 l-4 7 l-3 5" /></g>

@@ -198,7 +198,7 @@
 #app-shell .service-order.animation .default { opacity: 0; }
 #app-shell .service-order.animation.done .success { opacity: 1; }
 #app-shell .service-order.animation.done .success svg { stroke-dashoffset: 0; }
-#app-shell .service-runner { position: absolute; left: 0; bottom: 6px; opacity: 0; pointer-events: none; }
+#app-shell .service-runner { position: absolute; left: 0; bottom: 5px; opacity: 0; pointer-events: none; }
 #app-shell .service-order.done .service-runner { visibility: hidden; }
 #app-shell .service-runner svg { display: block; overflow: visible; }
 #app-shell .service-runner path { fill: none; stroke: var(--suit); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
