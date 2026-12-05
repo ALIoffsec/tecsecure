@@ -97,6 +97,8 @@ enum SubscriptionStatus {
 model User {
   id                   String                 @id @default(cuid())
   email                String                 @unique
+  /// Set once a code sent to this address was typed back (or the address came from an OAuth provider).
+  emailVerifiedAt      DateTime?
   name                 String
   phone                String?
   phoneVerifiedAt      DateTime?
@@ -104,6 +106,8 @@ model User {
   telegramLinkToken    String?                @unique
   telegramLinkExpiresAt DateTime?
   passwordHash         String
+  /// False while nobody chose this password (accounts opened by Telegram, phone or OAuth): settings offer "Set a password".
+  passwordSet          Boolean                @default(true)
   role                 UserRole               @default(CUSTOMER)
   permissions          Json                   @default("[]")
   walletBalanceMinor   Int                    @default(0)

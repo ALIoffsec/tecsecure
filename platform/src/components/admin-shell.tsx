@@ -69,7 +69,7 @@ function AdminFrame({ role, permissions, badges, children, pathname, section }: 
           })}
         </div>)}
       </nav>
-      <div className="admin-nav-footer"><SignOutRow redirectTo="/staff/login" className="admin-nav-sign-out" /></div>
+      <div className="admin-nav-footer"><SignOutRow redirectTo="/login" className="admin-nav-sign-out" /></div>
     </aside>
     <button type="button" className="admin-nav-backdrop" tabIndex={-1} aria-hidden="true" onClick={() => setOpen(false)} />
     <div className="admin-main">

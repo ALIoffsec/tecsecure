@@ -1,6 +1,8 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { getTelegramCredentials } from "./integration-credentials";
-import { findCustomerByPhone, hashCode, normalizePhone, phoneVerifyTarget, type OtpPurpose } from "./otp";
+import { findCustomerByPhone, hashCode, lockPhone, normalizePhone, phoneVerifyTarget, type OtpPurpose } from "./otp";
+import { attachProvedPhoneToChatAccount, telegramPhoneConflict } from "./phone";
+import { releaseDeletedTelegram } from "./sign-in-identity";
 import { prisma } from "./prisma";
 import { sendTelegramMessage } from "./telegram";
 
@@ -84,7 +86,7 @@ export async function onSharedContact(chatId: string, fromId: number | undefined
   const purpose = record.purpose === "RESET" ? "RESET" : "LOGIN";
   // Only the one account that proved this number may be reset or get this chat linked; a number merely typed elsewhere counts for nothing.
   const customer = await findCustomerByPhone(record.phone);
-  if (purpose === "RESET" && !customer) {
+  if (purpose === "RESET" && customer?.role !== "CUSTOMER") {
     await prisma.phoneVerification.update({ where: { id: record.id }, data: { status: "MISMATCH" } });
     await sendTelegramMessage(chatId, "Bu raqam bilan Tecsecure hisobi topilmadi.", { replyMarkup: removeKeyboard });
     return;
@@ -93,8 +95,27 @@ export async function onSharedContact(chatId: string, fromId: number | undefined
   await prisma.$transaction(async (tx) => {
     await tx.phoneVerification.update({ where: { id: record.id }, data: { status: "SENT" } });
     await tx.otpCode.create({ data: { purpose, target: record.phone, codeHash: hashCode(code, record.phone), expiresAt: new Date(Date.now() + CODE_MS) } });
+    // A deleted account does not keep this chat.
+    await releaseDeletedTelegram(tx, chatId);
+    const chatAccount = await tx.user.findUnique({ where: { telegramChatId: chatId }, select: { id: true, role: true, active: true, deletedAt: true, phone: true, phoneVerifiedAt: true } });
+    // The number belongs to one live account and this chat to another: the person controls both. Leave a hint
+    // for the site's code step, which then offers a merge instead of entering either account on its own.
+    const conflict = purpose === "LOGIN" && customer?.role === "CUSTOMER" ? telegramPhoneConflict(chatAccount, customer.id) : null;
+    if (conflict) {
+      await tx.otpCode.create({ data: { purpose: "MERGE_HINT", target: `merge-hint:${record.phone}`, providerRef: conflict, codeHash: hashCode(code, `merge-hint:${record.phone}`), expiresAt: new Date(Date.now() + CODE_MS) } });
+    }
+    if (purpose === "LOGIN" && !customer) {
+      // The number has no owner yet and this chat opened an account in the Mini App: the number joins that
+      // account (under the number's lock), so the code signs the person in there, not into a new empty one.
+      await lockPhone(tx, record.phone);
+      const owner = await findCustomerByPhone(record.phone, tx);
+      if (attachProvedPhoneToChatAccount(chatAccount, Boolean(owner)) && chatAccount) {
+        await tx.user.update({ where: { id: chatAccount.id }, data: { phone: record.phone, phoneVerifiedAt: new Date() } });
+        await tx.auditLog.create({ data: { actorId: chatAccount.id, action: "PHONE_PROVED_IN_TELEGRAM", entity: "User", entityId: chatAccount.id } });
+      }
+    }
     // The number is now proved to belong to this Telegram account: connect them if neither is connected yet.
-    if (customer && !customer.telegramChatId && !(await tx.user.findUnique({ where: { telegramChatId: chatId }, select: { id: true } }))) {
+    if (customer?.role === "CUSTOMER" && !customer.telegramChatId && !chatAccount) {
       await tx.user.update({ where: { id: customer.id }, data: { telegramChatId: chatId } });
     }
   });

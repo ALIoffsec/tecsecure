@@ -67,7 +67,7 @@ type Db = Prisma.TransactionClient | typeof prisma;
  */
 export async function phoneAccounts(phone: string, db: Db = prisma) {
   const rows = await db.user.findMany({
-    where: { role: "CUSTOMER", deletedAt: null, OR: [{ phone }, { phone: { endsWith: phoneSearchSuffix(phone) } }] },
+    where: { deletedAt: null, OR: [{ phone }, { phone: { endsWith: phoneSearchSuffix(phone) } }] },
     select: { id: true, role: true, active: true, deletedAt: true, phone: true, phoneVerifiedAt: true, telegramChatId: true, email: true, name: true }
   });
   return rows.filter(row => row.phone !== null && normalizePhone(row.phone) === phone);
@@ -123,7 +123,8 @@ export async function issuePhoneVerification(userId: string, phone: string): Pro
 }
 
 export async function findCustomer(identifier: { kind: "phone" | "email"; value: string }) {
-  if (identifier.kind === "phone") return findCustomerByPhone(identifier.value);
+  // A password reset by code stays for customers; staff reset through a founder or admin.
+  if (identifier.kind === "phone") { const owner = await findCustomerByPhone(identifier.value); return owner?.role === "CUSTOMER" ? owner : null; }
   const user = await prisma.user.findUnique({ where: { email: identifier.value }, select: { id: true, phone: true, telegramChatId: true, email: true, name: true, role: true, active: true, deletedAt: true } });
   return user && user.role === "CUSTOMER" && user.active && !user.deletedAt ? user : null;
 }
@@ -233,7 +234,7 @@ export async function issueOtp(purpose: OtpPurpose, target: string, kind: "phone
 }
 
 /** True once, for the right code, within its time and attempt limits. */
-export async function verifyOtp(purpose: OtpPurpose | "RESET_TICKET" | "PHONE_CLAIM" | "VERIFY_PHONE" | "REAUTH", target: string, code: string): Promise<boolean> {
+export async function verifyOtp(purpose: OtpPurpose | "RESET_TICKET" | "PHONE_CLAIM" | "VERIFY_PHONE" | "VERIFY_EMAIL" | "REAUTH", target: string, code: string): Promise<boolean> {
   const record = await prisma.otpCode.findFirst({ where: { target, purpose, consumedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, select: { id: true, codeHash: true, providerRef: true } });
   if (!record) return false;
   // The try is taken in the same statement that checks the count, so parallel requests cannot go past the limit.

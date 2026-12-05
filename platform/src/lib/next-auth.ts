@@ -10,6 +10,11 @@ import { createSession } from "@/lib/auth";
 import { getOAuthCredentials } from "@/lib/integration-credentials";
 import { prisma } from "@/lib/prisma";
 import { isReservedEmail } from "@/lib/validation";
+import { holderState, releaseDeletedIdentity } from "@/lib/sign-in-identity";
+import { getCurrentUser } from "@/lib/auth";
+import { oauthSignIn } from "@/lib/staff-area";
+import { OAUTH_LINK_COOKIE, oauthLinkOutcome, readLinkIntent } from "@/lib/oauth-link";
+import { createMergeOffer } from "@/lib/account-merge";
 import { cookies } from "next/headers";
 import { safeNext, safeNextPath, TWO_FACTOR_NEXT_COOKIE, TWO_FACTOR_NEXT_SECONDS } from "@/lib/safe-next";
 
@@ -35,6 +40,39 @@ function normalizedEmail(value: unknown): string | null {
   return email.length > 0 && email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && !isReservedEmail(email)
     ? email
     : null;
+}
+
+/**
+ * With a valid link intent for this provider from the signed-in account, the provider login is attached to that
+ * account (or, when it belongs to another live account of the person, a merge is offered). Returns where to go,
+ * or null when this is an ordinary sign-in.
+ */
+async function linkToSignedInAccount(provider: string, providerAccountId: string): Promise<string | null> {
+  const store = await cookies();
+  const intent = readLinkIntent(store.get(OAUTH_LINK_COOKIE)?.value, process.env.NEXTAUTH_SECRET ?? "");
+  if (!intent || intent.provider !== provider) return null;
+  store.delete(OAUTH_LINK_COOKIE);
+  const current = await getCurrentUser();
+  if (!current || current.id !== intent.userId) return null;
+  const identity = await prisma.oAuthAccount.findUnique({
+    where: { provider_providerAccountId: { provider, providerAccountId } },
+    select: { user: { select: { id: true, role: true, active: true, deletedAt: true } } }
+  });
+  const outcome = oauthLinkOutcome(current.id, identity?.user ?? null, current.role);
+  // Staff manage their logins in the admin panel, customers in the cabinet.
+  const back = current.role === "CUSTOMER" ? "/portal/settings/security" : "/admin/account";
+  if (outcome === "already") return `${back}?linked=1`;
+  if (outcome === "taken") return `${back}?link=taken`;
+  if (outcome === "merge" && identity) {
+    await createMergeOffer(current.id, identity.user.id, "oauth");
+    return `${back}?merge=1`;
+  }
+  if (identity?.user.deletedAt) await releaseDeletedIdentity(prisma, identity.user.id);
+  await prisma.$transaction([
+    prisma.oAuthAccount.create({ data: { userId: current.id, provider, providerAccountId } }),
+    prisma.auditLog.create({ data: { actorId: current.id, action: "OAUTH_LINKED", entity: "User", entityId: current.id, metadata: { provider } } })
+  ]);
+  return `${back}?linked=1`;
 }
 
 export async function getAuthOptions(): Promise<NextAuthOptions> {
@@ -91,7 +129,11 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
         if (!account || account.type !== "oauth") return false;
         if (!["google", "github", "yandex", "microsoft"].includes(account.provider)) return false;
 
-        const identity = await prisma.oAuthAccount.findUnique({
+        // Connecting this login to the signed-in account (Settings → Ways to sign in), not signing in.
+        const linked = await linkToSignedInAccount(account.provider, account.providerAccountId);
+        if (linked) return linked;
+
+        let identity = await prisma.oAuthAccount.findUnique({
           where: {
             provider_providerAccountId: {
               provider: account.provider,
@@ -100,10 +142,18 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
           },
           select: { user: { select: { id: true, role: true, active: true, deletedAt: true } } }
         });
+        // A deleted account does not keep this provider login: it is cut, and the sign-in goes on as a new person.
+        if (identity && holderState(identity.user) === "deleted") {
+          await releaseDeletedIdentity(prisma, identity.user.id);
+          identity = null;
+        }
         if (identity) {
-          if (!identity.user.active || identity.user.deletedAt || identity.user.role !== "CUSTOMER") return false;
+          if (holderState(identity.user) === "blocked") return false;
+          // A login linked before signs in there, staff included (they linked it themselves after their password
+          // check); two-factor applies as everywhere. Staff then work only in the admin panel (src/proxy.ts).
+          const staff = identity.user.role !== "CUSTOMER";
           // Returning a path sends the person on to the authenticator step instead of signing them in.
-          const started = await beginSignIn(identity.user.id);
+          const started = await beginSignIn(identity.user.id, staff);
           if (!("twoFactor" in started)) return true;
           await rememberNextForTwoFactor();
           return `/login/2fa?ticket=${encodeURIComponent(started.twoFactor)}`;
@@ -115,8 +165,9 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
         );
         if (!email) throw new Error("OAuth provider did not return a usable email address.");
 
-        const existingEmail = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-        if (existingEmail) {
+        // A new login never creates or takes over an account whose email is in use (staff or not): see oauthSignIn.
+        const existingEmail = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true } });
+        if (oauthSignIn(null, existingEmail) === "refuse") {
           throw new Error("This email already has an account. Sign in with that account before linking OAuth.");
         }
 
@@ -130,6 +181,9 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
             name,
             email,
             passwordHash,
+            // The provider vouches for the address; the random password is unknown to the person.
+            passwordSet: false,
+            emailVerifiedAt: new Date(),
             role: "CUSTOMER",
             oauthAccounts: {
               create: {

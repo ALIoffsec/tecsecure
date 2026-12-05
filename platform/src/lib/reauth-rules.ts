@@ -3,7 +3,7 @@
  * tested without a database; lib/reauth.ts applies it.
  */
 
-export const REAUTH_ACTIONS = ["TELEGRAM_LINK", "TELEGRAM_UNLINK", "TWO_FACTOR_START", "TWO_FACTOR_DISABLE", "EMAIL", "PHONE", "DELETE", "ADMIN_RESET_2FA"] as const;
+export const REAUTH_ACTIONS = ["TELEGRAM_LINK", "TELEGRAM_UNLINK", "TWO_FACTOR_START", "TWO_FACTOR_DISABLE", "EMAIL", "PHONE", "DELETE", "ADMIN_RESET_2FA", "PASSWORD_SET", "MERGE", "OAUTH_LINK"] as const;
 export type ReauthAction = typeof REAUTH_ACTIONS[number];
 export type ReauthMethod = "password" | "totp" | "telegram" | "phone" | "email" | "recent";
 

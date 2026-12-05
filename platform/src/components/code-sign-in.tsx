@@ -9,11 +9,19 @@ import { TwoFactorStep } from "./two-factor";
 import { growthCopy } from "@/lib/growth-copy";
 import { loginPath, safeNext } from "@/lib/safe-next";
 import { phoneCopy } from "@/lib/phone-copy";
+import { mergeBlockerText, type MergeBlocker } from "@/lib/account-merge-rules";
+import { MergeSummaryView, previewWords, type MergeSummaryData } from "@/components/merge-preview";
 import { translateMessage } from "@/lib/server-messages";
 import { useReauth } from "./reauth-dialog";
 
 const RESEND_SECONDS = 60;
-type Step = "identify" | "code" | "password" | "twoFactor" | "choose";
+const mergeWords = {
+  uz: { title: "Sizda ikkita hisob bor", hint: "Bu raqam bitta hisobingizga, shu Telegram esa boshqasiga bog‘langan. Ularni birlashtirsangiz, buyurtmalar, hamyon, TEC va o‘qish natijalari raqam hisobiga o‘tadi; ikkinchi hisob yopiladi.", merge: "Hisoblarni birlashtirish", skip: "Hozircha yo‘q, raqam hisobiga kirish", failed: "Birlashtirib bo‘lmadi." },
+  ru: { title: "У вас два аккаунта", hint: "Этот номер привязан к одному вашему аккаунту, а этот Telegram — к другому. Если объединить, заказы, кошелёк, TEC и результаты обучения перейдут в аккаунт с номером, второй аккаунт будет закрыт.", merge: "Объединить аккаунты", skip: "Не сейчас, войти в аккаунт с номером", failed: "Не удалось объединить." },
+  en: { title: "You have two accounts", hint: "This number belongs to one of your accounts and this Telegram to another. Merging moves orders, wallet, TEC and learning results to the number's account and closes the other one.", merge: "Merge the accounts", skip: "Not now, sign in to the number's account", failed: "Could not merge." }
+} as const;
+
+type Step = "identify" | "code" | "password" | "twoFactor" | "choose" | "merge";
 
 /** True for an Uzbek mobile number however it is typed: the only kind the Telegram check can confirm. */
 function looksLikePhone(value: string): boolean {
@@ -41,6 +49,9 @@ export function CodeSignIn({ purpose, next }: { purpose: "LOGIN" | "RESET"; next
   const [telegramLink, setTelegramLink] = useState<string | null>(null);
   const [resetTicket, setResetTicket] = useState("");
   const [twoFactor, setTwoFactor] = useState("");
+  const [merge, setMerge] = useState<{ ticket: string; blockers: MergeBlocker[]; summary?: MergeSummaryData } | null>(null);
+  const pv = previewWords[locale];
+  const mw = mergeWords[locale];
   const [choice, setChoice] = useState<{ ticket: string; name?: string } | null>(null);
   const [channels, setChannels] = useState<{ sms: boolean; email: boolean; telegram: boolean } | null>(null);
 
@@ -114,6 +125,8 @@ export function CodeSignIn({ purpose, next }: { purpose: "LOGIN" | "RESET"; next
       if (!login && typeof data.ticket === "string") { setResetTicket(data.ticket); setStep("password"); return; }
       // The number sits unconfirmed on some account: the person decides, nothing is opened for them.
       if (login && data.choose && typeof data.ticket === "string") { setChoice({ ticket: data.ticket, name }); setStep("choose"); return; }
+      // The number and this Telegram belong to two accounts of the same person: offer to merge them.
+      if (login && data.merge && typeof data.ticket === "string") { setMerge({ ticket: data.ticket, blockers: Array.isArray(data.blockers) ? data.blockers : [] }); setStep("merge"); return; }
       finish(data);
     });
   };
@@ -194,6 +207,32 @@ export function CodeSignIn({ purpose, next }: { purpose: "LOGIN" | "RESET"; next
         <a className="button secondary" href={loginPath("/portal/settings/profile")}>{pc.oldAccount}</a>
         <p className="small muted">{pc.oldHint}</p>
         <button className="button" type="button" disabled={busy} onClick={() => void openNewAccount()}>{busy ? c.checking : pc.newAccount}</button>
+      </div>}
+
+      {step === "merge" && merge && <div className="form">
+        <h2>{mw.title}</h2>
+        <p className="muted small">{mw.hint}</p>
+        {merge.blockers.length > 0 && <p className="notice error" role="alert">{merge.blockers.map(blocker => mergeBlockerText[locale][blocker]).join(" ")}</p>}
+        {merge.summary && <MergeSummaryView summary={merge.summary} />}
+        {/* The dry run first (nothing is saved); only then does the merge button work. */}
+        {merge.blockers.length === 0 && !merge.summary && <button className="button secondary" type="button" disabled={busy} onClick={() => void run(async () => {
+          const response = await fetch("/api/auth/merge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ticket: merge.ticket, preview: true }) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(typeof data.error === "string" ? translateMessage(data.error, locale) : mw.failed);
+          setMerge({ ...merge, blockers: Array.isArray(data.blockers) ? data.blockers : [], summary: data.summary });
+        })}>{busy ? pv.previewing : pv.preview}</button>}
+        {merge.blockers.length === 0 && merge.summary && <button className="button" type="button" disabled={busy} onClick={() => void run(async () => {
+          const response = await fetch("/api/auth/merge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ticket: merge.ticket }) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(typeof data.error === "string" ? translateMessage(data.error, locale) : mw.failed);
+          finish(data);
+        })}>{busy ? c.checking : mw.merge}</button>}
+        <button className="button secondary" type="button" disabled={busy} onClick={() => void run(async () => {
+          const response = await fetch("/api/auth/merge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ticket: merge.ticket, decline: true }) });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(typeof data.error === "string" ? translateMessage(data.error, locale) : mw.failed);
+          finish(data);
+        })}>{mw.skip}</button>
       </div>}
 
       {step === "password" && <form className="form" onSubmit={savePassword}>

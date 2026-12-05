@@ -72,7 +72,7 @@ export function StaffWorkspace({ requests, projects }: { requests: RequestRecord
     <div className="container page-shell">
       <div className="section-head">
         <div><span className="eyebrow">{t("staffRole")}</span><h1 className="page-title">{t("dashboard")}</h1><p className="muted">{t("staffScopeDescription")}</p></div>
-        <AccountSessionActions redirectTo="/staff/login" />
+        <AccountSessionActions redirectTo="/login" />
       </div>
       <div className="dashboard-grid">
         <div className="metric"><strong>{requests.filter((request) => request.status === "NEW").length}</strong><span>{t("newRequests")}</span></div>

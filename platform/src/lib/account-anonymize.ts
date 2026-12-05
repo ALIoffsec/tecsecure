@@ -43,37 +43,46 @@ export async function anonymizeAccount(userId: string, actorId: string): Promise
       });
       if (blockers.length) return { ok: false as const, blockers };
 
-      const phone = user.phone ? normalizePhone(user.phone) : null;
-      await tx.user.update({
-        where: { id: userId },
-        data: {
-          name: "O‘chirilgan foydalanuvchi", email: `deleted-${userId}@deleted.invalid`, phone: null, phoneVerifiedAt: null,
-          telegramChatId: null, telegramLinkToken: null, telegramLinkExpiresAt: null,
-          twoFactorSecret: null, twoFactorEnabledAt: null, twoFactorBackupCodes: [], twoFactorLastStep: null,
-          passwordHash, active: false, deletedAt: new Date()
-        }
-      });
-      await tx.session.deleteMany({ where: { userId } });
-      await tx.oAuthAccount.deleteMany({ where: { userId } });
-      const contacts = [user.email, phone].filter((value): value is string => Boolean(value));
-      await tx.otpCode.deleteMany({
-        where: { OR: [{ target: { in: contacts } }, { target: { startsWith: `${userId}:` } }, { target: { startsWith: `reauth:${userId}:` } }, { target: { startsWith: `verify:${userId}:` } }] }
-      });
-      if (phone) await tx.phoneVerification.deleteMany({ where: { phone } });
-      await tx.serviceRequest.updateMany({
-        where: { customerId: userId },
-        data: { customerId: null, name: "Deleted account", phone: "", email: null, organizationName: null, city: null, location: null, description: "[Request details removed after account deletion]", budgetRange: null, preferredContactTime: null }
-      });
-      await tx.project.updateMany({ where: { customerId: userId }, data: { customerId: null, name: "Archived customer project", notes: null, city: null } });
-      await tx.portalMessage.updateMany({ where: { conversation: { customerId: userId } }, data: { body: "[Message content removed after account deletion]" } });
-      await tx.portalConversation.updateMany({ where: { customerId: userId }, data: { customerId: null, customerName: "Deleted account", customerPhone: null, subject: "Archived conversation" } });
-      await tx.organizationMember.deleteMany({ where: { userId } });
-      await tx.notification.deleteMany({ where: { userId } });
-      await tx.auditLog.create({ data: { actorId, action: "USER_DELETED", entity: "User", entityId: userId, metadata: { by: actorId === userId ? "self" : "staff" } } });
+      await closeAccountInTx(tx, user, passwordHash, actorId, { by: actorId === userId ? "self" : "staff" });
       return { ok: true as const };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") return { ok: false, conflict: true };
     throw error;
   }
+}
+
+/**
+ * Closes an account inside the caller's transaction: the person's details and every way to sign in are removed,
+ * money and learning records stay. The caller has checked the blockers (anonymizeAccount, mergeAccounts).
+ */
+export async function closeAccountInTx(tx: Prisma.TransactionClient, user: { id: string; email: string; phone: string | null }, passwordHash: string, actorId: string, metadata: Prisma.InputJsonObject): Promise<void> {
+  const userId = user.id;
+  const phone = user.phone ? normalizePhone(user.phone) : null;
+  await tx.user.update({
+    where: { id: userId },
+    data: {
+      name: "O‘chirilgan foydalanuvchi", email: `deleted-${userId}@deleted.invalid`, phone: null, phoneVerifiedAt: null,
+      telegramChatId: null, telegramLinkToken: null, telegramLinkExpiresAt: null,
+      twoFactorSecret: null, twoFactorEnabledAt: null, twoFactorBackupCodes: [], twoFactorLastStep: null,
+      passwordHash, active: false, deletedAt: new Date()
+    }
+  });
+  await tx.session.deleteMany({ where: { userId } });
+  await tx.oAuthAccount.deleteMany({ where: { userId } });
+  const contacts = [user.email, phone].filter((value): value is string => Boolean(value));
+  await tx.otpCode.deleteMany({
+    where: { OR: [{ target: { in: contacts } }, { target: { startsWith: `${userId}:` } }, { target: { startsWith: `reauth:${userId}:` } }, { target: { startsWith: `verify:${userId}:` } }] }
+  });
+  if (phone) await tx.phoneVerification.deleteMany({ where: { phone } });
+  await tx.serviceRequest.updateMany({
+    where: { customerId: userId },
+    data: { customerId: null, name: "Deleted account", phone: "", email: null, organizationName: null, city: null, location: null, description: "[Request details removed after account deletion]", budgetRange: null, preferredContactTime: null }
+  });
+  await tx.project.updateMany({ where: { customerId: userId }, data: { customerId: null, name: "Archived customer project", notes: null, city: null } });
+  await tx.portalMessage.updateMany({ where: { conversation: { customerId: userId } }, data: { body: "[Message content removed after account deletion]" } });
+  await tx.portalConversation.updateMany({ where: { customerId: userId }, data: { customerId: null, customerName: "Deleted account", customerPhone: null, subject: "Archived conversation" } });
+  await tx.organizationMember.deleteMany({ where: { userId } });
+  await tx.notification.deleteMany({ where: { userId } });
+  await tx.auditLog.create({ data: { actorId, action: "USER_DELETED", entity: "User", entityId: userId, metadata } });
 }

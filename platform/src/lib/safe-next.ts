@@ -4,6 +4,8 @@
  */
 
 /** First path segments of customer pages (folders under src/app). "" is the home page. */
+import { staffNextPath } from "./staff-area";
+
 const ALLOWED_SECTIONS = new Set([
   "", "about", "careers", "cart", "consultation", "contact", "cybersecurity", "estimate", "install", "learning",
   "licenses", "monitoring", "news", "portal", "privacy", "products", "request-quote", "request-service", "ru", "s",
@@ -38,9 +40,9 @@ export function isStaffRole(role: SignedInRole): boolean {
   return role === "STAFF" || role === "ADMIN" || role === "FOUNDER";
 }
 
-/** Staff always land in the admin panel; a customer goes to the asked page or the cabinet. */
+/** Staff land in the admin panel (or the admin page / staff app they asked for); a customer goes to the asked page or the cabinet. */
 export function landingFor(role: SignedInRole, next: unknown): string {
-  return isStaffRole(role) ? "/admin" : safeNext(next, "/portal");
+  return isStaffRole(role) ? staffNextPath(next) ?? "/admin" : safeNext(next, "/portal");
 }
 
 /** The sign-in page address that brings the person back to `path` afterwards. */

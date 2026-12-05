@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSitePreferences } from "@/components/site-preferences";
 import { SiteDialog } from "@/components/site-dialog";
@@ -15,11 +15,18 @@ import { TwoFactorSettings } from "@/components/two-factor";
 import { useReauth } from "@/components/reauth-dialog";
 import { deletionBlockerText, type DeletionBlocker } from "@/lib/account-rules";
 import { translateMessage } from "@/lib/server-messages";
+import type { PasswordSetState } from "@/lib/password-set";
+import { PasswordSetForm, EmailVerifyForm } from "@/components/password-set-form";
+import { MergeOfferBanner, OAuthConnections } from "./sign-in-ways";
 
 export type SettingsState = {
   /** `email` is null for a stand-in address; `storedEmail` is what is saved, sent back unchanged when the person leaves email empty. */
   name: string; email: string | null; storedEmail: string; phone: string | null; phoneVerified: boolean; staff: boolean;
   twoFactor: boolean; telegram: boolean; providers: string[];
+  /** "change" with the old password, or "set" (after the email is real and proved) for Telegram, phone and OAuth accounts. */
+  password: PasswordSetState;
+  /** OAuth services configured now, and the ones linked to this account (connect / disconnect). */
+  oauthAvailable: { id: string; name: string }[]; oauthLinked: string[];
 };
 
 const words = {
@@ -111,6 +118,7 @@ export function ProfileSettings({ state }: { state: SettingsState }) {
   const [notice, setNotice] = useState("");
   return <>
     <SettingsTitle text={w.profile} />
+    {!state.staff && <MergeOfferBanner />}
     {notice && <p className="notice" role="status">{notice}</p>}
     <section className="cab-settings-section">
       <ul className="cab-group">
@@ -164,9 +172,11 @@ function ProfileDialog({ state, onClose }: { state: SettingsState; onClose: (don
 }
 
 /** Ways to sign in, then protection: two-step sign-in (with its backup codes) and other devices. */
-export function SecuritySettings({ state }: { state: SettingsState }) {
+export function SecuritySettings({ state, oauthReturn = "/portal/settings/security" }: { state: SettingsState; oauthReturn?: string }) {
   const { locale } = useSitePreferences();
   const w = words[locale];
+  const pw = passwordWords[locale];
+  const router = useRouter();
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [others, setOthers] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
@@ -187,17 +197,24 @@ export function SecuritySettings({ state }: { state: SettingsState }) {
   }
   return <>
     <SettingsTitle text={w.security} />
+    {!state.staff && <MergeOfferBanner />}
     {notice && <p className="notice" role="status">{notice}</p>}
     {error && <p className="notice error" role="alert">{error}</p>}
     <section className="cab-settings-section" aria-labelledby="settings-methods">
       <h2 id="settings-methods">{w.methods}</h2>
       <ul className="cab-group">
-        <Row title={w.password} state={w.passwordLine}><button type="button" className="button secondary" onClick={() => setPasswordOpen(true)}>{w.change}<span className="sr-only"> · {w.password}</span></button></Row>
+        {state.password === "change"
+          ? <Row title={w.password} state={w.passwordLine}><button type="button" className="button secondary" onClick={() => setPasswordOpen(true)}>{w.change}<span className="sr-only"> · {w.password}</span></button></Row>
+          : <Row title={w.password} state={pw[state.password]}>
+            {state.password === "needsEmail"
+              ? <Link className="button secondary" href="/portal/settings/profile">{pw.addEmail}</Link>
+              : <button type="button" className="button secondary" onClick={() => setPasswordOpen(true)}>{state.password === "set" ? pw.setPassword : pw.checkEmail}</button>}
+          </Row>}
         <Row title={w.phoneCode} state={state.phone ? `${state.phone} · ${state.phoneVerified ? w.verified : w.unverified}` : w.missing}>
           <Link className="button secondary" href="/portal/settings/profile">{state.phone ? w.change : w.add}<span className="sr-only"> · {w.phone}</span></Link>
         </Row>
-        {state.providers.length > 0 && <Row title={w.providers} state={state.providers.map(provider => `${provider} · ${w.linked}`).join(", ")} />}
       </ul>
+      {state.oauthAvailable.length > 0 && <><h3 className="cab-subhead">{w.providers}</h3><Suspense fallback={null}><OAuthConnections available={state.oauthAvailable} linked={state.oauthLinked} returnTo={oauthReturn} /></Suspense></>}
       {!state.staff && <TelegramLinkCard />}
     </section>
     <section className="cab-settings-section" aria-labelledby="settings-protection">
@@ -209,7 +226,9 @@ export function SecuritySettings({ state }: { state: SettingsState }) {
         </Row>
       </ul>
     </section>
-    {passwordOpen && <SiteDialog className="site-dialog cab-dialog" title={w.password} onClose={() => setPasswordOpen(false)}><PasswordChangeForm /></SiteDialog>}
+    {passwordOpen && <SiteDialog className="site-dialog cab-dialog" title={state.password === "set" ? pw.setPassword : state.password === "needsEmailCheck" ? pw.checkEmail : w.password} onClose={() => setPasswordOpen(false)}>
+      {state.password === "change" ? <PasswordChangeForm /> : state.password === "needsEmailCheck" ? <EmailVerifyForm onDone={() => router.refresh()} /> : <PasswordSetForm onDone={() => { setPasswordOpen(false); setNotice(pw.done); router.refresh(); }} />}
+    </SiteDialog>}
   </>;
 }
 
@@ -323,3 +342,9 @@ export function AccountSettings({ state }: { state: SettingsState }) {
     {dialog}
   </>;
 }
+
+const passwordWords = {
+  uz: { set: "Parol o‘rnatilmagan: email va parol bilan kirish uchun o‘rnating", needsEmail: "Parol o‘rnatish uchun avval haqiqiy email kiriting", needsEmailCheck: "Parol o‘rnatish uchun avval emailni tasdiqlang", change: "", setPassword: "Parol o‘rnatish", addEmail: "Email kiritish", checkEmail: "Emailni tasdiqlash", done: "Parol o‘rnatildi. Endi email va parol bilan ham kira olasiz." },
+  ru: { set: "Пароль не задан: задайте, чтобы входить по email и паролю", needsEmail: "Чтобы задать пароль, сначала укажите настоящий email", needsEmailCheck: "Чтобы задать пароль, сначала подтвердите email", change: "", setPassword: "Задать пароль", addEmail: "Указать email", checkEmail: "Подтвердить email", done: "Пароль задан. Теперь можно входить и по email с паролем." },
+  en: { set: "No password yet: set one to sign in with email and password", needsEmail: "To set a password, first add a real email", needsEmailCheck: "To set a password, first confirm your email", change: "", setPassword: "Set a password", addEmail: "Add an email", checkEmail: "Confirm email", done: "Password set. You can now also sign in with email and password." }
+} as const;

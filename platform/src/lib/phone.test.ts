@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decidePhoneSignIn, normalizePhone, phoneOwner, type PhoneHolder } from "./phone";
+import { decidePhoneSignIn, normalizePhone, phoneOwner, type PhoneHolder, attachProvedPhoneToChatAccount, telegramPhoneConflict, phoneSignInAllowed } from "./phone";
 
 const P = "+998901234567";
 let next = 0;
@@ -24,9 +24,9 @@ test("one proved and one only typed: the proved one, the other is ignored", () =
   assert.deepEqual(decidePhoneSignIn([unproved(), owner], P), { kind: "signIn", userId: owner.id });
 });
 
-test("a blocked proved account goes to review, not to a new account", () => {
-  assert.deepEqual(decidePhoneSignIn([account({ active: false })], P), { kind: "review" });
-  assert.deepEqual(decidePhoneSignIn([account({ active: false }), unproved()], P), { kind: "review" });
+test("a blocked proved account stays blocked, never a new account", () => {
+  assert.deepEqual(decidePhoneSignIn([account({ active: false })], P), { kind: "blocked" });
+  assert.deepEqual(decidePhoneSignIn([account({ active: false }), unproved()], P), { kind: "blocked" });
 });
 
 test("two proved accounts go to review", () => {
@@ -44,7 +44,9 @@ test("only typed, never proved: the person chooses, nothing opens by itself", ()
 
 test("other numbers, staff, deleted accounts and spellings are compared properly", () => {
   assert.deepEqual(decidePhoneSignIn([account({ phone: "+998901234568" })], P), { kind: "create" });
-  assert.deepEqual(decidePhoneSignIn([account({ role: "STAFF" })], P), { kind: "create" });
+  // A staff member who proved the number signs in on the common page (with two-step sign-in, see phoneSignInAllowed).
+  const staff = account({ role: "STAFF" });
+  assert.deepEqual(decidePhoneSignIn([staff], P), { kind: "signIn", userId: staff.id });
   assert.deepEqual(decidePhoneSignIn([account({ deletedAt: new Date() })], P), { kind: "create" });
   const typedWithSpaces = account({ phone: "90 123 45 67" });
   assert.deepEqual(decidePhoneSignIn([typedWithSpaces], P), { kind: "signIn", userId: typedWithSpaces.id });
@@ -70,4 +72,36 @@ test("a phone is shown with its middle hidden", async () => {
   assert.equal(maskPhone("998 90 123 45 12"), "+998 90 *** ** 12");
   assert.equal(maskPhone("+7 495 123 45 67"), "*** 67");
   assert.equal(maskPhone(null), null);
+});
+
+test("a number proved in Telegram joins the account that chat already opened, not a new one", () => {
+  const chat = { id: "tg", role: "CUSTOMER", active: true, deletedAt: null, phone: null, phoneVerifiedAt: null };
+  assert.equal(attachProvedPhoneToChatAccount(chat, false), true);
+  // Someone else already proved the number: it stays theirs.
+  assert.equal(attachProvedPhoneToChatAccount(chat, true), false);
+  // The chat's account already proved another number: a merge, not a silent change.
+  assert.equal(attachProvedPhoneToChatAccount({ ...chat, phone: "+998901112233", phoneVerifiedAt: new Date() }, false), false);
+  // Blocked, deleted or staff accounts are never given a number this way.
+  assert.equal(attachProvedPhoneToChatAccount({ ...chat, active: false }, false), false);
+  assert.equal(attachProvedPhoneToChatAccount({ ...chat, deletedAt: new Date() }, false), false);
+  assert.equal(attachProvedPhoneToChatAccount({ ...chat, role: "STAFF" }, false), false);
+  assert.equal(attachProvedPhoneToChatAccount(null, false), false);
+});
+
+test("a number owned by one live account and a Telegram chat of another: a merge offer, not a silent move or sign-in", () => {
+  const chat = { id: "tg", role: "CUSTOMER", active: true, deletedAt: null, phone: null, phoneVerifiedAt: null };
+  assert.equal(telegramPhoneConflict(chat, "owner"), "tg");
+  // The number is never put on the chat's account while another account proved it.
+  assert.equal(attachProvedPhoneToChatAccount(chat, true), false);
+  assert.equal(telegramPhoneConflict(chat, "tg"), null);
+  assert.equal(telegramPhoneConflict(chat, null), null);
+  assert.equal(telegramPhoneConflict({ ...chat, role: "STAFF" }, "owner"), null);
+  assert.equal(telegramPhoneConflict({ ...chat, active: false }, "owner"), null);
+  assert.equal(telegramPhoneConflict(null, "owner"), null);
+});
+
+test("staff sign in with a phone code only with two-step sign-in on", () => {
+  assert.equal(phoneSignInAllowed({ role: "CUSTOMER", twoFactor: false }), true);
+  assert.equal(phoneSignInAllowed({ role: "STAFF", twoFactor: false }), false);
+  assert.equal(phoneSignInAllowed({ role: "ADMIN", twoFactor: true }), true);
 });

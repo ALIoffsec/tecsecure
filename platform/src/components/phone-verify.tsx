@@ -1,5 +1,7 @@
 "use client";
 
+import { translateMessage } from "@/lib/server-messages";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useSitePreferences } from "./site-preferences";
@@ -29,7 +31,9 @@ export function PhoneVerify() {
     try {
       const response = await fetch("/api/account/phone", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) { setError(data.code === "UNSUPPORTED_PHONE" ? c.unsupported : data.error ?? t("requestFailed")); return null; }
+      // The number belongs to another account of this person: the merge offer appears in the settings.
+      if (data.code === "MERGE_OFFERED") window.dispatchEvent(new Event("tecsecure-merge-offer"));
+      if (!response.ok) { setError(data.code === "UNSUPPORTED_PHONE" ? c.unsupported : typeof data.error === "string" ? translateMessage(data.error, locale) : t("requestFailed")); return null; }
       return data;
     } catch {
       setError(t("serverUnavailable"));

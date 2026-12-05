@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { normalizePhone } from "@/lib/otp";
+import { normalizePhone, otpChannels, telegramAvailable } from "@/lib/otp";
+import { canDisconnect, signInMethods } from "@/lib/sign-in-methods";
 import { endOtherSessions, getCurrentUser } from "@/lib/auth";
 import { notifySecurityChange, requireReauth } from "@/lib/reauth";
 import { prisma } from "@/lib/prisma";
@@ -34,7 +35,7 @@ export async function PATCH(request: Request) {
   // Email and phone are what password reset and phone sign-in trust, so changing either needs the current
   // password: a stolen session alone must not be able to point the account at someone else's inbox or number.
   const { currentPassword, ...changes } = parsed.data;
-  const account = await prisma.user.findUnique({ where: { id: actor.id }, select: { email: true, phone: true, passwordHash: true } });
+  const account = await prisma.user.findUnique({ where: { id: actor.id }, select: { email: true, phone: true, passwordHash: true, phoneVerifiedAt: true, passwordSet: true, telegramChatId: true, oauthAccounts: { select: { provider: true } } } });
   if (!account) return Response.json({ error: "Kirish talab qilinadi." }, { status: 401 });
   const samePhone = (account.phone ? normalizePhone(account.phone) ?? account.phone : null) === (changes.phone ? normalizePhone(changes.phone) ?? changes.phone : null);
   const sensitive = changes.email !== account.email || !samePhone;
@@ -46,6 +47,17 @@ export async function PATCH(request: Request) {
   const phone = samePhone ? account.phone : changes.phone ? normalizePhone(changes.phone) : null;
   if (!samePhone && changes.phone && !phone) {
     return Response.json({ error: "Telefon raqamini +998 XX XXX XX XX ko‘rinishida kiriting.", code: "BAD_PHONE" }, { status: 400 });
+  }
+  // A proved number that is the last way into the account cannot be removed or replaced.
+  if (!samePhone && account.phoneVerifiedAt) {
+    const [channels, telegram] = await Promise.all([otpChannels(), telegramAvailable()]);
+    const methods = signInMethods({
+      passwordSet: account.passwordSet, realEmail: !isReservedEmail(changes.email) && !changes.email.endsWith(".invalid"), phoneVerified: true,
+      phoneCodes: channels.sms || telegram, telegram: Boolean(account.telegramChatId), oauth: account.oauthAccounts.map(item => item.provider)
+    });
+    if (!canDisconnect(methods, "phone") && methods.includes("phone")) {
+      return Response.json({ error: "Bu hisobga kirishning oxirgi usuli. Avval boshqa usulni ulang.", code: "LAST_METHOD" }, { status: 409 });
+    }
   }
   if (sensitive) {
     if (!(await checkRateLimit("profile-password", actor.id, 10, 15 * 60 * 1000))) {
@@ -61,7 +73,8 @@ export async function PATCH(request: Request) {
       const user = await tx.user.update({
         where: { id: actor.id },
         // A new number has not been proved yet.
-        data: { ...changes, phone, ...(!samePhone ? { phoneVerifiedAt: null } : {}) },
+        // A new number or address has not been proved yet.
+        data: { ...changes, phone, ...(!samePhone ? { phoneVerifiedAt: null } : {}), ...(changes.email !== account.email ? { emailVerifiedAt: null } : {}) },
         select: { id: true, name: true, email: true, phone: true, phoneVerifiedAt: true, role: true }
       });
       await tx.auditLog.create({

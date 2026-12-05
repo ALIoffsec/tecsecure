@@ -5,6 +5,7 @@ import { beginSignIn } from "@/lib/two-factor";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { loginSchema } from "@/lib/validation";
+import { blockedResponse, holderState } from "@/lib/sign-in-identity";
 
 export const runtime = "nodejs";
 const dummyPasswordHash = bcrypt.hash("not-a-valid-user-password", 12);
@@ -32,14 +33,14 @@ export async function POST(request: Request) {
     const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
     const passwordHash = user?.passwordHash ?? await dummyPasswordHash;
     const passwordMatches = await bcrypt.compare(parsed.data.password, passwordHash);
+    // Only after the right password does a blocked account learn that it is blocked (no account probing).
+    if (user && passwordMatches && holderState(user) === "blocked") return blockedResponse();
     const valid = Boolean(user?.active && !user.deletedAt && passwordMatches);
     if (!valid || !user) {
       return Response.json({ error: "Email yoki parol noto‘g‘ri." }, { status: 401 });
     }
+    // One sign-in page for everyone: the role decides where the person lands (staff: the admin panel only).
     const staffRole = user.role === "ADMIN" || user.role === "STAFF" || user.role === "FOUNDER";
-    if ((parsed.data.audience === "staff" && !staffRole) || (parsed.data.audience === "customer" && staffRole)) {
-      return Response.json({ error: "Bu kirish turi uchun ruxsat yo‘q." }, { status: 403 });
-    }
     // With two-factor on, the password only earns a ticket; the session waits for the authenticator code.
     const started = await beginSignIn(user.id, staffRole);
     if ("twoFactor" in started) return Response.json({ twoFactor: started.twoFactor });

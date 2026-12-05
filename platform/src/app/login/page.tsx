@@ -5,6 +5,7 @@ import { PreviewModeNotice } from "@/components/preview-mode-notice";
 import { isPreviewMode } from "@/lib/preview-mode";
 import { pageMetadata } from "@/lib/structured-data";
 import { landingFor, safeNextPath } from "@/lib/safe-next";
+import { staffNextPath } from "@/lib/staff-area";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,8 @@ export const metadata = { ...pageMetadata({
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string | string[] }> }) {
   if (isPreviewMode) return <div className="container page-shell"><PreviewModeNotice /></div>;
   const { next } = await searchParams;
-  const redirectTo = safeNextPath(next) ?? undefined;
+  // A customer page, or (for staff) an admin page or the staff app; anything else is dropped.
+  const redirectTo = safeNextPath(next) ?? staffNextPath(next) ?? undefined;
   const user = await getCurrentUser();
   if (user) redirect(landingFor(user.role, redirectTo));
   return <div className="container page-shell"><AuthForm mode="login" redirectTo={redirectTo} /></div>;

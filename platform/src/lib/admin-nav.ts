@@ -34,6 +34,7 @@ export const adminNavGroups: Record<AdminNavGroup, Words> = {
 
 export const adminNav: AdminNavItem[] = [
   { key: "overview", group: "home", href: "/admin", icon: "home", tone: "blue", access: "staff", label: { uz: "Umumiy holat", ru: "Обзор", en: "Overview" } },
+  { key: "account", group: "home", href: "/admin/account", icon: "shield", tone: "grey", access: "staff", label: { uz: "Hisobim", ru: "Мой аккаунт", en: "My account" } },
 
   { key: "crm", group: "crm", href: "/admin/crm", icon: "users", tone: "violet", access: "staff", label: { uz: "Bugun va voronka", ru: "Сегодня и воронка", en: "Today & pipeline" } },
   { key: "inbox", group: "crm", href: "/admin/inbox", icon: "mail", tone: "teal", access: "staff", badge: "inbox", label: { uz: "Xabarlar", ru: "Сообщения", en: "Messages" } },

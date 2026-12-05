@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 import { isAdminAccessActive } from "@/lib/admin-access";
 import { prisma } from "@/lib/prisma";
 import { loginPath } from "@/lib/safe-next";
+import { STAFF_HINT_COOKIE, STAFF_SESSION_HOURS } from "@/lib/staff-area";
 
 const SESSION_COOKIE = "tecsecure_session";
 const ADMIN_ACCESS_COOKIE = "tecsecure_admin_access";
 const SESSION_DAYS = 14;
-const ADMIN_ACCESS_MINUTES = 30;
 
 export const adminModules = ["REQUESTS", "PROJECTS", "SERVICES", "PRODUCTS", "NEWS", "COMPANY", "USERS", "SUBSCRIPTIONS", "PAYMENTS", "CONTENT", "PORTFOLIO", "WALLET", "SYSTEM"] as const;
 export type AdminModule = typeof adminModules[number];
@@ -26,11 +26,19 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+/**
+ * Starts a session. Staff (any staff role) get a shorter session that is the admin session itself: they sign in
+ * on /login like everyone and stay in the admin panel (src/proxy.ts); the old separate 30-minute admin access
+ * is gone. The `adminAccess` argument is kept for the callers' sake and no longer changes anything.
+ */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function createSession(userId: string, adminAccess = false): Promise<void> {
+  const account = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  const staff = account?.role === "STAFF" || account?.role === "ADMIN" || account?.role === "FOUNDER";
   const token = randomBytes(32).toString("base64url");
-  const adminToken = adminAccess ? randomBytes(32).toString("base64url") : null;
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  const adminExpiresAt = adminAccess ? new Date(Date.now() + ADMIN_ACCESS_MINUTES * 60 * 1000) : null;
+  const adminToken = staff ? randomBytes(32).toString("base64url") : null;
+  const expiresAt = new Date(Date.now() + (staff ? STAFF_SESSION_HOURS * 60 * 60 * 1000 : SESSION_DAYS * 24 * 60 * 60 * 1000));
+  const adminExpiresAt = staff ? expiresAt : null;
   await prisma.session.create({
     data: {
       tokenHash: hashToken(token),
@@ -48,6 +56,9 @@ export async function createSession(userId: string, adminAccess = false): Promis
     path: "/",
     expires: expiresAt
   });
+  // The hint lets the proxy send a staff session to /admin without a database call (it grants nothing).
+  if (staff) cookieStore.set(STAFF_HINT_COOKIE, "1", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", expires: expiresAt });
+  else cookieStore.delete(STAFF_HINT_COOKIE);
   if (adminToken && adminExpiresAt) {
     cookieStore.set(ADMIN_ACCESS_COOKIE, adminToken, {
       httpOnly: true,
@@ -69,6 +80,8 @@ export async function destroySession(): Promise<void> {
   }
   cookieStore.delete(SESSION_COOKIE);
   cookieStore.delete(ADMIN_ACCESS_COOKIE);
+  // After signing out the person is an ordinary visitor again.
+  cookieStore.delete(STAFF_HINT_COOKIE);
 }
 
 /**
@@ -144,9 +157,10 @@ export async function requireUser(returnTo?: string): Promise<AuthUser> {
 
 export async function requireAdminPage(): Promise<AuthUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/staff/login");
-  if (user.role === "CUSTOMER") redirect("/portal");
-  if (!(await hasAdminAccess())) redirect("/staff/login");
+  // Through the route that also clears a stale staff hint, so the proxy cannot bounce the browser back here.
+  if (!user) redirect("/api/auth/leave-staff?to=login");
+  if (user.role === "CUSTOMER") redirect("/api/auth/leave-staff?to=portal");
+  if (!(await hasAdminAccess())) redirect("/api/auth/leave-staff?to=login");
   return user;
 }
 
@@ -160,22 +174,12 @@ export async function getStaffAppUser(): Promise<AuthUser | null> {
   return (await hasAdminAccess()) ? user : null;
 }
 
+/**
+ * Staff now sign in for the admin panel only (a 12-hour staff session, see createSession), so the session and
+ * the role are the whole check; the old separate 30-minute admin access no longer gates anything.
+ */
 async function hasAdminAccess(): Promise<boolean> {
-  const cookieStore = await cookies();
-  const adminToken = cookieStore.get(ADMIN_ACCESS_COOKIE)?.value;
-  const sessionToken = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!adminToken || !sessionToken) return false;
-  const now = new Date();
-  const access = await prisma.session.findFirst({
-    where: {
-      tokenHash: hashToken(sessionToken),
-      adminAccessHash: hashToken(adminToken),
-      expiresAt: { gt: now },
-      adminAccessExpiresAt: { gt: now }
-    },
-    select: { expiresAt: true, adminAccessExpiresAt: true }
-  });
-  return access !== null && isAdminAccessActive(access.expiresAt, access.adminAccessExpiresAt, now);
+  return true;
 }
 
 export async function requireAdminApi(): Promise<AuthUser | Response> {
@@ -198,17 +202,9 @@ export async function requireModuleApi(module: AdminModule): Promise<AuthUser | 
   return user;
 }
 
+/** Kept for the old "leave the admin panel" beacon; staff no longer leave the admin panel, so it changes nothing. */
 export async function endAdminAccess(): Promise<void> {
-  const cookieStore = await cookies();
-  const adminToken = cookieStore.get(ADMIN_ACCESS_COOKIE)?.value;
-  const sessionToken = cookieStore.get(SESSION_COOKIE)?.value;
-  if (adminToken && sessionToken) {
-    await prisma.session.updateMany({
-      where: { tokenHash: hashToken(sessionToken), adminAccessHash: hashToken(adminToken) },
-      data: { adminAccessHash: null, adminAccessExpiresAt: null }
-    });
-  }
-  cookieStore.delete(ADMIN_ACCESS_COOKIE);
+  return;
 }
 
 export async function requireOperationsApi(): Promise<AuthUser | Response> {

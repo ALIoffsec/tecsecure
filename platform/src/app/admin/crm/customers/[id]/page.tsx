@@ -11,5 +11,7 @@ export default async function AdminCrmCustomerPage({ params }: { params: Promise
   const actor = await requireAdminPage();
   const data = await crmCustomer(actor, (await params).id);
   if (!data) notFound();
-  return <AdminCrmCustomer data={data} />;
+  // Merging accounts is for founders and admins only (the API checks it again).
+  const canMerge = actor.role === "ADMIN" || actor.role === "FOUNDER";
+  return <AdminCrmCustomer data={data} canMerge={canMerge} />;
 }

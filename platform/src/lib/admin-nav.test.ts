@@ -14,7 +14,7 @@ test("every item has its own URL and a name in all three languages, none joined 
 test("staff see only what their modules cover; admins see everything; customers nothing", () => {
   const keys = (actor: { role: string; permissions: string[] }) => visibleNav(actor).flatMap(group => group.items.map(item => item.key));
   const news = keys({ role: "STAFF", permissions: ["NEWS"] });
-  assert.deepEqual(news, ["overview", "crm", "inbox", "news"]);
+  assert.deepEqual(news, ["overview", "account", "crm", "inbox", "news"]);
   const admin = keys({ role: "ADMIN", permissions: [] });
   assert.equal(admin.length, adminNav.length);
   assert.deepEqual(keys({ role: "CUSTOMER", permissions: ["NEWS"] }), []);

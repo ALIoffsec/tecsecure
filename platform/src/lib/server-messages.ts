@@ -5,7 +5,25 @@ import type { Locale } from "./messages";
  * reach the customer, so one source text stays in the API and every language still reads correctly.
  * A text that is not listed falls back to the original rather than to nothing.
  */
+import { mergeBlockerText } from "./account-merge-rules";
+
 const dictionary: Record<string, { ru: string; en: string }> = {
+  "Avval birlashtirishni oldindan ko‘ring.": { ru: "Сначала посмотрите предпросмотр объединения.", en: "Preview the merge first." },
+  "Taklif muddati tugagan. Qaytadan urinib ko‘ring.": { ru: "Срок предложения истёк. Попробуйте ещё раз.", en: "The offer expired. Please try again." },
+  "Hozir birlashtirib bo‘lmadi. Qayta urinib ko‘ring.": { ru: "Сейчас объединить не удалось. Попробуйте ещё раз.", en: "Could not merge right now. Please try again." },
+  "Bu raqam boshqa hisobda tasdiqlangan. Yordamga yozing.": { ru: "Этот номер подтверждён в другом аккаунте. Напишите в поддержку.", en: "This number is confirmed on another account. Please contact support." },
+  "Bu raqam boshqa hisobingizga bog‘langan. Hisoblarni birlashtirishingiz mumkin.": { ru: "Этот номер привязан к другому вашему аккаунту. Аккаунты можно объединить.", en: "This number belongs to another account of yours. You can merge the accounts." },
+  "Bu hisobga kirishning oxirgi usuli. Avval boshqa usulni ulang.": { ru: "Это последний способ входа в аккаунт. Сначала подключите другой.", en: "This is the last way into the account. Connect another one first." },
+  "Bu xizmat ulanmagan.": { ru: "Этот сервис не подключён.", en: "This service is not set up." },
+  "Ruxsat yo‘q.": { ru: "Нет доступа.", en: "Not allowed." },
+  "Hisob bloklangan. Yordamga yozing.": { ru: "Аккаунт заблокирован. Напишите в поддержку.", en: "The account is blocked. Please contact support." },
+  "Avval profilga haqiqiy email manzilingizni kiriting.": { ru: "Сначала укажите в профиле настоящий email.", en: "First add your real email address to the profile." },
+  "Avval emailni kod bilan tasdiqlang.": { ru: "Сначала подтвердите email кодом.", en: "First confirm your email with a code." },
+  "Parol allaqachon o‘rnatilgan. Uni joriy parol bilan o‘zgartiring.": { ru: "Пароль уже задан. Измените его, указав текущий пароль.", en: "A password is already set. Change it with the current password." },
+  "Parol allaqachon o‘rnatilgan.": { ru: "Пароль уже задан.", en: "A password is already set." },
+  "Email yuborish hozircha sozlanmagan.": { ru: "Отправка email пока не настроена.", en: "Sending email is not set up yet." },
+  "Email o‘zgargan. Kodni qaytadan oling.": { ru: "Email изменился. Запросите код заново.", en: "The email changed. Request a new code." },
+  "Qayta urinib ko‘ring.": { ru: "Попробуйте ещё раз.", en: "Please try again." },
   "Sinovni xodim ochadi: “Obuna so‘rash” orqali yozing.": { ru: "Пробный период открывает сотрудник: напишите через «Запросить подписку».", en: "Staff open the trial: write through “Ask for a subscription”." },
   "Tashkilotni tanlang.": { ru: "Выберите организацию.", en: "Choose an organisation." },
   "Tashkilot topilmadi.": { ru: "Организация не найдена.", en: "Organisation not found." },
@@ -207,6 +225,11 @@ const patterns: { match: RegExp; ru: (found: RegExpExecArray) => string; en: (fo
     en: found => `Too many attempts. Try again in ${found[1]} min.`
   }
 ];
+
+// The merge blockers are written in three languages next to their rules.
+for (const key of Object.keys(mergeBlockerText.uz) as (keyof typeof mergeBlockerText.uz)[]) {
+  dictionary[mergeBlockerText.uz[key]] ??= { ru: mergeBlockerText.ru[key], en: mergeBlockerText.en[key] };
+}
 
 export function translateMessage(text: string, locale: Locale): string {
   if (locale === "uz") return text;

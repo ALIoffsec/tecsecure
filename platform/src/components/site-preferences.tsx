@@ -249,7 +249,7 @@ export function SiteFooter({ effect = true }: { effect?: boolean }) {
           </nav>
           <nav aria-label={f.footerCompany}>
             <h2>{f.footerCompany}</h2>
-            <Link className="footer-join" href="/careers">{t("navCareers")}</Link><Link href="/privacy">{t("privacyPolicy")}</Link><Link href="/terms">{t("termsOfUse")}</Link><Link href="/staff/login">{t("staffLogin")}</Link>
+            <Link className="footer-join" href="/careers">{t("navCareers")}</Link><Link href="/privacy">{t("privacyPolicy")}</Link><Link href="/terms">{t("termsOfUse")}</Link><Link href="/login">{t("staffLogin")}</Link>
           </nav>
         </div>
         <div className="container footer-inner">

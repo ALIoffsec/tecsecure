@@ -5,7 +5,7 @@
 export type LedgerFilter = "all" | "in" | "out" | "tec";
 export const LEDGER_FILTERS: LedgerFilter[] = ["all", "in", "out", "tec"];
 
-const IN = ["DEPOSIT", "ORDER_REFUND"];
+const IN = ["DEPOSIT", "ORDER_REFUND", "MERGE_IN"];
 const TEC = ["TEC_PURCHASE"];
 
 /** "+" for money that came in, "−" for money that went out. A refused or cancelled request moved nothing. */
@@ -33,7 +33,7 @@ export function shortfallMinor(balanceMinor: number, costMinor: number): number 
 }
 
 export const ledgerNames: Record<"uz" | "ru" | "en", Record<string, string>> = {
-  uz: { DEPOSIT: "Hamyonni to‘ldirish", WITHDRAWAL: "Pul yechish", TEC_PURCHASE: "TEC sotib olish", ORDER_PAYMENT: "Buyurtma uchun to‘lov", ORDER_REFUND: "Buyurtma puli qaytarildi", LEARNING_SUBSCRIPTION: "Ta’lim obunasi", PROMOTION: "Do‘kon reklamasi", OTHER: "Boshqa harakat" },
-  ru: { DEPOSIT: "Пополнение кошелька", WITHDRAWAL: "Вывод денег", TEC_PURCHASE: "Покупка TEC", ORDER_PAYMENT: "Оплата заказа", ORDER_REFUND: "Возврат за заказ", LEARNING_SUBSCRIPTION: "Подписка на обучение", PROMOTION: "Реклама магазина", OTHER: "Другая операция" },
-  en: { DEPOSIT: "Wallet top-up", WITHDRAWAL: "Withdrawal", TEC_PURCHASE: "TEC purchase", ORDER_PAYMENT: "Order payment", ORDER_REFUND: "Order refund", LEARNING_SUBSCRIPTION: "Learning plan", PROMOTION: "Shop promotion", OTHER: "Other entry" }
+  uz: { MERGE_IN: "Birlashtirilgan hisobdan o‘tkazma", MERGE_OUT: "Asosiy hisobga o‘tkazma (birlashtirish)", DEPOSIT: "Hamyonni to‘ldirish", WITHDRAWAL: "Pul yechish", TEC_PURCHASE: "TEC sotib olish", ORDER_PAYMENT: "Buyurtma uchun to‘lov", ORDER_REFUND: "Buyurtma puli qaytarildi", LEARNING_SUBSCRIPTION: "Ta’lim obunasi", PROMOTION: "Do‘kon reklamasi", OTHER: "Boshqa harakat" },
+  ru: { MERGE_IN: "Перевод из объединённого аккаунта", MERGE_OUT: "Перевод в основной аккаунт (объединение)", DEPOSIT: "Пополнение кошелька", WITHDRAWAL: "Вывод денег", TEC_PURCHASE: "Покупка TEC", ORDER_PAYMENT: "Оплата заказа", ORDER_REFUND: "Возврат за заказ", LEARNING_SUBSCRIPTION: "Подписка на обучение", PROMOTION: "Реклама магазина", OTHER: "Другая операция" },
+  en: { MERGE_IN: "Transfer from a merged account", MERGE_OUT: "Transfer to the main account (merge)", DEPOSIT: "Wallet top-up", WITHDRAWAL: "Withdrawal", TEC_PURCHASE: "TEC purchase", ORDER_PAYMENT: "Order payment", ORDER_REFUND: "Order refund", LEARNING_SUBSCRIPTION: "Learning plan", PROMOTION: "Shop promotion", OTHER: "Other entry" }
 };

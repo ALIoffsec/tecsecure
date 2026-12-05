@@ -1,3 +1,5 @@
+import { releaseDeletedTelegram } from "@/lib/sign-in-identity";
+import { createMergeOffer } from "@/lib/account-merge";
 import { reviewWalletTransaction, WalletReviewError, walletReviewMessages } from "@/lib/wallet-review";
 import { afterMessage } from "@/lib/conversations";
 import { timingSafeEqual } from "node:crypto";
@@ -95,6 +97,8 @@ async function handleLinkCallback(update: TelegramUpdateBody): Promise<void> {
     return;
   }
   const account = await prisma.user.findFirst({ where: { telegramLinkToken: token }, select: { id: true } });
+  // A deleted account does not keep this chat; free it before linking it to the live one.
+  await releaseDeletedTelegram(prisma, chatId);
   try {
     // Linked only while the link is fresh and the account has no Telegram yet; the token works once.
     const linked = await prisma.user.updateMany({
@@ -111,6 +115,16 @@ async function handleLinkCallback(update: TelegramUpdateBody): Promise<void> {
     await sendTelegramMessage(chatId, "Telegram Tecsecure profilingizga ulandi. Admin javoblari va buyurtma holatlarini shu yerda olasiz.");
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      // This chat already belongs to another live account. Being in the chat proves the person holds it, so the
+      // account that asked to link may merge the two (offered on the site; nothing moves here).
+      const holder = await prisma.user.findUnique({ where: { telegramChatId: chatId }, select: { id: true, role: true, active: true, deletedAt: true } });
+      const linker = account ? await prisma.user.findUnique({ where: { id: account.id }, select: { role: true, active: true, deletedAt: true } }) : null;
+      if (account && holder && holder.id !== account.id && holder.role === "CUSTOMER" && holder.active && !holder.deletedAt && linker?.role === "CUSTOMER" && linker.active && !linker.deletedAt) {
+        await createMergeOffer(account.id, holder.id, "telegram");
+        await answerTelegramCallbackQuery(callback.id, "Bu Telegram boshqa hisobingizga ulangan.");
+        await sendTelegramMessage(chatId, "Bu Telegram boshqa Tecsecure hisobingizga ulangan. Saytga qayting: Sozlamalar → Kirish va xavfsizlik bo‘limida “Hisoblarni birlashtirish” taklifi chiqadi.");
+        return;
+      }
       await answerTelegramCallbackQuery(callback.id, "Bu Telegram boshqa profilga ulangan.");
       await sendTelegramMessage(chatId, "Bu Telegram hisobi boshqa profilga ulangan. Avval o‘sha profildan uzing.");
       return;

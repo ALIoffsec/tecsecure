@@ -63,7 +63,7 @@ const uz: SiteCopy = {
     legal: { title: "Hujjatlar", href: "/privacy", links: [
       { href: "/privacy", title: "Maxfiylik siyosati", hint: "Ma’lumotlaringiz qanday saqlanadi" },
       { href: "/terms", title: "Shartlar va yetkazish", hint: "Xarid, yetkazish va to‘lov qoidalari" },
-      { href: "/staff/login", title: "Xodimlar kirishi", hint: "Jamoa uchun boshqaruv paneli" }
+      { href: "/login", title: "Xodimlar kirishi", hint: "Jamoa uchun boshqaruv paneli" }
     ] }
   },
   search: {
@@ -134,7 +134,7 @@ const ru: SiteCopy = {
     legal: { title: "Документы", href: "/privacy", links: [
       { href: "/privacy", title: "Конфиденциальность", hint: "Как хранятся ваши данные" },
       { href: "/terms", title: "Условия и доставка", hint: "Правила покупки, доставки и оплаты" },
-      { href: "/staff/login", title: "Вход для сотрудников", hint: "Панель управления для команды" }
+      { href: "/login", title: "Вход для сотрудников", hint: "Панель управления для команды" }
     ] }
   },
   search: {
@@ -205,7 +205,7 @@ const en: SiteCopy = {
     legal: { title: "Documents", href: "/privacy", links: [
       { href: "/privacy", title: "Privacy policy", hint: "How your data is kept" },
       { href: "/terms", title: "Terms and delivery", hint: "Rules for buying, delivery and payment" },
-      { href: "/staff/login", title: "Staff sign-in", hint: "The team’s control panel" }
+      { href: "/login", title: "Staff sign-in", hint: "The team’s control panel" }
     ] }
   },
   search: {

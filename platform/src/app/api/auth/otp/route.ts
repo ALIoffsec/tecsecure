@@ -7,8 +7,10 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { standInEmail } from "@/lib/validation";
 import { findCustomer, hashCode, issueOtp, lockPhone, normalizeIdentifier, otpChannels, phoneAccounts, telegramAvailable, verifyOtp, type OtpDelivery } from "@/lib/otp";
-import { decidePhoneSignIn } from "@/lib/phone";
+import { decidePhoneSignIn, phoneSignInAllowed } from "@/lib/phone";
 import { startTelegramPhoneCheck } from "@/lib/phone-telegram";
+import { blockedResponse } from "@/lib/sign-in-identity";
+import { createMergeOffer, mergeCheck } from "@/lib/account-merge";
 
 export const runtime = "nodejs";
 
@@ -124,7 +126,8 @@ export async function POST(request: Request) {
     }
     const passwordHash = await bcrypt.hash(reset.data.password, 12);
     await prisma.$transaction([
-      prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
+      // The person chose this password now, so the settings show "Change password" from here on.
+      prisma.user.update({ where: { id: user.id }, data: { passwordHash, passwordSet: true } }),
       // Every device signed in with the old password is signed out.
       prisma.session.deleteMany({ where: { userId: user.id } }),
       prisma.auditLog.create({ data: { actorId: user.id, action: "PASSWORD_RESET_BY_CODE", entity: "User", entityId: user.id } })
@@ -147,7 +150,7 @@ async function finishPhoneSignIn(phone: string, name: string | undefined, chosen
   const outcome = await prisma.$transaction(async (tx) => {
     await lockPhone(tx, phone);
     const decision = decidePhoneSignIn(await phoneAccounts(phone, tx), phone);
-    if (decision.kind === "signIn" || decision.kind === "review") return decision;
+    if (decision.kind === "signIn" || decision.kind === "review" || decision.kind === "blocked") return decision;
     if (decision.kind === "choose" && !chosen) {
       // Someone typed this number into an account without proving it. Open nothing yet: ask the person.
       const ticket = randomBytes(24).toString("base64url");
@@ -157,16 +160,33 @@ async function finishPhoneSignIn(phone: string, name: string | undefined, chosen
     // The number is proved by this code and no account holds it as proved: it becomes a new account.
     const digits = phone.replace("+", "");
     const created = await tx.user.create({
-      data: { name: name || `Mijoz ${digits.slice(-4)}`, email: standInEmail("phone"), phone, phoneVerifiedAt: new Date(), passwordHash },
+      data: { name: name || `Mijoz ${digits.slice(-4)}`, email: standInEmail("phone"), phone, phoneVerifiedAt: new Date(), passwordHash, passwordSet: false },
       select: { id: true }
     });
     return { kind: "signIn" as const, userId: created.id };
   });
+  if (outcome.kind === "blocked") return blockedResponse();
   if (outcome.kind === "review") {
     return Response.json({ error: "Hisobni tekshirish kerak. Biz bilan bog‘laning.", code: "ACCOUNT_REVIEW" }, { status: 409 });
   }
   if (outcome.kind === "choose") return Response.json({ ok: true, choose: true, ticket: outcome.ticket });
-  const started = await beginSignIn(outcome.userId);
+  // This code came to a Telegram chat that belongs to another live account (lib/phone-telegram.ts left a hint):
+  // offer to merge the two instead of entering the number's account on its own.
+  const hint = await prisma.otpCode.findFirst({ where: { purpose: "MERGE_HINT", target: `merge-hint:${phone}`, consumedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, select: { id: true, providerRef: true } });
+  if (hint?.providerRef && hint.providerRef !== outcome.userId) {
+    const used = await prisma.otpCode.updateMany({ where: { id: hint.id, consumedAt: null }, data: { consumedAt: new Date() } });
+    if (used.count === 1) {
+      const blockers = await mergeCheck(outcome.userId, hint.providerRef);
+      const ticket = await createMergeOffer(outcome.userId, hint.providerRef, "signin");
+      return Response.json({ ok: true, merge: true, ticket, blockers });
+    }
+  }
+  const account = await prisma.user.findUnique({ where: { id: outcome.userId }, select: { role: true, twoFactorEnabledAt: true } });
+  const staff = Boolean(account && account.role !== "CUSTOMER");
+  if (account && !phoneSignInAllowed({ role: account.role, twoFactor: Boolean(account.twoFactorEnabledAt) })) {
+    return Response.json({ error: "Xodimlar telefon kodi bilan faqat ikki bosqichli kirish yoqilgan bo‘lsa kira oladi. Email va parol bilan kiring.", code: "STAFF_NEEDS_2FA" }, { status: 403 });
+  }
+  const started = await beginSignIn(outcome.userId, staff);
   if ("twoFactor" in started) return Response.json({ twoFactor: started.twoFactor });
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, staff });
 }

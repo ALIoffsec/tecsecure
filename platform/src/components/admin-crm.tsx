@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminCustomerDuplicates } from "@/components/admin-merge";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -123,7 +124,7 @@ const cardWords = {
 type CustomerCard = { customer: { id: string; name: string; email: string; phone: string | null; createdAt: string; rewardPoints: number }; counts: Record<"requests" | "projects" | "orders" | "conversations" | "wallet", number>; latestConversation: string | null; latestRequest: string | null; timeline: TimelineEntry[] };
 
 /** One customer: details, counts, quick actions and every event in time order. */
-export function AdminCrmCustomer({ data }: { data: CustomerCard }) {
+export function AdminCrmCustomer({ data, canMerge = false }: { data: CustomerCard; canMerge?: boolean }) {
   const { locale } = useSitePreferences();
   const w = cardWords[locale];
   const label = (entry: TimelineEntry) => entry.kind === "request" || entry.kind === "status" ? statusText("request", entry.detail ?? "", locale) : entry.detail;
@@ -147,5 +148,6 @@ export function AdminCrmCustomer({ data }: { data: CustomerCard }) {
         </Link> : <div className="cab-group-row is-static"><span className="cab-setting-text"><strong>{w.kinds[entry.kind]} · {entry.title}</strong><small>{label(entry)} · {formatDateTime(entry.at)}</small></span></div>}
       </li>)}</ol>}
     </section>
+    {canMerge && <AdminCustomerDuplicates customerId={data.customer.id} />}
   </div>;
 }

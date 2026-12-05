@@ -1,3 +1,4 @@
+import { createMergeOffer } from "@/lib/account-merge";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { issuePhoneVerification, lockPhone, otpChannels, phoneAccounts, phoneVerifyTarget, telegramAvailable, verifyOtp } from "@/lib/otp";
@@ -77,17 +78,22 @@ export async function POST(request: Request) {
     await lockPhone(tx, phone);
     const current = await tx.user.findUnique({ where: { id: user.id }, select: { phone: true } });
     // The number was changed while the code was on its way: the code proves the old one only.
-    if (!current?.phone || normalizePhone(current.phone) !== phone) return false;
+    if (!current?.phone || normalizePhone(current.phone) !== phone) return "changed" as const;
     const others = (await phoneAccounts(phone, tx)).filter(account => account.id !== user.id && account.phoneVerifiedAt);
     if (others.length) {
-      // A proved number belongs to one account. The other keeps the text but no longer signs in with it.
-      await tx.user.updateMany({ where: { id: { in: others.map(account => account.id) } }, data: { phoneVerifiedAt: null } });
-      await tx.auditLog.createMany({ data: others.map(account => ({ actorId: user.id, action: "PHONE_VERIFICATION_MOVED", entity: "User", entityId: account.id, metadata: { phone: maskPhone(phone), to: user.id } })) });
+      // A proved number belongs to one account and is never moved silently (that would let a stolen session take
+      // someone's sign-in). The code just proved the person holds it, so they may merge the two accounts instead.
+      const other = others.length === 1 && others[0].role === "CUSTOMER" && others[0].active ? others[0] : null;
+      if (!other) return "elsewhere" as const;
+      await createMergeOffer(user.id, other.id, "phone", tx);
+      return "merge" as const;
     }
     await tx.user.update({ where: { id: user.id }, data: { phone, phoneVerifiedAt: new Date() } });
     await tx.auditLog.create({ data: { actorId: user.id, action: "PHONE_VERIFIED", entity: "User", entityId: user.id, metadata: { phone: maskPhone(phone) } } });
-    return true;
+    return "verified" as const;
   });
-  if (!done) return Response.json({ error: "Raqam o‘zgargan. Kodni qaytadan oling.", code: "PHONE_CHANGED" }, { status: 409 });
+  if (done === "changed") return Response.json({ error: "Raqam o‘zgargan. Kodni qaytadan oling.", code: "PHONE_CHANGED" }, { status: 409 });
+  if (done === "elsewhere") return Response.json({ error: "Bu raqam boshqa hisobda tasdiqlangan. Yordamga yozing.", code: "PHONE_ELSEWHERE" }, { status: 409 });
+  if (done === "merge") return Response.json({ error: "Bu raqam boshqa hisobingizga bog‘langan. Hisoblarni birlashtirishingiz mumkin.", code: "MERGE_OFFERED", merge: true }, { status: 409 });
   return Response.json({ ok: true, verified: true });
 }

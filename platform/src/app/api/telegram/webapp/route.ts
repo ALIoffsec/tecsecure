@@ -10,6 +10,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { verifyTelegramInitData } from "@/lib/telegram-webapp";
 import { standInEmail } from "@/lib/validation";
 import { Prisma } from "@prisma/client";
+import { blockedResponse, holderState, releaseDeletedIdentity } from "@/lib/sign-in-identity";
 
 export const runtime = "nodejs";
 
@@ -34,9 +35,13 @@ export async function POST(request: Request) {
   if (!telegramUser) return Response.json({ error: "Telegram ma’lumotini tasdiqlab bo‘lmadi." }, { status: 401 });
 
   const chatId = String(telegramUser.id);
-  const user = await prisma.user.findUnique({ where: { telegramChatId: chatId }, select: { id: true, role: true, active: true, deletedAt: true } });
+  let user = await prisma.user.findUnique({ where: { telegramChatId: chatId }, select: { id: true, role: true, active: true, deletedAt: true } });
+  // A deleted account does not keep this chat: its link is cut and the sign-in goes on as for a new person.
+  // A blocked account stays blocked.
+  const state = holderState(user);
+  if (state === "deleted" && user) { await releaseDeletedIdentity(prisma, user.id); user = null; }
+  if (state === "blocked") return blockedResponse();
   const isStaff = user?.role === "ADMIN" || user?.role === "STAFF" || user?.role === "FOUNDER";
-  if (user && (!user.active || user.deletedAt)) return Response.json({ error: "Bu hisob faol emas." }, { status: 403 });
 
   if (parsed.data.app === "staff") {
     if (!user || !isStaff) return Response.json({ error: "Avval admin paneldan Telegram'ni xodim hisobingizga ulang.", code: "NOT_LINKED" }, { status: 403 });
@@ -62,7 +67,8 @@ export async function POST(request: Request) {
         name: name.length >= 2 ? name : `Mijoz ${chatId.slice(-4)}`,
         email: standInEmail("tg"),
         telegramChatId: chatId,
-        passwordHash: await bcrypt.hash(randomBytes(32).toString("base64url"), 12)
+        // Nobody knows this password: the settings offer "Set a password" instead of "Change".
+        passwordHash: await bcrypt.hash(randomBytes(32).toString("base64url"), 12), passwordSet: false
       },
       select: { id: true }
     });
@@ -72,7 +78,8 @@ export async function POST(request: Request) {
     if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
     // A second tap made the account a moment earlier: sign in to that one.
     const existing = await prisma.user.findUnique({ where: { telegramChatId: chatId }, select: { id: true, role: true, active: true, deletedAt: true } });
-    if (!existing || existing.role !== "CUSTOMER" || !existing.active || existing.deletedAt) return Response.json({ error: "Bu hisob faol emas." }, { status: 403 });
+    if (holderState(existing) === "blocked") return blockedResponse();
+    if (!existing || existing.role !== "CUSTOMER" || existing.deletedAt) return Response.json({ error: "Qayta urinib ko‘ring.", code: "RETRY" }, { status: 409 });
     const started = await beginSignIn(existing.id);
     if ("twoFactor" in started) return Response.json({ twoFactor: started.twoFactor });
     return Response.json({ ok: true, next });
