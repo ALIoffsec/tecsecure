@@ -50,7 +50,7 @@
 .hub-path { --path-color: #57c8ed; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; min-width: 0; padding: clamp(20px, 2.5vw, 32px); border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(155deg, color-mix(in srgb, var(--path-color) 9%, var(--surface)), var(--surface) 60%); transition: border-color .2s, transform .2s, box-shadow .2s; }
 .hub-path-learning { --path-color: #a68cec; }
 .hub-path-shop { --path-color: #6bc49b; }
-.hub-path:hover { border-color: var(--path-color); box-shadow: 0 20px 40px #0002; }
+.hub-path:hover { transform: translateY(-5px); border-color: var(--path-color); box-shadow: 0 20px 40px #0002; }
 .hub-path-top { display: flex; align-items: center; justify-content: space-between; }
 .hub-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; background: color-mix(in srgb, var(--path-color) 12%, transparent); color: var(--path-color); }
 .hub-number { font-size: 2.5rem; line-height: 1; font-weight: 700; letter-spacing: -.08em; color: color-mix(in srgb, var(--path-color) 40%, var(--muted)); }
@@ -58,6 +58,7 @@
 .hub-path-art > svg { padding: 12px; box-sizing: content-box; border: 1px solid color-mix(in srgb, var(--path-color) 28%, transparent); border-radius: 18px; transform: rotate(-8deg); transition: transform .25s; }
 .hub-path-learning .hub-path-art > svg { transform: rotate(8deg); }
 .hub-path-shop .hub-path-art > svg { transform: rotate(-8deg); border-radius: 50%; }
+.hub-path:hover .hub-path-art > svg { transform: rotate(0); }
 .hub-path-art > span { width: 30px; height: 34px; border-block: 1px solid color-mix(in srgb, var(--path-color) 28%, transparent); position: relative; }
 .hub-path-art > span::after { content: ""; position: absolute; top: 50%; width: 100%; border-top: 1px solid color-mix(in srgb, var(--path-color) 28%, transparent); }
 .hub-path h3 { font-size: 1.65rem; margin: 8px 0 12px; letter-spacing: -.03em; }
@@ -359,6 +360,10 @@ html[data-motion="off"] :is(.showcase-dot, .showcase-dot-pill, .showcase-dot-fil
 /* Brand logo rows on the home page: the second row runs the other way; hovering stops a row. */
 .brand-strip .brand-strip-heading h2.eyebrow { font-size: .78rem; }
 .brand-strip .brand-marquee + .brand-marquee { margin-top: 4px; }
+.brand-track { animation-duration: var(--brand-duration, 38s); }
+.brand-track.is-reverse { animation-direction: reverse; }
+:root .brand-track.is-reverse { animation-direction: reverse !important; }
+.brand-marquee:hover .brand-track { animation-play-state: paused; }
 
 /* Admin: brand strip editor */
 .admin-partner-text, .admin-partner-row { display: grid; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; }

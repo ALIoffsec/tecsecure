@@ -109,7 +109,7 @@
   transition: transform 200ms var(--glass-ease), opacity 200ms, color 200ms;
 }
 #app-shell .shop-icon-tool svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#app-shell .shop-icon-tool:hover { color: var(--accent); }
+#app-shell .shop-icon-tool:hover { color: var(--accent); transform: scale(1.08); }
 #app-shell .shop-icon-tool[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--accent); }
 :root[data-theme="dark"] #app-shell .shop-icon-tool[aria-pressed="true"] { color: #071b30; }
 @media (hover: hover) and (pointer: fine) {
@@ -137,6 +137,8 @@
 #app-shell .shop-stock.req::before { background: var(--warning, #d69a2d); }
 #app-shell .shop-card .shop-add-to-cart { width: 100%; min-height: 42px; padding: 8px 12px; font-size: .86rem; }
 @media (hover: hover) and (pointer: fine) {
+  #app-shell .shop-card:is(:hover, :focus-within) .product-media-card img { transform: scale(1.04); }
+  #app-shell .shop-card:hover .shop-visual svg { transform: translateY(-3px) scale(1.03); }
   #app-shell .shop-visual svg { transition: transform 500ms var(--glass-ease); }
 }
 

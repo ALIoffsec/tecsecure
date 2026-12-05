@@ -54,7 +54,7 @@
 #app-shell .search-field-spin { flex: none; width: 16px; height: 16px; border: 2px solid var(--glass-edge); border-top-color: var(--accent); border-radius: 50%; animation: search-spin 700ms linear infinite; }
 @keyframes search-spin { to { transform: rotate(360deg); } }
 #app-shell .search-drop { display: grid; gap: 10px; }
-#app-shell .search-field[data-variant="dropdown"] .search-drop { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40; max-height: min(66dvh, 560px); padding: 10px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--glass-edge); border-radius: 22px; background: #111a2f; box-shadow: var(--glass-shadow), 0 30px 70px -20px #01061ae6; animation: mega-in 160ms var(--ease-lux) both; }
+#app-shell .search-field[data-variant="dropdown"] .search-drop { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 40; max-height: min(66dvh, 560px); padding: 10px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--glass-edge); border-radius: 22px; background: #111a2f; box-shadow: var(--glass-shadow), 0 30px 70px -20px #01061ae6; animation: mega-in 280ms var(--ease-lux) both; }
 #app-shell :is(.shop-hero, .hub-search, .search-page-form):has(.search-field[data-open="true"]) { position: relative; z-index: 42; }
 #app-shell .search-field[data-open="true"] { z-index: 42; }
 #app-shell .search-group { display: grid; gap: 2px; }
@@ -80,7 +80,7 @@
 #app-shell .search-all { display: block; padding: 11px; color: var(--accent); font-size: .88rem; font-weight: 600; text-align: center; text-decoration: none; border-top: 1px solid var(--line); }
 #app-shell .search-none { display: grid; justify-items: center; gap: 8px; padding: 22px 12px; text-align: center; }
 #app-shell .search-none p { margin: 0; color: var(--muted); font-size: .88rem; }
-#app-shell .search-palette { position: fixed; left: 50%; top: 9dvh; z-index: 62; display: grid; gap: 8px; width: min(680px, calc(100vw - 24px)); max-height: 82dvh; padding: 12px; translate: -50% 0; color: var(--text); border: 1px solid var(--glass-edge); border-radius: 28px; background: var(--glass-overlay); box-shadow: var(--glass-shadow), 0 40px 100px -20px #01061af0; -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); animation: palette-in 180ms var(--ease-lux) both; }
+#app-shell .search-palette { position: fixed; left: 50%; top: 9dvh; z-index: 62; display: grid; gap: 8px; width: min(680px, calc(100vw - 24px)); max-height: 82dvh; padding: 12px; translate: -50% 0; color: var(--text); border: 1px solid var(--glass-edge); border-radius: 28px; background: var(--glass-overlay); box-shadow: var(--glass-shadow), 0 40px 100px -20px #01061af0; -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); animation: palette-in 340ms var(--ease-lux) both; }
 @keyframes palette-in { from { opacity: 0; transform: translateY(-14px) scale(.985); } to { opacity: 1; transform: none; } }
 #app-shell .search-palette form { display: grid; min-height: 0; overflow: hidden; }
 #app-shell .search-palette .search-field { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; min-height: 0; }

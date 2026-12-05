@@ -131,7 +131,7 @@ export function WorkCarousel({ posts, showLink = false }: { posts: WorkPost[]; s
   useEffect(() => {
     const preference = motionPreference();
     motion.current.reduced = preference.matches;
-    // No auto-play on arrival (spec 2026-12-06); the play button still starts it.
+    setPlaying(!preference.matches);
     const onPreference = () => { motion.current.reduced = preference.matches; if (preference.matches) setPlaying(false); };
     const onVisibility = () => setPageVisible(!document.hidden);
     onVisibility();

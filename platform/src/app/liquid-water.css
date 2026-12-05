@@ -122,7 +122,7 @@
   background: radial-gradient(circle, #ffffff8c, #ffffff40 46%, transparent 72%); opacity: 0; pointer-events: none;
 }
 @media (hover: hover) and (pointer: fine) {
-  #app-shell :is(.button, .shop-add-to-cart, .auth-submit, .shop-chip, .shop-quick-view, .shop-compare-button, .portal-icon-link, .portal-account, .preference-button, .account-button, .service-category-tab, .admin-management-category, .feature-hero-selector button, .work-arrow, .feature-wallet-flip):not(:disabled):hover { transform: translateY(-1px); }
+  #app-shell :is(.button, .shop-add-to-cart, .auth-submit, .shop-chip, .shop-quick-view, .shop-compare-button, .portal-icon-link, .portal-account, .preference-button, .account-button, .service-category-tab, .admin-management-category, .feature-hero-selector button, .work-arrow, .feature-wallet-flip):not(:disabled):hover { transform: translateY(-1px) scale(1.016, .992); }
 }
 #app-shell :is(.button, .shop-add-to-cart, .auth-submit, .shop-chip, .shop-quick-view, .shop-compare-button, .portal-icon-link, .portal-account, .preference-button, .account-button, .service-category-tab, .admin-management-category, .feature-hero-selector button, .work-arrow, .feature-wallet-flip):not(:disabled):active { transform: scale(.972, 1.012); transition-duration: 120ms; }
 
@@ -179,7 +179,7 @@ html[data-refract] #app-shell .brand-glass-pane {
 #app-shell .feature-hero-selector a { text-decoration: none; transition: transform 200ms var(--ios-spring, ease); }
 #app-shell .feature-hero-selector a:active { transform: scale(.97); }
 #app-shell .feature-hero-selector :is(button, a) { border-radius: 999px; }
-#app-shell .feature-hero-detail { }
+#app-shell .feature-hero-detail { animation: glass-arrive var(--t-slow) var(--ease-lux); }
 
 /* ---------- Sign in: the supplied sliding window, on glass ---------- */
 #app-shell .original-auth {
@@ -235,11 +235,13 @@ html[data-refract] #app-shell .brand-glass-pane {
 /* ---------- 404: the supplied swinging lamp ---------- */
 #app-shell .feature-not-found { position: relative; display: grid; place-items: center; min-height: calc(100svh - 120px); max-width: none; overflow: hidden; padding: 300px 16px 70px; text-align: center; isolation: isolate; }
 #app-shell .feature-lamp-stars { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
-#app-shell .feature-lamp-stars i { position: absolute; inset: -200px 0 0; background-image: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 60%, #fffc, transparent), radial-gradient(1.5px 1.5px at 45% 80%, #cfe9ff, transparent), radial-gradient(1px 1px at 88% 18%, #fff9, transparent); background-size: 340px 340px; opacity: .55; }
-#app-shell .feature-lamp-stars i:nth-child(2) { background-size: 520px 520px; opacity: .35; }
-#app-shell .feature-lamp-stars i:nth-child(3) { background-size: 230px 230px; opacity: .22; }
+#app-shell .feature-lamp-stars i { position: absolute; inset: -200px 0 0; background-image: radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 60%, #fffc, transparent), radial-gradient(1.5px 1.5px at 45% 80%, #cfe9ff, transparent), radial-gradient(1px 1px at 88% 18%, #fff9, transparent); background-size: 340px 340px; opacity: .55; animation: lamp-stars 42s linear infinite; }
+#app-shell .feature-lamp-stars i:nth-child(2) { background-size: 520px 520px; opacity: .35; animation-duration: 66s; }
+#app-shell .feature-lamp-stars i:nth-child(3) { background-size: 230px 230px; opacity: .22; animation-duration: 90s; }
+@keyframes lamp-stars { to { transform: translateY(-200px); } }
 :root[data-theme="light"] #app-shell .feature-lamp-stars { display: none; }
-#app-shell .feature-lamp { position: absolute; left: 50%; top: -40px; z-index: -1; display: flex; width: 300px; margin-left: -150px; flex-direction: column; align-items: center; transform-origin: center top; }
+#app-shell .feature-lamp { position: absolute; left: 50%; top: -40px; z-index: -1; display: flex; width: 300px; margin-left: -150px; flex-direction: column; align-items: center; transform-origin: center top; animation: feature-lamp-move 5.1s cubic-bezier(.6, 0, .38, 1) infinite; }
+@keyframes feature-lamp-move { 0%, 100% { transform: rotate(32deg); } 50% { transform: rotate(-32deg); } }
 #app-shell .feature-lamp i { display: block; }
 #app-shell .feature-lamp-cable { width: 6px; height: 210px; background: linear-gradient(#2094daa8, #7fd0ff); border-radius: 3px; }
 #app-shell .feature-lamp-cover { position: relative; z-index: 2; width: 180px; height: 72px; border: 1px solid #ffffff59; border-bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; background: linear-gradient(120deg, #bdf3ffcc, #1fb2d9b3 45%, #127fbacc); box-shadow: inset 2px 3px 8px #ffffff8c; }

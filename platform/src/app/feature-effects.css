@@ -33,7 +33,12 @@
 #app-shell .feature-gallery-progress { height: 2px; margin-top: 5px; background: var(--line); overflow: hidden; }
 #app-shell .feature-gallery-progress i { display: block; height: 100%; background: var(--accent); transition: width 450ms var(--glass-ease); }
 :where(:root:not([data-motion="off"])) {
+  #app-shell .feature-lamp { animation: feature-lamp-swing 4s ease-in-out both; }
+  #app-shell .feature-hero-detail { animation: glass-arrive 350ms ease-out; }
+  #app-shell .feature-hero-showcase .brand-glass-pane-front { animation: feature-pane-turn 550ms var(--glass-ease); }
 }
+@keyframes feature-lamp-swing { 0% { transform: rotate(18deg); } 25% { transform: rotate(-14deg); } 50% { transform: rotate(9deg); } 75% { transform: rotate(-4deg); } 100% { transform: rotate(0); } }
+@keyframes feature-pane-turn { from { transform: rotate(-20deg) translateY(12px); opacity: .6; } to { transform: rotate(-9deg) translateY(0); opacity: 1; } }
 @media (max-width: 640px) {
   #app-shell .feature-hero-showcase .brand-glass-scene { margin-inline: auto; }
 }

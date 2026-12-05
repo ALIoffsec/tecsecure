@@ -3,9 +3,12 @@
 import { useSitePreferences } from "./site-preferences";
 import { brandLogoSrc, partnerBrandsCopy, type PartnerBrands } from "@/lib/partner-brands";
 
+/** A row is repeated until it is wider than a wide screen, so the loop never shows a gap. */
+const MIN_TILES = 12;
+
 /**
- * Rows of brand logos that stand still and scroll sideways by hand (spec 2026-12-06: no endless marquee).
- * Each brand shows once.
+ * Two moving rows of brand logos: the first runs right to left, the second left to right. Hovering stops
+ * them; with motion switched off in the site menu they stand still.
  */
 export function BrandMarquee({ brands }: { brands: PartnerBrands }) {
   const { locale } = useSitePreferences();
@@ -19,10 +22,11 @@ export function BrandMarquee({ brands }: { brands: PartnerBrands }) {
       <span className="small muted">{note}</span>
     </div>
     {rows.map((row, rowIndex) => {
+      const half = Array.from({ length: Math.ceil(MIN_TILES / row.length) }, () => row).flat();
       return <div className="brand-marquee" key={rowIndex}>
-        <div className="brand-track" role="list">
-          {row.map((brand, index) => (
-            <div className="brand-tile" role="listitem" key={`${brand.name}-${index}`}>
+        <div className={`brand-track${rowIndex === 1 ? " is-reverse" : ""}`} role="list" style={{ "--brand-duration": `${half.length * 3}s` } as React.CSSProperties}>
+          {[...half, ...half].map((brand, index) => (
+            <div className="brand-tile" role="listitem" aria-hidden={index >= row.length} key={`${brand.name}-${index}`}>
               <img src={brandLogoSrc(brand.logo)} alt="" width="112" height="48" decoding="async" />
               <strong>{brand.name}</strong>
             </div>
