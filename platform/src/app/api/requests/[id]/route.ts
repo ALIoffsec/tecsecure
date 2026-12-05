@@ -5,6 +5,7 @@ import { canTransitionRequest } from "@/lib/request-status";
 import { escapeTelegramHtml, notifyTelegramAdmins, notifyTelegramUser } from "@/lib/telegram";
 import { z } from "zod";
 import { statusText } from "@/lib/status-labels";
+import { releasePromo } from "@/lib/promo";
 import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
@@ -61,6 +62,11 @@ export async function PATCH(request: Request, context: Context) {
       const claim = await tx.serviceRequest.updateMany({ where: { id, status: record.status }, data: { status: parsed.data.status } });
       if (claim.count === 0) return { error: "Ariza holati allaqachon o‘zgargan. Sahifani yangilang.", status: 409 as const };
       await tx.requestStatusHistory.create({ data: { requestId: id, fromStatus: record.status, toStatus: parsed.data.status, actorId: user.id, note: parsed.data.note } });
+      // A cancelled or rejected request from the services cart cancels its unpaid order and gives the promo code back.
+      if (parsed.data.status === "CANCELLED" || parsed.data.status === "REJECTED") {
+        const unpaid = await tx.serviceOrder.updateMany({ where: { requestId: id, paymentStatus: "UNPAID" }, data: { paymentStatus: "CANCELLED", cancelledAt: new Date() } });
+        if (unpaid.count > 0) await releasePromo(tx, record.reference);
+      }
       const updated = await tx.serviceRequest.findUniqueOrThrow({ where: { id } });
       await tx.auditLog.create({
         data: {

@@ -22,7 +22,8 @@ export async function loadStaffDesk(actor: AuthUser) {
       where: { status: { in: openRequestStatuses } },
       select: {
         id: true, reference: true, status: true, name: true, phone: true, email: true, organizationName: true, city: true, location: true,
-        description: true, budgetRange: true, preferredContactTime: true, createdAt: true, service: { select: { name: true } }
+        description: true, budgetRange: true, preferredContactTime: true, createdAt: true, service: { select: { name: true } },
+        serviceOrder: { select: { id: true, paymentMethod: true, paymentStatus: true, subtotalMinor: true, discountMinor: true, totalMinor: true, currency: true, promoCode: true, visitDate: true, visitSlot: true, items: { select: { id: true, name: true, unitPriceMinor: true, quantity: true } } } }
       },
       orderBy: { createdAt: "desc" }, take: 100
     }) : null,
@@ -53,6 +54,7 @@ export async function loadStaffDesk(actor: AuthUser) {
     orders,
     wallet,
     today: { came: (requestsToday ?? 0) + (ordersToday ?? 0), requestsToday, ordersToday, done: (requestsDone ?? 0) + (ordersDone ?? 0) },
+    canPayments: can("PAYMENTS"),
     me: { name: actor.name, email: actor.email, role: actor.role, permissions: privileged ? null : actor.permissions, telegramLinked: Boolean(profile?.telegramChatId) }
   };
 }

@@ -74,6 +74,8 @@ export type MergeMove = { model: string; column: string; unique?: string[] };
 export const MERGE_MOVES: MergeMove[] = [
   { model: "Order", column: "customerId" },
   { model: "ServiceRequest", column: "customerId" },
+  { model: "ServiceOrder", column: "customerId" },
+  { model: "PromoRedemption", column: "userId" },
   { model: "Project", column: "customerId" },
   { model: "PortalConversation", column: "customerId" },
   { model: "Notification", column: "userId" },

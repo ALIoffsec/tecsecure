@@ -40,7 +40,13 @@ export const serviceSchema = z.object({
   currency: z.string().length(3).default("UZS"),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]).default("PUBLISHED"),
   availability: z.boolean().default(true),
-  media: z.array(z.string().cuid()).max(20).default([])
+  media: z.array(z.string().cuid()).max(20).default([]),
+  sortOrder: z.number().int().min(0).max(9999).default(100),
+  seoPath: z.string().trim().max(200).regex(/^\/[a-z0-9\/-]*$/).nullable().optional().or(z.literal("").transform(() => null)),
+  translations: z.object({
+    ru: z.object({ name: z.string().trim().max(120), description: z.string().trim().max(5000) }).partial().optional(),
+    en: z.object({ name: z.string().trim().max(120), description: z.string().trim().max(5000) }).partial().optional()
+  }).optional()
 });
 
 export const requestSchema = z.object({
@@ -54,7 +60,7 @@ export const requestSchema = z.object({
   organizationName: z.string().trim().max(160).optional(),
   city: z.string().trim().max(100).optional(),
   location: z.string().trim().max(500).optional(),
-  serviceId: z.string().cuid().optional().or(z.literal("")),
+  serviceId: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).optional().or(z.literal("")),
   description: z.string().trim().max(5000).optional().default(""),
   budgetRange: z.string().trim().max(100).optional(),
   preferredContactTime: z.string().trim().max(120).optional(),
@@ -108,7 +114,7 @@ export const projectSchema = z.object({
   notes: z.string().trim().max(3000).optional(),
   items: z.array(z.object({
     productId: z.string().cuid().optional(),
-    serviceId: z.string().cuid().optional(),
+    serviceId: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).optional(),
     quantity: z.number().int().min(1).max(1000)
   }).refine((item) => Boolean(item.productId) !== Boolean(item.serviceId), "Har bir qator mahsulot yoki xizmatdan bittasini tanlashi kerak.")).max(100).default([])
 });
@@ -121,7 +127,7 @@ export const quotationSchema = z.object({
   exclusions: z.string().trim().max(5000).optional(),
   items: z.array(z.object({
     productId: z.string().cuid().optional(),
-    serviceId: z.string().cuid().optional(),
+    serviceId: z.string().regex(/^[A-Za-z0-9_-]{1,40}$/).optional(),
     description: z.string().trim().min(2).max(500),
     quantity: z.number().int().min(1).max(10000),
     unitPriceMinor: z.number().int().nonnegative().max(2_147_483_647),

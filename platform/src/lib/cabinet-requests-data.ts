@@ -76,6 +76,7 @@ export async function cabinetRequestDetail(userId: string, id: string) {
     select: {
       id: true, reference: true, status: true, description: true, city: true, location: true, createdAt: true, service: { select: { name: true } },
       history: { orderBy: { createdAt: "asc" }, select: { id: true, fromStatus: true, toStatus: true, createdAt: true, note: true } },
+      serviceOrder: { select: { id: true, paymentMethod: true, paymentStatus: true, subtotalMinor: true, discountMinor: true, totalMinor: true, currency: true, promoCode: true, visitDate: true, visitSlot: true, items: { select: { id: true, name: true, unitPriceMinor: true, quantity: true } } } },
       project: { select: projectDetail }
     }
   });

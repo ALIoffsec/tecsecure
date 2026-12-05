@@ -14,6 +14,7 @@ import { PROJECT_STAGES, QUOTE_REASON, REQUEST_STAGES, canCancelRequest, invoice
 import type { CabinetRequestDetail, RequestRow } from "@/lib/cabinet-requests-data";
 import { CabinetTitle, StatusBadge } from "./sections";
 import { StatusTrack } from "./status-track";
+import { ServiceOrderPanel } from "@/components/service-order-panel";
 
 async function send(url: string, method: "POST" | "PATCH", body: unknown): Promise<string | null> {
   const response = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
@@ -139,6 +140,7 @@ export function RequestDetail({ data }: { data: CabinetRequestDetail }) {
         {(request?.description || project?.notes) && <><dt>{w.description}</dt><dd className="cab-pre">{request?.description ?? project?.notes}</dd></>}
         {(request?.city || request?.location || project?.city) && <><dt>{w.place}</dt><dd>{[request?.city ?? project?.city, request?.location].filter(Boolean).join(", ")}</dd></>}
       </dl>
+      {request?.serviceOrder && <ServiceOrderPanel order={request.serviceOrder} />}
     </section>}
 
     {((request?.history.length ?? 0) > 0 || older.length > 0) && <details className="panel-card">

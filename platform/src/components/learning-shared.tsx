@@ -67,13 +67,13 @@ export function useLearningPurchases(moduleSlug: string) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  const purchase = useCallback(async (kind: "MODULE" | "SECTION", sectionIndex?: number) => {
+  const purchase = useCallback(async (kind: "MODULE" | "SECTION", sectionIndex?: number, promoCode?: string) => {
     setState((current) => ({ ...current, error: "", notice: "" }));
     try {
       const response = await fetch("/api/learning/purchases", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, moduleSlug, ...(kind === "SECTION" ? { sectionIndex } : {}) })
+        body: JSON.stringify({ kind, moduleSlug, ...(kind === "SECTION" ? { sectionIndex } : {}), ...(promoCode ? { promoCode } : {}) })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Xaridni amalga oshirib bo‘lmadi.");

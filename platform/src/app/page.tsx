@@ -10,6 +10,10 @@ import { topOrder } from "@/lib/product-top-server";
 import { defaultContact } from "@/lib/site-contact";
 import { siteOrigin } from "@/lib/site-origin";
 import { jsonLd, pageMetadata, siteGraph, socialUrl, splitPhones } from "@/lib/structured-data";
+import { catalogMedia } from "@/lib/catalog-media";
+import { coverMedia } from "@/lib/catalog-utils";
+import { mainServices } from "@/lib/home-facts";
+import { homeServices } from "@/lib/service-catalog";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +26,7 @@ export const metadata = pageMetadata({
 
 export default async function HomePage() {
   if (isPreviewMode) return <HomeContent contact={{}} work={[]} products={[]} facts={parseHomeFacts(null)} brands={parsePartnerBrands(null)} layout={parseHomeLayout(null)} />;
-  const [settings, work, candidates, factsRecord, brandsRecord, layoutRecord] = await Promise.all([
+  const [settings, work, candidates, factsRecord, brandsRecord, layoutRecord, serviceRows] = await Promise.all([
     prisma.siteSetting.findMany({ where: { key: { in: ["phone", "email", "telegram", "instagram"] } } }),
     prisma.portfolioPost.findMany({ where: { published: true }, orderBy: { updatedAt: "desc" }, take: 6 }),
     prisma.product.findMany({
@@ -32,7 +36,8 @@ export default async function HomePage() {
     }),
     prisma.siteSetting.findUnique({ where: { key: HOME_FACTS_KEY }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: PARTNER_BRANDS_KEY }, select: { value: true } }),
-    prisma.siteSetting.findUnique({ where: { key: HOME_LAYOUT_KEY }, select: { value: true } })
+    prisma.siteSetting.findUnique({ where: { key: HOME_LAYOUT_KEY }, select: { value: true } }),
+    prisma.service.findMany({ where: { status: "PUBLISHED", availability: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 16 })
   ]);
   const layout = parseHomeLayout(layoutRecord?.value);
   // The shop block: the products staff chose (still on sale, in their order), otherwise picked automatically.
@@ -42,6 +47,17 @@ export default async function HomePage() {
   const top = chosen.length ? [] : (await topOrder(onSale)).slice(0, 8).map(item => item.id);
   const picked = chosen.length ? chosen : top.length ? top : pickShowcase(candidates, 8).map(product => product.id);
   const cards = picked.length ? await loadProductCards({ id: { in: picked } }, "new", 0, picked.length) : [];
+  // The small service cards: database services in admin order, without main services switched off in Site blocks.
+  const shownServices = homeServices(serviceRows, Object.fromEntries(mainServices.uz.map(service => [service.id, service.href])), layout.services);
+  const serviceMedia = await catalogMedia(shownServices);
+  const serviceCards = shownServices.map(service => {
+    const cover = coverMedia(serviceMedia(service.media));
+    return {
+      id: service.id, slug: service.slug, name: service.name, description: service.description, translations: service.translations, icon: service.icon,
+      pricingType: service.pricingType, startingPriceMinor: service.startingPriceMinor, seoPath: service.seoPath,
+      imageId: cover?.mimeType.startsWith("image/") ? cover.id : null, category: null
+    };
+  });
   const contact: Record<string, string> = Object.fromEntries(settings.map(({ key, value }) => [key, value]));
   // Who we are for search engines: the numbers, mailbox and profiles saved in admin (the phone falls back
   // to the one the service pages already show).
@@ -59,6 +75,7 @@ export default async function HomePage() {
       products={picked.flatMap(id => cards.filter(card => card.id === id))}
       facts={parseHomeFacts(factsRecord?.value)}
       brands={parsePartnerBrands(brandsRecord?.value)}
-      layout={layout} />
+      layout={layout}
+      services={serviceCards} />
   </>;
 }

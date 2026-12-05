@@ -1,0 +1,224 @@
+/* Services cart: add buttons, the bottom bar, checkout and the order panel on request cards. */
+
+#app-shell .service-warning {
+  display: flex; gap: 8px; align-items: flex-start; margin: 0 0 14px; padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--text); font-size: .9rem; line-height: 1.45;
+}
+#app-shell .service-warning svg { flex: none; margin-top: 2px; color: var(--accent); }
+
+#app-shell .service-price { font-weight: 700; color: var(--text); white-space: nowrap; }
+#app-shell .service-price.is-quote { font-weight: 500; color: var(--muted); white-space: normal; }
+
+#app-shell .service-cart-action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#app-shell .service-add-compact {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px;
+  background: var(--accent); color: #fff; font-size: 1.15rem; font-weight: 700; line-height: 1; cursor: pointer;
+}
+#app-shell .service-add-compact[aria-pressed="true"] { background: var(--success); font-size: .9rem; }
+#app-shell .service-add-compact:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The bar at the bottom of the services pages. */
+#app-shell .service-cart-bar {
+  position: sticky; bottom: 16px; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 24px; padding: 12px 12px 12px 18px; border: 1px solid var(--glass-edge, var(--line)); border-radius: 20px;
+  background: var(--glass-overlay, var(--surface)); color: var(--text); box-shadow: 0 18px 44px -18px #01061a99;
+  -webkit-backdrop-filter: var(--glass-filter, none); backdrop-filter: var(--glass-filter, none);
+}
+#app-shell .service-cart-bar > div { display: grid; gap: 2px; min-width: 0; }
+#app-shell .service-cart-bar span { color: var(--muted); font-size: .88rem; }
+#app-shell:has(.service-cart-bar) .shop-cart-fab[href="/services/cart"] { display: none; }
+@media (max-width: 760px) {
+  #app-shell .service-cart-bar { bottom: calc(84px + env(safe-area-inset-bottom)); }
+}
+
+/* Checkout */
+#app-shell .service-checkout { display: grid; gap: 16px; max-width: 760px; }
+#app-shell .service-checkout .panel-card h2 { margin: 0 0 10px; font-size: 1.1rem; }
+#app-shell .service-checkout textarea { min-height: 84px; }
+#app-shell .service-line { grid-template-columns: 1fr auto; }
+#app-shell .service-pay-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+#app-shell .service-pay-option {
+  display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer;
+}
+#app-shell .service-pay-option.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+#app-shell .service-pay-option.is-disabled { opacity: .55; cursor: not-allowed; }
+#app-shell .service-pay-option span { display: grid; gap: 2px; }
+#app-shell .service-pay-option small { color: var(--muted); }
+#app-shell .service-card-details { display: grid; gap: 4px; justify-items: start; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 14px; }
+#app-shell .service-card-details strong { font-size: 1.1rem; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+#app-shell .service-checkout-total p { margin: 0; }
+#app-shell .service-consent { align-items: flex-start; line-height: 1.45; }
+#app-shell .service-submit { width: 100%; justify-content: center; }
+#app-shell .service-checkout-done { display: grid; gap: 8px; justify-items: center; max-width: 520px; text-align: center; }
+#app-shell .service-checkout-done svg { color: var(--success); }
+
+/* The order on request cards (admin, staff app, cabinet). */
+#app-shell .service-order-panel { display: grid; gap: 6px; margin: 10px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+#app-shell .service-order-panel p { margin: 0; }
+#app-shell .service-order-lines { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+#app-shell .service-order-lines li { display: flex; justify-content: space-between; gap: 12px; }
+#app-shell .service-order-lines li span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#app-shell .service-order-status { font-weight: 600; }
+#app-shell .service-order-status.is-paid { color: var(--success); }
+#app-shell .service-order-status.is-cancelled { color: var(--danger); }
+#app-shell .service-order-status.is-unpaid { color: var(--accent); }
+
+/* First-purchase promo: the card on the home and services pages, the checkout field and the terms. */
+#app-shell .promo-card {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px;
+  width: min(100% - 32px, 1200px); margin: 12px auto 4px; padding: 14px 16px 14px 20px; border-radius: 20px;
+  background: var(--accent); color: #fff; box-shadow: 0 16px 40px -22px color-mix(in srgb, var(--accent) 80%, #000);
+}
+#app-shell .promo-card-text { display: grid; gap: 2px; min-width: 0; flex: 1 1 260px; }
+#app-shell .promo-card-text strong { font-size: 1.05rem; line-height: 1.3; }
+#app-shell .promo-card-text span { font-size: .88rem; opacity: .9; }
+#app-shell .promo-card-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#app-shell .promo-code {
+  display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 14px; border: 1.5px dashed #ffffffcc; border-radius: 12px;
+  background: #ffffff1f; color: #fff; font: inherit; cursor: pointer;
+}
+#app-shell .promo-code span { font-weight: 800; letter-spacing: .08em; }
+#app-shell .promo-code small { font-size: .78rem; opacity: .9; }
+#app-shell .promo-details { padding: 8px 4px; border: 0; background: none; color: #fff; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+#app-shell .promo-code:focus-visible, #app-shell .promo-details:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#app-shell .page-shell .promo-card { width: 100%; margin: 0 0 16px; }
+
+#app-shell .promo-field { display: grid; gap: 8px; margin: 12px 0; }
+#app-shell .promo-field p { margin: 0; }
+#app-shell .promo-field-row { display: flex; align-items: flex-end; gap: 8px; }
+#app-shell .promo-field-row .shop-field { flex: 1; margin: 0; }
+#app-shell .promo-field-row input { text-transform: uppercase; }
+#app-shell .promo-suggest {
+  justify-self: start; padding: 8px 12px; border: 1px dashed var(--accent); border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+#app-shell .promo-field-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--success); }
+#app-shell .promo-field .text-link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+#app-shell .checkout-discount strong { color: var(--success); }
+#app-shell .promo-terms { display: grid; gap: 8px; margin: 0 0 16px; padding-left: 20px; line-height: 1.45; }
+#app-shell .admin-promo-scopes { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+
+/* /services catalogue: the specialist call first, category chips, then a card per service. */
+#app-shell .service-catalog { display: grid; gap: 14px; margin: 8px 0 32px; }
+#app-shell .service-call-card {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px 18px; padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 22px; background: var(--surface);
+}
+#app-shell .service-call-text { display: grid; gap: 4px; min-width: 0; }
+#app-shell .service-call-text h2 { margin: 0; font-size: 1.25rem; }
+#app-shell .service-call-text p { margin: 0; color: var(--muted); }
+#app-shell .service-call-card .service-price { font-size: 1.1rem; color: var(--accent); }
+#app-shell .service-catalog-title { margin: 10px 0 0; font-size: 1.2rem; }
+#app-shell .service-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+#app-shell .service-chips::-webkit-scrollbar { display: none; }
+#app-shell .service-chip {
+  flex: none; min-height: 38px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--text); font: inherit; font-size: .9rem; cursor: pointer; white-space: nowrap;
+}
+#app-shell .service-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+#app-shell .service-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#app-shell .service-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+#app-shell .service-tile {
+  display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface);
+}
+#app-shell .service-tile h3 { margin: 4px 0 0; font-size: 1.05rem; line-height: 1.3; }
+#app-shell .service-tile p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.45; flex: 1; }
+#app-shell .service-tile-price small { color: var(--muted); font-weight: 500; }
+#app-shell .service-tile-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+#app-shell .service-tile-icon {
+  display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);
+}
+#app-shell .service-tile-image { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; background: #fff; }
+#app-shell .service-call-card .service-tile-image { width: 72px; height: 72px; aspect-ratio: auto; }
+@media (max-width: 640px) {
+  #app-shell .service-call-card { grid-template-columns: auto 1fr; }
+  #app-shell .service-call-card > :last-child { grid-column: 1 / -1; }
+  #app-shell .service-call-card .service-add { width: 100%; justify-content: center; }
+  #app-shell .service-tiles { grid-template-columns: 1fr; }
+}
+
+/* Home: small service cards. Phone: one swipeable row with 3.5 cards in view (≈92px at 375px).
+   Computer: six to eight in a row. */
+#app-shell .service-mini-row {
+  --mini-gap: 8px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * var(--mini-gap)) / 3.5); gap: var(--mini-gap);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px 0 6px;
+}
+#app-shell .service-mini-row::-webkit-scrollbar { display: none; }
+#app-shell .service-mini {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; padding: 10px 8px 8px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface); scroll-snap-align: start;
+}
+#app-shell .service-mini-link { display: grid; gap: 6px; justify-items: start; color: var(--text); text-decoration: none; }
+#app-shell .service-mini-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+#app-shell .service-mini-icon {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);
+}
+#app-shell .service-mini-image { width: 36px; height: 36px; border-radius: 11px; object-fit: cover; background: #fff; }
+#app-shell .service-mini-name {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  font-size: .8rem; font-weight: 600; line-height: 1.25; min-height: 2.5em; overflow-wrap: anywhere;
+}
+#app-shell .service-mini-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; }
+#app-shell .service-mini-price { min-width: 0; font-size: .7rem; line-height: 1.2; }
+#app-shell .service-mini-price .service-price { white-space: normal; }
+#app-shell .service-mini .service-add-compact { flex: none; width: 28px; height: 28px; font-size: 1rem; }
+@media (min-width: 760px) {
+  #app-shell .service-mini-row { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; overflow: visible; }
+  #app-shell .service-mini { padding: 14px 12px 12px; }
+  #app-shell .service-mini-name { font-size: .9rem; }
+  #app-shell .service-mini-price { font-size: .78rem; }
+}
+@media (min-width: 1180px) {
+  #app-shell .service-mini-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+/* Services order button: the truck button's colours and timing, with a running specialist (SVG). */
+#app-shell .service-order-wrap { display: grid; gap: 6px; justify-items: stretch; }
+#app-shell .service-order {
+  --color: #fff; --background: #2B3044; --tick: #16BF78; --street: #646B8C; --street-fill: #6D58FF;
+  --skin: #FFD7B0; --cap: #6D58FF; --suit: #A6ACCD; --bag: #DCB97A; --bag-dark: #B89B66;
+  position: relative; overflow: hidden; width: 100%; min-width: 172px; min-height: 48px; padding: 12px 16px; border: 0; border-radius: 15px;
+  background: var(--background); color: var(--color); font: inherit; font-weight: 500; font-size: 14px; line-height: 24px;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+#app-shell .service-order:disabled { cursor: not-allowed; opacity: .6; }
+#app-shell .service-order.animation:disabled { opacity: 1; }
+#app-shell .service-order:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#app-shell .service-order .default, #app-shell .service-order .success { display: block; transition: opacity .3s; }
+#app-shell .service-order .success { position: absolute; inset: 12px 0 auto; opacity: 0; }
+#app-shell .service-order .success svg {
+  display: inline-block; width: 12px; height: 10px; margin: 7px 0 0 12px; vertical-align: top; fill: none;
+  stroke: var(--tick); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16px; stroke-dashoffset: 16px;
+  transition: stroke-dashoffset .4s ease .45s;
+}
+#app-shell .service-order.animation .default { opacity: 0; }
+#app-shell .service-order.animation.done .success { opacity: 1; }
+#app-shell .service-order.animation.done .success svg { stroke-dashoffset: 0; }
+#app-shell .service-runner { position: absolute; left: 0; bottom: 6px; opacity: 0; pointer-events: none; }
+#app-shell .service-order.done .service-runner { visibility: hidden; }
+#app-shell .service-runner svg { display: block; overflow: visible; }
+#app-shell .service-runner path { fill: none; stroke: var(--suit); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+#app-shell .service-runner .head { fill: var(--skin); }
+#app-shell .service-runner .cap { fill: var(--cap); stroke: none; }
+#app-shell .service-runner .bag { fill: var(--bag); stroke: var(--bag-dark); stroke-width: 1; }
+#app-shell .service-runner .bag-handle { stroke: var(--bag-dark); stroke-width: 1.4; }
+#app-shell .service-runner .limb { transform-box: view-box; }
+#app-shell .service-runner .leg { transform-origin: 15px 25px; }
+#app-shell .service-runner .arm { transform-origin: 16.5px 14px; }
+#app-shell .service-runner .leg-back, #app-shell .service-runner .arm-back { opacity: .7; }
+/* The running cycle: legs and arms swing in opposite pairs while the button is loading. */
+#app-shell .service-order.running .service-runner svg { animation: service-runner-bob .36s ease-in-out infinite alternate; }
+#app-shell .service-order.running .leg-front, #app-shell .service-order.running .arm-back { animation: service-runner-swing .36s ease-in-out infinite alternate; }
+#app-shell .service-order.running .leg-back, #app-shell .service-order.running .arm-front { animation: service-runner-swing .36s ease-in-out infinite alternate-reverse; }
+@keyframes service-runner-swing { from { transform: rotate(-32deg); } to { transform: rotate(32deg); } }
+@keyframes service-runner-bob { from { transform: translateY(0); } to { transform: translateY(-2px); } }
+#app-shell .service-street { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--street-fill); transform: scaleX(0); transform-origin: 0 50%; }
+#app-shell .service-order.animation::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--street); }
+#app-shell .service-order.done .service-street, #app-shell .service-order.done::before { visibility: hidden; }
+/* Motion off: nothing moves; the success text and tick simply appear. */
+html[data-motion="off"] #app-shell .service-order *, html[data-motion="off"] #app-shell .service-order { transition: none !important; animation: none !important; }
+html[data-motion="off"] #app-shell .service-runner, html[data-motion="off"] #app-shell .service-street { display: none; }

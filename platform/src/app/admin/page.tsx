@@ -15,13 +15,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const privileged = actor.role === "FOUNDER" || actor.role === "ADMIN";
   const can = (module: string) => privileged || actor.permissions.includes(module as typeof actor.permissions[number]);
   const [services, requests, requestStatusGroups, productCategories, newOrderCount, articles, settings, notifications, users, projects, projectCount, invoices, quotations, pendingPayments, plans, siteBlocks, portfolioPosts, walletRequests] = await Promise.all([
-    can("SERVICES") ? prisma.service.findMany({ orderBy: { createdAt: "desc" }, take: 100 }) : [],
+    can("SERVICES") ? prisma.service.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 200 }) : [],
     can("REQUESTS") ? prisma.serviceRequest.findMany({
       include: {
         service: { select: { name: true } },
         customer: { select: { id: true, name: true, email: true, phone: true } },
         assignee: { select: { name: true } },
         project: { select: { id: true, reference: true } },
+        serviceOrder: { select: { id: true, paymentMethod: true, paymentStatus: true, subtotalMinor: true, discountMinor: true, totalMinor: true, currency: true, promoCode: true, visitDate: true, visitSlot: true, items: { select: { id: true, name: true, unitPriceMinor: true, quantity: true } } } },
         history: { include: { actor: { select: { name: true, email: true } } }, orderBy: { createdAt: "asc" } }
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],

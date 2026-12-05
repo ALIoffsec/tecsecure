@@ -156,6 +156,8 @@ model User {
   assignedRequests     ServiceRequest[]       @relation("RequestAssignee")
   assignedConversations PortalConversation[]  @relation("ConversationAssignee")
   requestNotes         RequestNote[]
+  serviceOrders        ServiceOrder[]         @relation("ServiceOrderCustomer")
+  promoRedemptions     PromoRedemption[]
 }
 
 /// A seller on the marketplace. One per customer account; staff accounts cannot own one.
@@ -306,12 +308,19 @@ model Service {
   media              Json?
   monitoringEligible Boolean           @default(false)
   complimentaryDays  Int?
+  /// Position on the services page and the home cards (lower first).
+  sortOrder          Int               @default(0)
+  /// The SEO landing page for this service (e.g. /xizmat/...), used by "Details"; empty means /services/[slug].
+  seoPath            String?
+  /// Russian and English name and description: { ru: { name, description }, en: { ... } }.
+  translations       Json?
   status             PublicationStatus @default(DRAFT)
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
   requests           ServiceRequest[]
   projectItems       ProjectItem[]
   quoteItems         QuoteItem[]
+  orderItems         ServiceOrderItem[]
 
   @@index([status, categoryId])
 }
@@ -411,6 +420,10 @@ model Order {
   itemsTotalMinor Float?
   /// The VAT already inside totalMinor, when the company charges it.
   vatMinor        Float?
+  /// First-purchase discount taken off the total (totalMinor is what the buyer pays). Tecsecure bears it:
+  /// shop parts (ShopOrder) keep their full itemsTotalMinor and payout.
+  discountMinor   Float?
+  promoCode       String?
   /// The Central Bank rates used to turn foreign prices into so'm.
   exchangeRates   Json?
   createdAt       DateTime             @default(now())
@@ -561,6 +574,7 @@ model ServiceRequest {
   assigneeId           String?
   assignee             User?                  @relation("RequestAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   notes                RequestNote[]
+  serviceOrder         ServiceOrder?
   history              RequestStatusHistory[]
   project              Project?
 
@@ -803,7 +817,10 @@ model LearningPurchase {
   moduleSlug   String
   sectionIndex Int?
   purchaseKey  String
+  /// The TEC actually paid (after any first-purchase discount).
   priceTec     Int
+  discountTec  Int      @default(0)
+  promoCode    String?
   createdAt    DateTime @default(now())
 
   @@unique([userId, purchaseKey])
@@ -1294,4 +1311,78 @@ model RequestNote {
   createdAt DateTime       @default(now())
 
   @@index([requestId, createdAt])
+}
+
+/// Services bought from the services cart. Each order is also a request (CRM, staff, cabinet), linked by requestId.
+model ServiceOrder {
+  id              String             @id @default(cuid())
+  requestId       String             @unique
+  request         ServiceRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  customerId      String?
+  customer        User?              @relation("ServiceOrderCustomer", fields: [customerId], references: [id], onDelete: SetNull)
+  /// CASH (paid to the specialist on site) or CARD (bank card transfer, confirmed by staff).
+  paymentMethod   String
+  /// UNPAID, PAID or CANCELLED.
+  paymentStatus   String             @default("UNPAID")
+  /// The starting prices of the lines, before any discount.
+  subtotalMinor   Int
+  discountMinor   Int                @default(0)
+  totalMinor      Int
+  currency        String             @default("UZS")
+  promoCode       String?
+  address         String
+  latitude        Float?
+  longitude       Float?
+  /// The day and time window the customer asked for (YYYY-MM-DD, e.g. 09-12).
+  visitDate       String
+  visitSlot       String
+  phone           String
+  note            String?
+  /// When the customer agreed that the starting price may change after the site visit.
+  termsAcceptedAt DateTime
+  idempotencyKey  String?            @unique
+  cancelledAt     DateTime?
+  paidAt          DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  items           ServiceOrderItem[]
+
+  @@index([customerId, createdAt])
+  @@index([paymentStatus, createdAt])
+}
+
+model ServiceOrderItem {
+  id             String       @id @default(cuid())
+  orderId        String
+  order          ServiceOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  serviceId      String?
+  service        Service?     @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  name           String
+  /// The starting price per unit when ordered; null for "price agreed after the visit".
+  unitPriceMinor Int?
+  quantity       Int
+
+  @@index([orderId])
+}
+
+/// A first-purchase promo code used by one person (account and verified phone) on one purchase. A row with
+/// releasedAt set was given back (the order was cancelled before it was paid) and no longer counts.
+model PromoRedemption {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The verified phone, digits only, so a second account with the same phone cannot use it again.
+  phone       String
+  code        String
+  /// PRODUCT, SERVICE or LEARNING.
+  scope       String
+  /// Order reference (ORD-…), service request reference (TS-…) or learning purchase key.
+  orderRef    String    @unique
+  /// The discount in tiyin (for learning, the TEC taken off times the TEC price).
+  amountMinor Int
+  releasedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId, releasedAt])
+  @@index([phone, releasedAt])
 }

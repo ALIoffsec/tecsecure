@@ -13,6 +13,7 @@ import { canConfirmPayment, cancelledReceiptLabels, needsCancelledReceiptDecisio
 import { translateMessage } from "@/lib/server-messages";
 import type { MessageKey } from "@/lib/messages";
 import type { StaffDesk } from "@/lib/staff-desk";
+import { ServiceOrderPanel } from "./service-order-panel";
 
 type Request = NonNullable<StaffDesk["requests"]>[number];
 type Order = NonNullable<StaffDesk["orders"]>[number];
@@ -112,6 +113,7 @@ export function StaffMiniApp({ desk }: { desk: StaffDesk }) {
       </section>
       <h2 className="tma-section-title">{c.description}</h2>
       <section className="tma-section"><p className="tma-text">{openRequest.description}</p></section>
+      {openRequest.serviceOrder && <section className="tma-section"><ServiceOrderPanel order={openRequest.serviceOrder} canManage={desk.canPayments} /></section>}
       {others.length > 0 && <>
         <h2 className="tma-section-title">{c.otherSteps}</h2>
         <section className="tma-section tma-list">

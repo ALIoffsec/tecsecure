@@ -18,6 +18,9 @@ import { homeCopy } from "@/lib/home-copy";
 import { mainServices, monthlyServiceIds, priceFrom, type HomeFacts, type MainServiceId } from "@/lib/home-facts";
 import { serviceGuideCopy } from "@/lib/service-journeys";
 import type { ProductCardData } from "@/lib/product-listing";
+import { FirstPurchasePromo } from "@/components/first-purchase-promo";
+import { ServiceMiniCards } from "@/components/service-mini-cards";
+import type { ServiceCard } from "@/lib/service-catalog";
 import { blockText, pickInOrder, type HomeBlockId, type HomeLayout } from "@/lib/home-layout";
 
 const serviceIcons = ["camera", "network", "shield", "toolbox"] as const;
@@ -51,13 +54,15 @@ export function MainServiceCards({ facts, carousel = false, ids }: { facts: Home
     : <nav className="hub-paths hub-paths-four" aria-label={h.servicesTitle}>{cards}</nav>;
 }
 
-export function HomeContent({ contact, work, products, facts, brands, layout }: {
+export function HomeContent({ contact, work, products, facts, brands, layout, services = [] }: {
   contact: Record<string, string>;
   work: { id: string; title: string; description: string; media: unknown }[];
   products: ProductCardData[];
   facts: HomeFacts;
   brands: PartnerBrands;
   layout: HomeLayout;
+  /** Services from the database for the small cards; empty keeps the four large cards. */
+  services?: ServiceCard[];
 }) {
   const { locale, t } = useSitePreferences();
   const c = journeyCopy[locale];
@@ -88,7 +93,9 @@ export function HomeContent({ contact, work, products, facts, brands, layout }: 
     }} />,
     services: () => <section className="section home-main-services"><div className="container">
       <div className="section-head"><div><span className="eyebrow">{c.services}</span><h2>{text("services", "title", h.servicesTitle)}</h2></div><p>{text("services", "note", h.servicesNote)}</p></div>
-      <MainServiceCards facts={facts} carousel ids={layout.services} />
+      {services.length > 0
+        ? <><ServiceMiniCards services={services} label={h.servicesTitle} /><p className="home-more-link"><Link className="text-link" href="/services">{h.more} →</Link></p></>
+        : <MainServiceCards facts={facts} carousel ids={layout.services} />}
     </div></section>,
     learning: () => featuredCourses.length > 0 && <section className="section home-academy"><div className="container">
       <div className="section-head"><div><span className="eyebrow">{h.academyTitle}</span><h2>{text("learning", "title", `${modules.length} ${h.courses} · ${lessonTotal} ${h.lessons}`)}</h2></div><p>{text("learning", "note", h.academyNote)}</p></div>
@@ -125,6 +132,7 @@ export function HomeContent({ contact, work, products, facts, brands, layout }: 
   };
 
   return <div className="home-page">
+    <FirstPurchasePromo />
     {layout.blocks.filter(block => block.enabled).map(block => <Fragment key={block.id}>{blocks[block.id]()}</Fragment>)}
   </div>;
 }

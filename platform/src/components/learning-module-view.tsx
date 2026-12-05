@@ -9,6 +9,9 @@ import { GuidedPracticeTerminal } from "@/components/guided-practice-terminal";
 import { ToastMessage } from "@/components/toast-provider";
 import type { LearningDiagram, LearningImage, LearningSection, LearningVideo, Localized } from "@/lib/learning-demo";
 import type { LearningModulePreview } from "@/lib/learning-catalog-types";
+import { PromoCodeField, usePromoOffer } from "./first-purchase-promo";
+import { promoDiscountTec } from "@/lib/promo-rules";
+import { TEC_PRICE_MINOR } from "@/lib/tec-pricing";
 import { loginPath } from "@/lib/safe-next";
 
 type LinuxPracticeProgress = {
@@ -274,6 +277,8 @@ export function LearningModuleView({ module, nickname }: { module: LearningModul
   const [answerError, setAnswerError] = useState("");
   const [checkingAnswer, setCheckingAnswer] = useState(false);
   const [buying, setBuying] = useState<"MODULE" | number | null>(null);
+  const [learnPromo, setLearnPromo] = useState("");
+  const promoOffer = usePromoOffer();
   const [lesson, setLesson] = useState<LearningLessonData | null>(null);
   const [lessonError, setLessonError] = useState("");
   const [practiceProgress, setPracticeProgress] = useState<LinuxPracticeProgress>({ tasksBySection: {}, completedSections: [] });
@@ -410,7 +415,8 @@ export function LearningModuleView({ module, nickname }: { module: LearningModul
 
   async function buyContent(kind: "MODULE" | "SECTION", sectionIndex?: number) {
     setBuying(kind === "MODULE" ? "MODULE" : sectionIndex ?? null);
-    await access.purchase(kind, sectionIndex);
+    const bought = await access.purchase(kind, sectionIndex, learnPromo || undefined);
+    if (bought) setLearnPromo("");
     setBuying(null);
   }
 
@@ -480,6 +486,8 @@ export function LearningModuleView({ module, nickname }: { module: LearningModul
                 ? <span className="muted">{tx.purchaseUnavailable}</span>
                 : <Link className="button secondary" href={loginPath(`/learning/${module.slug}`)}>{tx.signInToPurchase}</Link>
           )}
+          {bundlePrice > 0 && !moduleUnlocked && access.authenticated && <PromoCodeField scope="LEARNING" totalMinor={bundlePrice * TEC_PRICE_MINOR} value={learnPromo} onChange={setLearnPromo}
+            discountLabel={`${promoOffer ? promoDiscountTec(bundlePrice, TEC_PRICE_MINOR, promoOffer) : 0} TEC`} />}
         </div>
         <ToastMessage message={access.error} variant="error" />
         <ToastMessage message={access.notice} variant="success" />

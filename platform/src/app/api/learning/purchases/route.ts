@@ -6,12 +6,19 @@ import { isPreviewMode } from "@/lib/preview-mode";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { hasLearningModuleAccess, planIncludesModule } from "@/lib/learning-subscriptions";
+import { loadPromoSettings, redeemPromo } from "@/lib/promo";
+import { promoDiscountTec, promoRefusalText, type PromoRefusal } from "@/lib/promo-rules";
+import { TEC_PRICE_MINOR } from "@/lib/tec-pricing";
+
+class PromoError extends Error {
+  constructor(readonly reason: PromoRefusal) { super(`PROMO_${reason}`); }
+}
 
 export const runtime = "nodejs";
 
 const purchaseSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("MODULE"), moduleSlug: z.string().min(1).max(100) }),
-  z.object({ kind: z.literal("SECTION"), moduleSlug: z.string().min(1).max(100), sectionIndex: z.number().int().nonnegative() })
+  z.object({ kind: z.literal("MODULE"), moduleSlug: z.string().min(1).max(100), promoCode: z.string().trim().max(40).optional() }),
+  z.object({ kind: z.literal("SECTION"), moduleSlug: z.string().min(1).max(100), sectionIndex: z.number().int().nonnegative(), promoCode: z.string().trim().max(40).optional() })
 ]);
 
 export async function GET(request: Request) {
@@ -67,6 +74,11 @@ export async function POST(request: Request) {
   if (priceTec <= 0) return Response.json({ error: "Bu material bepul, xarid talab qilinmaydi." }, { status: 400 });
 
   const purchaseKey = sectionPurchaseKey(module.slug, sectionIndex);
+  // First-purchase discount in TEC, worth at most the cap in so'm at the TEC price.
+  const promoCode = parsed.data.promoCode?.trim().toUpperCase() || null;
+  const promoSettings = promoCode ? await loadPromoSettings() : null;
+  const discountTec = promoSettings ? promoDiscountTec(priceTec, TEC_PRICE_MINOR, promoSettings) : 0;
+  const payTec = priceTec - discountTec;
   try {
     const result = await prisma.$transaction(async (tx) => {
       const activeSubscription = await tx.learningSubscription.findFirst({
@@ -98,14 +110,18 @@ export async function POST(request: Request) {
         return { alreadyOwned: true, subscriptionAccess: false, tecBalance: account.rewardPoints, purchase: null };
       }
 
+      if (promoCode && promoSettings) {
+        const redeemed = await redeemPromo(tx, { settings: promoSettings, scope: "LEARNING", code: promoCode, userId: user.id, orderRef: `LEARN:${user.id}:${purchaseKey}`, amountMinor: discountTec * TEC_PRICE_MINOR });
+        if (!redeemed.ok) throw new PromoError(redeemed.reason);
+      }
       const debit = await tx.user.updateMany({
-        where: { id: user.id, rewardPoints: { gte: priceTec } },
-        data: { rewardPoints: { decrement: priceTec } }
+        where: { id: user.id, rewardPoints: { gte: payTec } },
+        data: { rewardPoints: { decrement: payTec } }
       });
       if (debit.count !== 1) throw new Error("TEC_BALANCE_TOO_LOW");
 
       const purchase = await tx.learningPurchase.create({
-        data: { userId: user.id, moduleSlug: module.slug, sectionIndex, purchaseKey, priceTec }
+        data: { userId: user.id, moduleSlug: module.slug, sectionIndex, purchaseKey, priceTec: payTec, discountTec, promoCode: discountTec > 0 ? promoCode : null }
       });
       const account = await tx.user.findUniqueOrThrow({ where: { id: user.id }, select: { rewardPoints: true } });
       await tx.auditLog.create({
@@ -116,6 +132,13 @@ export async function POST(request: Request) {
 
     return Response.json(result, { status: result.alreadyOwned ? 200 : 201 });
   } catch (error) {
+    if (error instanceof PromoError) {
+      return Response.json({ error: promoRefusalText[error.reason], code: "PROMO_REFUSED", reason: error.reason }, { status: 409 });
+    }
+    // Two purchases at once (serializable transaction): one of them is asked to try again.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034") {
+      return Response.json({ error: "Xarid bir vaqtda ikki marta yuborildi. Qayta urinib ko‘ring.", code: "RETRY" }, { status: 409 });
+    }
     if (error instanceof Error && error.message === "TEC_BALANCE_TOO_LOW") {
       return Response.json({ error: "TEC balansingiz yetarli emas." }, { status: 409 });
     }

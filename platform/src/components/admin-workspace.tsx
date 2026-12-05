@@ -19,11 +19,13 @@ import { TecGiftManager } from "@/components/tec-gift-manager";
 import { SystemStatus } from "@/components/system-status";
 import { AdminIntegrations } from "@/components/admin-integrations";
 import { AdminDeliverySettings } from "@/components/admin-delivery-settings";
+import { AdminPromoSettings } from "@/components/admin-promo-settings";
 import { AdminHomeFacts } from "@/components/admin-home-facts";
 import { AdminPartnerBrands } from "@/components/admin-partner-brands";
 import { MediaGallery, MediaUploader } from "@/components/media-uploader";
 import { AdminProductManager, type AdminCategory } from "@/components/admin-product-manager";
 import { LearningContentManager } from "@/components/learning-content-manager";
+import { ServiceOrderPanel, type ServiceOrderSummary } from "@/components/service-order-panel";
 import type { AdminModule } from "@/lib/auth";
 import type { MessageKey } from "@/lib/messages";
 import { isSiteDesign, type SiteDesign } from "@/lib/site-designs";
@@ -36,7 +38,15 @@ import { statusText } from "@/lib/status-labels";
 import { AdminInvoiceCreate, AdminQuoteForm, OpenProjectButton, ProjectStatusActions } from "./admin-project-tools";
 import { formatDate, formatDateTime, formatNumber, minorToMajorInput, parseMajorPrice } from "@/lib/format";
 
-type Service = { id: string; name: string; description: string; icon: string | null; status: string; pricingType: string; startingPriceMinor: number | null; currency: string; availability: boolean; media: unknown };
+type Service = { id: string; name: string; description: string; icon: string | null; status: string; pricingType: string; startingPriceMinor: number | null; currency: string; availability: boolean; media: unknown; sortOrder: number; seoPath: string | null; translations: unknown };
+
+function serviceTranslation(value: unknown, locale: "ru" | "en", field: "name" | "description"): string {
+  if (!value || typeof value !== "object") return "";
+  const entry = (value as Record<string, unknown>)[locale];
+  if (!entry || typeof entry !== "object") return "";
+  const text = (entry as Record<string, unknown>)[field];
+  return typeof text === "string" ? text : "";
+}
 type RequestRecord = {
   id: string;
   reference: string;
@@ -51,6 +61,7 @@ type RequestRecord = {
   description: string;
   status: RequestStatus;
   service: { name: string } | null;
+  serviceOrder?: ServiceOrderSummary | null;
   customer: { id: string; name: string; email: string; phone: string | null } | null;
   project?: { id: string; reference: string } | null;
   assigneeId?: string | null;
@@ -65,9 +76,15 @@ type Project = {
   items: { id: string; quantity: number; product: { name: string } | null; service: { name: string } | null }[] };
 
 const projectWords = {
-  uz: { statusNote: "Holatga izoh (mijozga ko‘rinadi)", fromRequest: "ariza", details: "Batafsil", noAccess: "Sizda bu bo‘limga ruxsat yo‘q.", openProject: "Loyiha ochish", toQuotes: "Takliflarga o‘tish", noQuotes: "Qabul qilingan taklif yo‘q.", noServices: "Bazada xizmat yo‘q. Saytdagi asosiy xizmat kartalari kodda turadi; bu yerda qo‘shilganlari “Xizmatlar” sahifasining pastida chiqadi." },
-  ru: { statusNote: "Комментарий к статусу (видит клиент)", fromRequest: "заявка", details: "Подробнее", noAccess: "У вас нет доступа к этому разделу.", openProject: "Открыть проект", toQuotes: "К предложениям", noQuotes: "Принятых предложений нет.", noServices: "В базе нет услуг. Основные карточки услуг на сайте заданы в коде; добавленные здесь появятся внизу страницы «Услуги»." },
-  en: { statusNote: "Status note (the customer sees it)", fromRequest: "request", details: "Details", noAccess: "You do not have access to this section.", openProject: "Open a project", toQuotes: "Go to quotes", noQuotes: "No accepted quotes yet.", noServices: "No services in the database. The main service cards on the site live in the code; ones added here appear at the bottom of the Services page." }
+  uz: { statusNote: "Holatga izoh (mijozga ko‘rinadi)", fromRequest: "ariza", details: "Batafsil", noAccess: "Sizda bu bo‘limga ruxsat yo‘q.", openProject: "Loyiha ochish", toQuotes: "Takliflarga o‘tish", noQuotes: "Qabul qilingan taklif yo‘q.", noServices: "Hali xizmat yo‘q. “Xizmat qo‘shish” orqali qo‘shing: ular xizmatlar sahifasida va xizmatlar savatida chiqadi." },
+  ru: { statusNote: "Комментарий к статусу (видит клиент)", fromRequest: "заявка", details: "Подробнее", noAccess: "У вас нет доступа к этому разделу.", openProject: "Открыть проект", toQuotes: "К предложениям", noQuotes: "Принятых предложений нет.", noServices: "Услуг пока нет. Добавьте их через «Добавить услугу»: они появятся на странице услуг и в корзине услуг." },
+  en: { statusNote: "Status note (the customer sees it)", fromRequest: "request", details: "Details", noAccess: "You do not have access to this section.", openProject: "Open a project", toQuotes: "Go to quotes", noQuotes: "No accepted quotes yet.", noServices: "No services yet. Add them with “Add service”: they appear on the Services page and in the services cart." }
+} as const;
+
+const serviceWords = {
+  uz: { sortOrder: "Tartib (kichigi oldin)", seoPath: "SEO sahifa (ixtiyoriy)", active: "Faol: saytda va savatda ko‘rinadi", inactive: "nofaol", translations: "Ruscha va inglizcha matn", nameRu: "Nomi (rus)", nameEn: "Nomi (ingl)", descriptionRu: "Tavsif (rus)", descriptionEn: "Tavsif (ingl)" },
+  ru: { sortOrder: "Порядок (меньше — выше)", seoPath: "SEO-страница (необязательно)", active: "Активна: видна на сайте и в корзине", inactive: "неактивна", translations: "Тексты на русском и английском", nameRu: "Название (рус)", nameEn: "Название (англ)", descriptionRu: "Описание (рус)", descriptionEn: "Описание (англ)" },
+  en: { sortOrder: "Order (lower first)", seoPath: "SEO page (optional)", active: "Active: shown on the site and in the cart", inactive: "inactive", translations: "Russian and English text", nameRu: "Name (Russian)", nameEn: "Name (English)", descriptionRu: "Description (Russian)", descriptionEn: "Description (English)" }
 } as const;
 
 /** A short empty state: an icon, one line and, when useful, one button. */
@@ -180,6 +197,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
   }, [initialRequests, additionalRequests]);
   const isPrivileged = role === "FOUNDER" || role === "ADMIN";
   const canProjects = isPrivileged || permissions.includes("PROJECTS");
+  const canPayments = isPrivileged || permissions.includes("PAYMENTS");
   const availableSections = useMemo(() => (Object.keys(sectionModules) as AdminSection[]).filter((section) =>
     isPrivileged ? true : section !== "users" && permissions.includes(sectionModules[section])
   ), [isPrivileged, permissions]);
@@ -188,6 +206,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
   // A section this person may not open (an old link, a changed permission) says so instead of showing empty lists.
   const forbidden = activeSection !== null && !availableSections.includes(activeSection);
   const pw = projectWords[locale];
+  const sc = serviceWords[locale];
   const filteredRequests = useMemo(() => {
     const query = requestSearch.trim().toLocaleLowerCase();
     return requests.filter((request) => {
@@ -229,8 +248,14 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
         startingPriceMinor: priceFromForm(data, "startingPrice"),
         currency: data.get("currency"),
         status: data.get("status"),
-        availability: data.get("status") !== "ARCHIVED",
-        media: serviceMedia
+        availability: data.get("status") !== "ARCHIVED" && data.get("availability") === "on",
+        media: serviceMedia,
+        sortOrder: Math.max(0, Math.min(9999, Math.round(Number(data.get("sortOrder") || 100)) || 0)),
+        seoPath: String(data.get("seoPath") ?? "").trim() || null,
+        translations: {
+          ru: { name: String(data.get("nameRu") ?? "").trim(), description: String(data.get("descriptionRu") ?? "").trim() },
+          en: { name: String(data.get("nameEn") ?? "").trim(), description: String(data.get("descriptionEn") ?? "").trim() }
+        }
       };
       if (editingService) {
         const response = await fetch(`/api/services/${editingService.id}`, {
@@ -412,7 +437,20 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
               <div className="field"><label>{t("priceModel")}</label><select name="pricingType" defaultValue={editingService?.pricingType ?? "QUOTE"}><option value="QUOTE">{t("quoteBased")}</option><option value="ONE_TIME">{t("oneTime")}</option><option value="MONTHLY">{t("monthly")}</option><option value="ANNUAL">{t("annual")}</option></select></div>
               <div className="field"><label>{t("publicationStatus")}</label><select name="status" defaultValue={editingService?.status ?? "PUBLISHED"}><option value="PUBLISHED">{t("publish")}</option><option value="DRAFT">{t("draft")}</option><option value="ARCHIVED">{t("archived")}</option></select></div>
             </div>
-            <div className="form-row"><div className="field"><label>{t("optionalPriceMinor")}</label><input name="startingPrice" inputMode="decimal" autoComplete="off" defaultValue={minorToMajorInput(editingService?.startingPriceMinor)} placeholder="1250000" /></div><div className="field"><label>{t("currency")}</label><input name="currency" defaultValue={editingService?.currency ?? "UZS"} minLength={3} maxLength={3} required /></div></div>
+            <div className="form-row"><div className="field"><label>{t("optionalPriceMinor")}</label><input name="startingPrice" inputMode="decimal" autoComplete="off" defaultValue={minorToMajorInput(editingService?.startingPriceMinor)} placeholder="100000" /></div><div className="field"><label>{t("currency")}</label><input name="currency" defaultValue={editingService?.currency ?? "UZS"} minLength={3} maxLength={3} required /></div></div>
+            <div className="form-row">
+              <div className="field"><label>{sc.sortOrder}</label><input name="sortOrder" type="number" min={0} max={9999} defaultValue={editingService?.sortOrder ?? 100} /></div>
+              <div className="field"><label>{sc.seoPath}</label><input name="seoPath" defaultValue={editingService?.seoPath ?? ""} placeholder="/xizmat/..." maxLength={200} pattern="/[a-z0-9/-]*" /></div>
+            </div>
+            <label className="checkline"><input type="checkbox" name="availability" defaultChecked={editingService?.availability ?? true} /> {sc.active}</label>
+            <details className="admin-records-accordion"><summary>{sc.translations}</summary>
+              <div className="form-row">
+                <div className="field"><label>{sc.nameRu}</label><input name="nameRu" maxLength={120} defaultValue={serviceTranslation(editingService?.translations, "ru", "name")} /></div>
+                <div className="field"><label>{sc.nameEn}</label><input name="nameEn" maxLength={120} defaultValue={serviceTranslation(editingService?.translations, "en", "name")} /></div>
+              </div>
+              <div className="field"><label>{sc.descriptionRu}</label><textarea name="descriptionRu" maxLength={5000} defaultValue={serviceTranslation(editingService?.translations, "ru", "description")} /></div>
+              <div className="field"><label>{sc.descriptionEn}</label><textarea name="descriptionEn" maxLength={5000} defaultValue={serviceTranslation(editingService?.translations, "en", "description")} /></div>
+            </details>
               <div className="hero-actions"><button className="button" disabled={busy}>{editingService ? t("save") : t("addService")}</button>{editingService && <button className="button ghost" type="button" onClick={() => { setEditingService(null); setServiceMedia([]); if (serviceEditorRef.current) serviceEditorRef.current.open = false; }}>{t("cancel")}</button>}</div>
             </form>
           </details>
@@ -421,7 +459,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
             <summary>{t("serviceCatalog")} · {services.length}</summary>
             <div className="list">{services.map((service) => (
               <div className="list-row" key={service.id}>
-                <div><strong>{service.name}</strong><p>{t(publicationLabelKeys[service.status] ?? "draft")} · {t(pricingLabelKeys[service.pricingType] ?? "quoteBased")}</p><MediaGallery media={service.media} title={service.name} /></div>
+                <div><strong>{service.name}</strong><p>#{service.sortOrder} · {t(publicationLabelKeys[service.status] ?? "draft")} · {t(pricingLabelKeys[service.pricingType] ?? "quoteBased")}{service.startingPriceMinor != null ? ` · ${minorToMajorInput(service.startingPriceMinor)} ${service.currency}` : ""}{!service.availability ? ` · ${sc.inactive}` : ""}</p><MediaGallery media={service.media} title={service.name} /></div>
                 <div className="hero-actions"><button className="button secondary small" onClick={() => { setEditingService(service); setServiceMedia(Array.isArray(service.media) ? service.media.filter((id): id is string => typeof id === "string") : []); if (serviceEditorRef.current) serviceEditorRef.current.open = true; }}>{t("edit")}</button>{service.status !== "ARCHIVED" && <button className="button danger small" onClick={() => archiveService(service.id)}>{t("archive")}</button>}</div>
               </div>
             ))}</div>
@@ -498,6 +536,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
                 <label className="field small">{t("status")}<select disabled={!allowedTransitions.length || busy} aria-label={`${request.reference} ${t("status")}`} defaultValue="" onChange={(event) => { const nextStatus = event.currentTarget.value as RequestStatus | ""; event.currentTarget.value = ""; if (nextStatus) void changeRequest(request.id, nextStatus); }}><option value="">{allowedTransitions.length ? t("change") : t(requestStatusLabelKeys[request.status])}</option>{allowedTransitions.map((status) => <option key={status} value={status}>{t(requestStatusLabelKeys[status])}</option>)}</select></label>
               </div>
                 <AssignControl kind="request" id={request.id} assigneeId={request.assigneeId ?? null} />
+                {request.serviceOrder && <ServiceOrderPanel order={request.serviceOrder} canManage={canPayments} />}
                 <RequestNotes requestId={request.id} />
                 <div className="admin-request-details-grid">
                   <p><strong>{t("requestLocation")}:</strong> {[request.city, request.location].filter(Boolean).length
@@ -554,6 +593,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
             </form>
           </details>
           <AdminDeliverySettings />
+          <AdminPromoSettings />
           <details className="admin-records-accordion">
             <summary>{t("siteAppearance")}</summary>
             <section className="site-appearance">

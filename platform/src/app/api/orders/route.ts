@@ -17,9 +17,15 @@ import { shopAppUrl } from "@/lib/marketplace-server";
 import { notifyShopOwner } from "@/lib/shop-server";
 import { REFERRAL_COOKIE } from "@/lib/referral";
 import { lockProof, proofInUse, proofUsedMessage } from "@/lib/payment-proof";
+import { loadPromoSettings, redeemPromo } from "@/lib/promo";
+import { promoDiscountMinor, promoRefusalText, type PromoRefusal } from "@/lib/promo-rules";
 import { schedulePushFlush } from "@/lib/push-server";
 
 export const runtime = "nodejs";
+
+class PromoError extends Error {
+  constructor(readonly reason: PromoRefusal) { super(`PROMO_${reason}`); }
+}
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -109,7 +115,13 @@ export async function POST(request: Request) {
   if (totalMinor !== null && !Number.isSafeInteger(totalMinor)) {
     return Response.json({ error: "Buyurtma summasi juda katta. Biz bilan bog‘laning." }, { status: 400 });
   }
-  const vatMinor = settings.vat === "INCLUDED" && totalMinor !== null ? vatPart(totalMinor) : null;
+  // First-purchase discount: worked out here, recorded under the person's lock inside the transaction.
+  // Tecsecure bears it: totalMinor (what the buyer pays) goes down, shop parts below keep their full money.
+  const promoCode = parsed.data.promoCode?.trim() ? parsed.data.promoCode.trim().toUpperCase() : null;
+  const promoSettings = promoCode ? await loadPromoSettings() : null;
+  const discountMinor = promoCode && promoSettings && totalMinor !== null ? promoDiscountMinor(totalMinor, promoSettings) : 0;
+  const payableMinor = totalMinor === null ? null : totalMinor - discountMinor;
+  const vatMinor = settings.vat === "INCLUDED" && payableMinor !== null ? vatPart(payableMinor) : null;
 
   // Each shop's part of the order: its goods, commission, its share of the delivery fee and what it earns.
   const groupTotal = (shopId: string | null) => lines.every((line) => line.unitPriceMinor !== null)
@@ -147,6 +159,10 @@ export async function POST(request: Request) {
   try {
     const reference = `ORD-${new Date().getUTCFullYear()}-${randomBytes(5).toString("hex").toUpperCase()}`;
     const order = await prisma.$transaction(async (tx) => {
+      if (promoCode && promoSettings) {
+        const redeemed = await redeemPromo(tx, { settings: promoSettings, scope: "PRODUCT", code: promoCode, userId: user.id, orderRef: reference, amountMinor: discountMinor });
+        if (!redeemed.ok) throw new PromoError(redeemed.reason);
+      }
       // One receipt backs one payment: not another order, not a wallet top-up.
       if (parsed.data.paymentProofMediaId) {
         await lockProof(tx, parsed.data.paymentProofMediaId);
@@ -162,12 +178,12 @@ export async function POST(request: Request) {
       if (paymentMethod === "WALLET") {
         // The conditional update is the balance check: two parallel orders cannot both spend the same money.
         const charged = await tx.user.updateMany({
-          where: { id: user.id, walletBalanceMinor: { gte: totalMinor as number } },
-          data: { walletBalanceMinor: { decrement: totalMinor as number } }
+          where: { id: user.id, walletBalanceMinor: { gte: payableMinor as number } },
+          data: { walletBalanceMinor: { decrement: payableMinor as number } }
         });
         if (charged.count === 0) throw new Error("WALLET_BALANCE_TOO_LOW");
         await tx.walletTransaction.create({
-          data: { userId: user.id, kind: "ORDER_PAYMENT", status: "APPROVED", amountMinor: totalMinor as number, reference, reviewedAt: new Date() }
+          data: { userId: user.id, kind: "ORDER_PAYMENT", status: "APPROVED", amountMinor: payableMinor as number, reference, reviewedAt: new Date() }
         });
       }
       const created = await tx.order.create({
@@ -188,7 +204,9 @@ export async function POST(request: Request) {
           companyTin: parsed.data.customerType === "COMPANY" ? parsed.data.companyTin : null,
           paymentReference: parsed.data.paymentReference || null,
           paymentProofMediaId: parsed.data.paymentProofMediaId ?? null,
-          totalMinor,
+          totalMinor: payableMinor,
+          discountMinor: discountMinor > 0 ? discountMinor : null,
+          promoCode: discountMinor > 0 ? promoCode : null,
           currency: "UZS",
           region,
           deliveryMethod,
@@ -272,7 +290,7 @@ export async function POST(request: Request) {
       `Manzil: ${escapeTelegramHtml([region ? regionNames.uz[region] : "", parsed.data.city, parsed.data.address].filter(Boolean).join(", "))}`,
       `Mahsulotlar: ${escapeTelegramHtml(lines.map((line) => `${line.product.name} × ${line.quantity}`).join(", "))}`,
       `Yetkazish: ${escapeTelegramHtml(deliveryMethodLabels[deliveryMethod])}${deliveryFeeMinor !== null ? ` — ${formatMinor(deliveryFeeMinor, "UZS")}` : ""}`,
-      totalMinor !== null ? `Jami: <b>${formatMinor(totalMinor, "UZS")}</b>` : "Jami: kelishiladi",
+      payableMinor !== null ? `Jami: <b>${formatMinor(payableMinor, "UZS")}</b>${discountMinor > 0 ? ` (chegirma ${escapeTelegramHtml(promoCode ?? "")}: −${formatMinor(discountMinor, "UZS")})` : ""}` : "Jami: kelishiladi",
       `To‘lov: ${escapeTelegramHtml(paymentMethodLabels[paymentMethod])}${paymentMethod === "CARD_TRANSFER" ? " — chekni admin panelda tekshiring" : ""}`,
       parsed.data.customerType === "COMPANY" ? `Kompaniya: ${escapeTelegramHtml(parsed.data.companyName ?? "")} (STIR ${escapeTelegramHtml(parsed.data.companyTin ?? "")})` : "",
       "",
@@ -282,6 +300,9 @@ export async function POST(request: Request) {
     await notifyShopsOfOrder(order, shipments, lines, { recipientName: parsed.data.recipientName, address: [region ? regionNames.uz[region] : "", parsed.data.city, parsed.data.address].filter(Boolean).join(", "), deliveryMethod });
     return Response.json({ order }, { status: 201 });
   } catch (error) {
+    if (error instanceof PromoError) {
+      return Response.json({ error: promoRefusalText[error.reason], code: "PROMO_REFUSED", reason: error.reason }, { status: 409 });
+    }
     if (error instanceof Error && error.message === "PROOF_USED") {
       return Response.json({ error: proofUsedMessage, code: "PROOF_USED" }, { status: 409 });
     }

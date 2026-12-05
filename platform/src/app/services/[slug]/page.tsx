@@ -12,6 +12,8 @@ import { coverMedia } from "@/lib/catalog-utils";
 import { defaultContact } from "@/lib/site-contact";
 import { siteOrigin } from "@/lib/site-origin";
 import { businessAddress, jsonLd, pageMetadata, snippet } from "@/lib/structured-data";
+import { AddServiceButton, ServiceCartBar } from "@/components/service-cart";
+import { ServicePriceWarning } from "@/components/service-price-warning";
 
 export const dynamic = "force-dynamic";
 
@@ -53,8 +55,12 @@ export default async function ServiceDetailPage({ params }: Props) {
     <div className="panel-card" style={{ maxWidth: 760 }}>
       <p><LocalizedText id="pricingModel" />: {service.pricingType === "QUOTE" ? <LocalizedText id="technicalProposal" /> : service.pricingType}</p>
       {service.startingPriceMinor !== null && <p><LocalizedText id="startingPrice" />: {formatNumber(service.startingPriceMinor / 100)} {service.currency}</p>}
-      <p className="muted"><LocalizedText id="finalScopePrice" /></p>
-      <Link className="button" href="/request-service"><LocalizedText id="requestThisService" /></Link>
+      <ServicePriceWarning />
+      <div className="hero-actions">
+        <AddServiceButton service={{ serviceId: service.id, name: service.name, slug: service.slug, priceMinor: service.startingPriceMinor }} />
+        <Link className="button secondary" href="/request-service"><LocalizedText id="requestThisService" /></Link>
+      </div>
     </div>
+    <ServiceCartBar />
   </div>;
 }

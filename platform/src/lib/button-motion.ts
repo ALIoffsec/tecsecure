@@ -75,6 +75,44 @@ export function startOrderMotion(button: HTMLButtonElement): ButtonMotion {
   };
 }
 
+/**
+ * The services order button: the specialist runs across in the truck's time (ready after 3.85 s, success
+ * shown for 0.95 s). With motion off the timeline skips every wait and the success mark shows at once.
+ */
+export function startServiceOrderMotion(button: HTMLButtonElement): ButtonMotion {
+  const motion = timeline(button);
+  const runner = button.querySelector<HTMLElement>(".service-runner");
+  const street = button.querySelector<HTMLElement>(".service-street");
+  if (!runner || !street) throw new Error("Service order artwork is missing");
+  if (!motion.reduced) {
+    button.classList.add("animation", "running");
+    button.dataset.animationStage = "loading";
+    const ease = "cubic-bezier(.333333,.666667,.666667,1)";
+    const end = Math.max(96, button.offsetWidth - 40);
+    motion.animate(runner, [{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "translateX(8px)" }], { duration: 300, delay: 250, easing: ease });
+    motion.animate(runner, [
+      { transform: "translateX(8px)", offset: 0 },
+      { transform: `translateX(${Math.round(end * .45)}px)`, offset: .45 },
+      { transform: `translateX(${Math.round(end * .4)}px)`, offset: .6, easing: ease },
+      { transform: `translateX(${end}px)`, offset: 1 }
+    ], { duration: 2600, delay: 550 });
+    motion.animate(street, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 2800, delay: 450, easing: "cubic-bezier(.333333,0,.666667,0)" });
+  }
+  const ready = motion.wait(3850).then(() => { if (!motion.cancelled) button.dataset.animationStage = "awaiting-response"; });
+  return {
+    ready,
+    cancel: () => { motion.cancel(); button.classList.remove("running"); },
+    complete: async () => {
+      await ready;
+      if (motion.cancelled) return;
+      button.classList.remove("running");
+      button.classList.add("animation", "done");
+      button.dataset.animationStage = "success";
+      await motion.wait(950);
+    }
+  };
+}
+
 export function setLogoutPose(button: HTMLButtonElement, pose: string) {
   for (const [name, value] of Object.entries(logoutButtonStates[pose])) button.style.setProperty(name, value);
 }

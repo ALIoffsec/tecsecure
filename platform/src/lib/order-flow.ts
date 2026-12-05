@@ -2,6 +2,7 @@ import type { OrderStatus, Prisma } from "@prisma/client";
 import { restoreStock } from "./marketplace-server";
 import { exceedsWalletLimit } from "./wallet-rules";
 import { PART_REFUND_DUE, PART_REFUNDED, ownLinesShareMinor } from "./order-refunds";
+import { releasePromo } from "./promo";
 import { schedulePushFlush } from "./push-server";
 
 type Tx = Prisma.TransactionClient;
@@ -104,6 +105,8 @@ export async function applyOrderStatus(tx: Tx, seen: OrderForStatus, to: OrderSt
     await tx.order.update({ where: { id: order.id }, data: { paymentStatus: "PAID" } });
   }
   if (to === "CANCELLED") {
+    // Cancelled before any money came: the first-purchase code goes back to the buyer.
+    if (order.paymentStatus === "PENDING" || order.paymentStatus === "AWAITING_PAYMENT") await releasePromo(tx, order.reference);
     if (order.paymentMethod === "WALLET" && order.paymentStatus === "PAID" && order.totalMinor !== null) {
       const due = await walletRefundDue(tx, order);
       await refundToWallet(tx, order, due.amountMinor, actorId, due.deliveredMinor ? "Yetkazilgan do‘kon qismlari qaytarilmadi" : null);

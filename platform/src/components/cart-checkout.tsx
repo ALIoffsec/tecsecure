@@ -23,6 +23,7 @@ import { growthCopy } from "@/lib/growth-copy";
 import { trackGoal } from "@/lib/analytics";
 import { formatMinor } from "@/lib/format";
 import { OriginalOrderButton } from "./original-order-button";
+import { PromoCodeField, previewDiscountMinor, usePromoOffer } from "./first-purchase-promo";
 import { startOrderMotion, type ButtonMotion } from "@/lib/button-motion";
 import { deliveryOptions, deliveryTime, regionCodes, regionNames, tariffsConfigured, vatPart, type DeliveryMethod, type DeliveryTariffs, type RegionCode } from "@/lib/delivery";
 import { toUzsMinor, type CurrencyRates } from "@/lib/currency";
@@ -82,6 +83,8 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
   const [method, setMethod] = useState<Method>("CASH");
   const [buyer, setBuyer] = useState<{ type: "INDIVIDUAL" | "COMPANY"; companyName: string; companyTin: string }>({ type: "INDIVIDUAL", companyName: "", companyTin: "" });
   const [proof, setProof] = useState<string[]>([]);
+  const [promoCode, setPromoCode] = useState("");
+  const promoOffer = usePromoOffer();
   const [paymentReference, setPaymentReference] = useState("");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -149,9 +152,12 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
   const chosenDelivery = options.find(option => option.method === delivery) ?? null;
   const deliveryFee = options.length > 0 ? chosenDelivery?.feeMinor ?? null : null;
   const totalMinor = itemsMinor === null || (options.length > 0 && !chosenDelivery) ? null : itemsMinor + (deliveryFee ?? 0);
-  const singleTotal: [string, number] | null = totalMinor !== null ? ["UZS", totalMinor] : null;
+  // The first-purchase discount as the server will work it out; what is paid (card, wallet, Payme) is after it.
+  const discountMinor = promoCode && promoOffer && totalMinor !== null ? previewDiscountMinor(totalMinor, promoOffer) : 0;
+  const payableMinor = totalMinor === null ? null : totalMinor - discountMinor;
+  const singleTotal: [string, number] | null = payableMinor !== null ? ["UZS", payableMinor] : null;
   const canPrepay = singleTotal !== null;
-  const walletTotal = totalMinor;
+  const walletTotal = payableMinor;
   const walletEnough = walletTotal !== null && walletBalance >= walletTotal;
   const transferReady = method !== "CARD_TRANSFER" || proof.length > 0;
   const hasLocation = delivery === "PICKUP" || Boolean(coords) || form.address.trim().length >= 5 || form.note.trim().length >= 5;
@@ -221,6 +227,7 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
           ...(chosenDelivery ? { deliveryMethod: chosenDelivery.method } : {}),
           expectedDeliveryFeeMinor: deliveryFee,
           expectedTotalMinor: totalMinor,
+          ...(promoCode ? { promoCode } : {}),
           latitude: coords?.[0] ?? null,
           longitude: coords?.[1] ?? null,
           items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity }))
@@ -229,6 +236,7 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
       const data = await response.json();
       if (response.status === 401) { setError(c.signInOrder); return; }
       if (!response.ok) {
+        if (data.code === "PROMO_REFUSED") setPromoCode("");
         setError(data.code === "CATALOG_CHANGED" ? c.changed : data.code === "TOTAL_CHANGED" ? d.totalChanged : data.code === "WALLET_BALANCE_TOO_LOW" ? d.walletShort : data.error ?? d.fail);
         if (response.status === 409) setVersion(value => value + 1);
         return;
@@ -415,6 +423,7 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
           {method === "WALLET" && walletTotal !== null && <p className="pay-amount">{d.afterPayment}: <strong>{formatMinor(walletBalance - walletTotal, "UZS", locale)}</strong></p>}
           {!walletEnough && <Link className="text-link small" href="/portal/wallet">{d.topUp}</Link>}
 
+          {canOrder && <PromoCodeField scope="PRODUCT" totalMinor={totalMinor} value={promoCode} onChange={setPromoCode} />}
           <ToastMessage message={error} variant="error" />
           <OriginalOrderButton ref={orderButton} busy={busy} disabled={busy || !preview || unavailable || !canOrder || !transferReady} label={d.submit} pending={d.sending} success={d.accepted} />
           {!transferReady && <p className="small muted checkout-hint">{d.receiptRequired}</p>}
@@ -431,8 +440,9 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
         {preview && itemsMinor !== null && <div className="row"><span>{d.itemsRow}</span><strong>{formatMinor(itemsMinor, "UZS", locale)}</strong></div>}
         {preview && itemsMinor === null && [...subtotals].map(([currency, total]) => <div className="row" key={currency}><span>{d.itemsRow}</span><strong><CurrencyPrice amountMinor={total} currency={currency} /></strong></div>)}
         {step > 1 && region && <div className="row"><span>{d.deliveryRow}</span><strong>{options.length === 0 ? "—" : deliveryFee === null ? "—" : deliveryFee === 0 ? d.free : formatMinor(deliveryFee, "UZS", locale)}</strong></div>}
-        {totalMinor !== null && <div className="row checkout-total"><span>{d.totalRow}</span><strong>{formatMinor(totalMinor, "UZS", locale)}</strong></div>}
-        {totalMinor !== null && config?.vat === "INCLUDED" && <p className="small muted checkout-vat">{d.vatIncluded}: {formatMinor(vatPart(totalMinor), "UZS", locale)}</p>}
+        {discountMinor > 0 && <div className="row checkout-discount"><span>{promoCode}</span><strong>−{formatMinor(discountMinor, "UZS", locale)}</strong></div>}
+        {payableMinor !== null && <div className="row checkout-total"><span>{d.totalRow}</span><strong>{formatMinor(payableMinor, "UZS", locale)}</strong></div>}
+        {payableMinor !== null && config?.vat === "INCLUDED" && <p className="small muted checkout-vat">{d.vatIncluded}: {formatMinor(vatPart(payableMinor), "UZS", locale)}</p>}
         {foreign && config?.rates && <p className="small muted">{d.rateNote.replace("{rate}", formatNumber(config.rates.rates.USD, 2)).replace("{date}", config.rates.date)}</p>}
         {foreign && config && !config.rates && <p className="small">{d.noRate}</p>}
         {step > 1 && region && options.length === 0 && <p className="small muted">{d.agreed}</p>}

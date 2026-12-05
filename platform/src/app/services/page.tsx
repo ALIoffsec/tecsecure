@@ -7,6 +7,10 @@ import { TechnicalServices } from "@/components/service-journeys";
 import { ServicesGuide, ServicesTop } from "@/components/services-top";
 import { HOME_FACTS_KEY, parseHomeFacts } from "@/lib/home-facts";
 import { pageMetadata } from "@/lib/structured-data";
+import { ServiceCartBar } from "@/components/service-cart";
+import { ServiceCatalog } from "@/components/service-catalog";
+import { catalogMedia } from "@/lib/catalog-media";
+import { coverMedia } from "@/lib/catalog-utils";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +22,19 @@ export const metadata = pageMetadata({
 
 export default async function ServicesPage() {
   const [services, factsRecord] = isPreviewMode ? [[], null] as const : await Promise.all([
-    prisma.service.findMany({ where: { status: "PUBLISHED", availability: true }, orderBy: { createdAt: "desc" } }),
+    prisma.service.findMany({ where: { status: "PUBLISHED", availability: true }, include: { category: { select: { slug: true, name: true } } }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }] }),
     prisma.siteSetting.findUnique({ where: { key: HOME_FACTS_KEY }, select: { value: true } })
   ]);
   const facts = parseHomeFacts(factsRecord?.value);
+  const media = await catalogMedia([...services]);
+  const cards = services.map((service) => {
+    const cover = coverMedia(media(service.media));
+    return {
+      id: service.id, slug: service.slug, name: service.name, description: service.description, translations: service.translations,
+      icon: service.icon, pricingType: service.pricingType, startingPriceMinor: service.startingPriceMinor, seoPath: service.seoPath,
+      imageId: cover?.mimeType.startsWith("image/") ? cover.id : null, category: service.category
+    };
+  });
   return <div className="container page-shell">
     <section className="services-unified">
       <div className="services-unified-heading">
@@ -29,11 +42,14 @@ export default async function ServicesPage() {
         <h1 className="page-title"><LocalizedText id="servicesPageTitle" /></h1>
         <p className="page-intro"><LocalizedText id="serviceScope" /></p>
       </div>
+      <ServiceCatalog services={cards} />
       <ServicesTop facts={facts} />
       <ServicesGuide facts={facts} />
       <TechnicalServices><ServicesShowcase />
-      <ManagedServices services={services.map(({ id, slug, name, description, media }) => ({ id, slug, name, description, media }))} />
+      {/* Services from the database are in the catalogue above; this block keeps its own cards only. */}
+      <ManagedServices services={[]} />
       </TechnicalServices>
     </section>
+    <ServiceCartBar />
   </div>;
 }

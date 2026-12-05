@@ -127,7 +127,7 @@ export async function GET(request: Request) {
   if (user.role === "CUSTOMER") {
     const requests = await prisma.serviceRequest.findMany({
       where: { customerId: user.id },
-      include: { service: { select: { name: true } }, history: { orderBy: { createdAt: "asc" } } },
+      include: { service: { select: { name: true } }, serviceOrder: { select: { id: true, paymentMethod: true, paymentStatus: true, subtotalMinor: true, discountMinor: true, totalMinor: true, currency: true, promoCode: true, visitDate: true, visitSlot: true, items: { select: { id: true, name: true, unitPriceMinor: true, quantity: true } } } }, history: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" }
     });
     return Response.json({ requests });
@@ -141,6 +141,7 @@ export async function GET(request: Request) {
       service: { select: { name: true } },
       customer: { select: { id: true, name: true, email: true, phone: true } },
       project: { select: { id: true, reference: true } },
+      serviceOrder: { select: { id: true, paymentMethod: true, paymentStatus: true, subtotalMinor: true, discountMinor: true, totalMinor: true, currency: true, promoCode: true, visitDate: true, visitSlot: true, items: { select: { id: true, name: true, unitPriceMinor: true, quantity: true } } } },
       history: { include: { actor: { select: { name: true, email: true } } }, orderBy: { createdAt: "asc" } }
     },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],

@@ -12,6 +12,7 @@ import "./liquid-ui.css";
 import "./liquid-search.css";
 import "./growth.css";
 import "./portal.css";
+import "./services-cart.css";
 import "./tma.css";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site-nav";
