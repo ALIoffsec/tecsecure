@@ -103,7 +103,10 @@ export const MERGE_KEEPS: Record<string, string> = {
   "LearningSubscription.userId": "one per account: the longer one stays (subscriptionToKeep)",
   "AuditLog.actorId": "history of who did what",
   "RequestStatusHistory.actorId": "history of who did what",
-  "SubscriptionEvent.actorId": "history of who did what"
+  "SubscriptionEvent.actorId": "history of who did what",
+  "ServiceRequest.assigneeId": "the staff member looking after it (staff are never merged)",
+  "PortalConversation.assigneeId": "the staff member looking after it (staff are never merged)",
+  "RequestNote.authorId": "the staff member who wrote the internal note"
 };
 
 /** The SQL that moves one table's rows from drop to keep, skipping rows that would break a unique key. */

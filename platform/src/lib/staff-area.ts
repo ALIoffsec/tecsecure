@@ -7,6 +7,9 @@
  *  It only steers pages; every admin page and API still checks the real session and role. */
 export const STAFF_HINT_COOKIE = "tecsecure_staff";
 
+/** Set (for the browser session) when the admin panel runs inside the staff Mini App: a lapsed session signs in again through Telegram. */
+export const STAFF_APP_COOKIE = "tecsecure_tma_staff";
+
 /** Paths a staff session may open: the admin panel, the API (each route checks its own rights), the staff
  *  Mini App, Next's own files and static files. Everything else redirects to /admin. */
 export function staffAllowedPath(pathname: string): boolean {

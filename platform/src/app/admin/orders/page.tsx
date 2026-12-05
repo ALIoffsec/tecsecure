@@ -1,3 +1,4 @@
+import { canMarkRefunded } from "@/lib/staff-app-access";
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -24,7 +25,7 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
     }),
     prisma.order.groupBy({ by: ["status"], _count: { _all: true } })
   ]);
-  const canRefund = actor.role !== "STAFF" || actor.permissions.includes("PAYMENTS");
+  const canRefund = canMarkRefunded(actor);
   const [performed, partRefunds] = await Promise.all([
     prisma.paymeTransaction.findMany({ where: { orderId: { in: orders.map(order => order.id) }, state: 2 }, select: { orderId: true } }),
     openPartRefundQueue()

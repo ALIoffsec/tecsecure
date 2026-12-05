@@ -1,3 +1,4 @@
+import { clientIp } from "@/lib/client-ip";
 import { createMergeOffer } from "@/lib/account-merge";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
@@ -52,8 +53,13 @@ export async function POST(request: Request) {
   if (verified) return Response.json({ ok: true, verified: true });
 
   if (parsed.data.action === "send" || parsed.data.action === "telegram") {
+    // The same limits as sign-in codes (1a): per account, per number and per address.
     const limited = await rateLimit("phone-verify-send", user.id, 5, 60 * 60 * 1000);
     if (!limited.ok) return tooManyAttempts(limited.retryAfterSeconds);
+    const perPhone = await rateLimit("phone-verify-target", phone, 6, 60 * 60 * 1000);
+    if (!perPhone.ok) return tooManyAttempts(perPhone.retryAfterSeconds);
+    const perIp = await rateLimit("phone-verify-ip", clientIp(request), 12, 60 * 60 * 1000);
+    if (!perIp.ok) return tooManyAttempts(perIp.retryAfterSeconds);
     if (parsed.data.action === "telegram") {
       const link = await startTelegramPhoneCheck({ verifyFor: user.id }, phone);
       if (!link) return Response.json({ error: "Telegram bot hali sozlanmagan.", code: "NO_TELEGRAM" }, { status: 503 });
@@ -71,6 +77,8 @@ export async function POST(request: Request) {
 
   const limited = await rateLimit("phone-verify-check", user.id, 20, 60 * 60 * 1000);
   if (!limited.ok) return tooManyAttempts(limited.retryAfterSeconds);
+  const checkIp = await rateLimit("phone-verify-check-ip", clientIp(request), 30, 60 * 60 * 1000);
+  if (!checkIp.ok) return tooManyAttempts(checkIp.retryAfterSeconds);
   if (!(await verifyOtp("VERIFY_PHONE", phoneVerifyTarget(user.id, phone), parsed.data.code))) {
     return Response.json({ error: "Kod noto‘g‘ri yoki muddati tugagan.", code: "WRONG_CODE" }, { status: 401 });
   }

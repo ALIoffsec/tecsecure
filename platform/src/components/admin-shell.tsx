@@ -6,13 +6,20 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useSitePreferences } from "@/components/site-preferences";
 import { UiIcon } from "@/components/ui-icon";
 import { SignOutRow } from "@/components/cabinet/sign-out-row";
-import { activeNavItem, adminNavGroups, visibleNav, type AdminNavBadge } from "@/lib/admin-nav";
+import { activeNavItem, adminNav, adminNavGroups, canSeeNavItem, visibleNav, type AdminNavBadge } from "@/lib/admin-nav";
+import { SESSION_KEY } from "@/components/telegram-bridge";
 
 const words = {
-  uz: { menu: "Bo‘limlar", close: "Yopish", sections: "Admin bo‘limlari", signOut: "Hisobdan chiqish" },
-  ru: { menu: "Разделы", close: "Закрыть", sections: "Разделы админки", signOut: "Выйти из аккаунта" },
-  en: { menu: "Sections", close: "Close", sections: "Admin sections", signOut: "Sign out" }
+  uz: { menu: "Bo‘limlar", close: "Yopish", sections: "Admin bo‘limlari", signOut: "Hisobdan chiqish", tabs: { today: "Bugun", inbox: "Xabarlar", requests: "Arizalar", orders: "Buyurtmalar", more: "Yana" } },
+  ru: { menu: "Разделы", close: "Закрыть", sections: "Разделы админки", signOut: "Выйти из аккаунта", tabs: { today: "Сегодня", inbox: "Сообщения", requests: "Заявки", orders: "Заказы", more: "Ещё" } },
+  en: { menu: "Sections", close: "Close", sections: "Admin sections", signOut: "Sign out", tabs: { today: "Today", inbox: "Messages", requests: "Requests", orders: "Orders", more: "More" } }
 } as const;
+
+/** The staff Mini App's bottom tabs: four admin pages and "More" (the full grouped menu as a sheet). */
+const telegramTabs = [
+  { key: "crm", tab: "today", icon: "home" }, { key: "inbox", tab: "inbox", icon: "mail" },
+  { key: "requests", tab: "requests", icon: "clipboard" }, { key: "orders", tab: "orders", icon: "truck" }
+] as const;
 
 type ShellProps = { role: string; permissions: string[]; badges: Partial<Record<AdminNavBadge, number>>; children: ReactNode };
 
@@ -36,6 +43,9 @@ function AdminFrame({ role, permissions, badges, children, pathname, section }: 
   const { locale } = useSitePreferences();
   const w = words[locale];
   const [open, setOpen] = useState(false);
+  // Inside the staff Mini App (opened from /tg/staff) the admin panel gets Telegram's bottom tabs.
+  const [telegram, setTelegram] = useState(false);
+  useEffect(() => { try { setTelegram(sessionStorage.getItem(SESSION_KEY) === "staff"); } catch { setTelegram(false); } }, []);
   const groups = visibleNav({ role, permissions });
   const active = activeNavItem(pathname, section);
   const title = active?.exact ? active.item.label[locale] : null;
@@ -49,7 +59,13 @@ function AdminFrame({ role, permissions, badges, children, pathname, section }: 
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  return <div className="admin-area admin-shell" data-menu-open={open || undefined}>
+  const tabs = telegramTabs.flatMap(tab => {
+    const item = adminNav.find(entry => entry.key === tab.key);
+    return item && canSeeNavItem({ role, permissions }, item) ? [{ ...tab, item }] : [];
+  });
+  const tap = () => { try { (window as unknown as { Telegram?: { WebApp?: { HapticFeedback?: { selectionChanged: () => void } } } }).Telegram?.WebApp?.HapticFeedback?.selectionChanged(); } catch { /* outside Telegram */ } };
+
+  return <div className="admin-area admin-shell" data-menu-open={open || undefined} data-telegram={telegram || undefined}>
     <aside className="admin-nav" id="admin-nav" aria-label={w.sections}>
       <div className="admin-nav-sheet-head">
         <strong>{w.menu}</strong>
@@ -81,5 +97,12 @@ function AdminFrame({ role, permissions, badges, children, pathname, section }: 
       </div>
       {children}
     </div>
+    {telegram && <nav className="admin-tabbar" aria-label={w.sections}>
+      {tabs.map(tab => <Link key={tab.key} href={tab.item.href} prefetch={false} onClick={tap} aria-current={active?.item.key === tab.key ? "page" : undefined}>
+        <UiIcon name={tab.icon} size={22} /><span>{w.tabs[tab.tab]}</span>
+        {tab.item.badge && (badges[tab.item.badge] ?? 0) > 0 && <b className="admin-tabbar-count">{badges[tab.item.badge]}</b>}
+      </Link>)}
+      <button type="button" onClick={() => { tap(); setOpen(true); }} aria-expanded={open} aria-controls="admin-nav"><UiIcon name="layout" size={22} /><span>{w.tabs.more}</span></button>
+    </nav>}
   </div>;
 }

@@ -29,6 +29,9 @@ import type { MessageKey } from "@/lib/messages";
 import { isSiteDesign, type SiteDesign } from "@/lib/site-designs";
 import { canTransitionRequest } from "@/lib/request-status";
 import { shortReference } from "@/lib/crm";
+import { AssignControl, DesktopOnlyNote, RequestNotes } from "./staff-work-tools";
+
+const mineWords = { uz: "Menga biriktirilgan", ru: "Назначены мне", en: "Assigned to me" } as const;
 import { statusText } from "@/lib/status-labels";
 import { AdminInvoiceCreate, AdminQuoteForm, OpenProjectButton, ProjectStatusActions } from "./admin-project-tools";
 import { formatDate, formatDateTime, formatNumber, minorToMajorInput, parseMajorPrice } from "@/lib/format";
@@ -50,6 +53,8 @@ type RequestRecord = {
   service: { name: string } | null;
   customer: { id: string; name: string; email: string; phone: string | null } | null;
   project?: { id: string; reference: string } | null;
+  assigneeId?: string | null;
+  assignee?: { name: string } | null;
   history: { id: string; fromStatus: RequestStatus | null; toStatus: RequestStatus; actor: { name: string; email: string } | null; note: string | null; createdAt: Date }[];
   createdAt: Date;
   updatedAt: Date;
@@ -189,6 +194,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
       const statusMatches = !requestFilter
         || (requestFilter === "ACTIVE" && activeRequestStatuses.includes(request.status))
         || (requestFilter === "CLOSED" && closedRequestStatuses.includes(request.status))
+        || (requestFilter === "MINE" && request.assigneeId === actorId)
         || requestFilter === request.status;
       const searchable = [
         request.reference, request.name, request.phone, request.email, request.organizationName,
@@ -424,7 +430,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
 
         {availableSections.includes("products") && selectedSection === "products" && <AdminProductManager categories={productCategories} />}
 
-        {availableSections.includes("learning") && <div className={`admin-panel-section ${selectedSection === "learning" ? "active" : ""}`}><LearningContentManager /></div>}
+        {availableSections.includes("learning") && <div className={`admin-panel-section ${selectedSection === "learning" ? "active" : ""}`}><DesktopOnlyNote path="/admin?section=learning" /><LearningContentManager /></div>}
 
         {availableSections.includes("news") && <section className={`panel-card admin-panel-section ${selectedSection === "news" ? "active" : ""}`}>
           <details className="admin-editor-accordion" ref={articleEditorRef}>
@@ -453,7 +459,9 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
               ["NEW", t("newRequests"), requestStats.NEW ?? 0],
               ["ACTIVE", t("activeRequests"), activeRequestStatuses.reduce((total, status) => total + (requestStats[status] ?? 0), 0)],
               ["COMPLETED", t("completedRequests"), requestStats.COMPLETED ?? 0],
-              ["CLOSED", t("closedRequests"), closedRequestStatuses.reduce((total, status) => total + (requestStats[status] ?? 0), 0)]
+              ["CLOSED", t("closedRequests"), closedRequestStatuses.reduce((total, status) => total + (requestStats[status] ?? 0), 0)],
+              // The requests this staff member looks after (among the loaded ones).
+              ["MINE", mineWords[locale], requests.filter(request => request.assigneeId === actorId).length]
             ].map(([status, label, count]) => <button className={`request-status-tile ${requestFilter === status ? "active" : ""}`} type="button" key={String(status)} onClick={() => setRequestFilter(requestFilter === status ? "" : String(status))}><span>{label}</span><strong>{count}</strong></button>)}
           </div>
           <div className="request-filter-bar">
@@ -467,6 +475,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
             return <article className="admin-request-card" key={request.id}>
               <div className="admin-request-line">
                 <span className="admin-request-ref" title={request.reference}>{shortReference(request.reference)}</span>
+                {request.assignee && <span className="admin-request-assignee">{request.assignee.name}</span>}
                 <strong className="admin-request-name">{request.name}</strong>
                 <span className="admin-request-service">{request.service?.name ?? t("advice")}</span>
                 <span className={`status ${request.status}`}>{t(requestStatusLabelKeys[request.status])}</span>
@@ -488,8 +497,13 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
                 {canProjects && <OpenProjectButton requestId={request.id} project={request.project ?? null} guest={!request.customer} />}
                 <label className="field small">{t("status")}<select disabled={!allowedTransitions.length || busy} aria-label={`${request.reference} ${t("status")}`} defaultValue="" onChange={(event) => { const nextStatus = event.currentTarget.value as RequestStatus | ""; event.currentTarget.value = ""; if (nextStatus) void changeRequest(request.id, nextStatus); }}><option value="">{allowedTransitions.length ? t("change") : t(requestStatusLabelKeys[request.status])}</option>{allowedTransitions.map((status) => <option key={status} value={status}>{t(requestStatusLabelKeys[status])}</option>)}</select></label>
               </div>
+                <AssignControl kind="request" id={request.id} assigneeId={request.assigneeId ?? null} />
+                <RequestNotes requestId={request.id} />
                 <div className="admin-request-details-grid">
-                  <p><strong>{t("requestLocation")}:</strong> {[request.city, request.location].filter(Boolean).join(" · ") || "—"}</p>
+                  <p><strong>{t("requestLocation")}:</strong> {[request.city, request.location].filter(Boolean).length
+                    // The address opens in a map app on the phone.
+                    ? <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([request.location, request.city].filter(Boolean).join(", "))}`} target="_blank" rel="noreferrer">{[request.city, request.location].filter(Boolean).join(" · ")}</a>
+                    : "—"}</p>
                   <p><strong>{t("requestBudget")}:</strong> {request.budgetRange || "—"}</p>
                   <p><strong>{t("requestContactTime")}:</strong> {request.preferredContactTime || "—"}</p>
                   <p><strong>{t("requestCreatedAt")}:</strong> {formatDateTime(request.createdAt)}</p>
@@ -619,7 +633,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
           ))}</div> : <AdminEmpty icon="creditCard" text={t("noPendingPayments")} />}
           <p className="small muted">{t("paymentProviderWarning")}</p>
         </section>}
-        {availableSections.includes("content") && <div className={`admin-panel-section ${selectedSection === "content" ? "active" : ""}`}><AdminHomeLayout /><AdminHomeFacts /><AdminPartnerBrands /><SiteBlockManager blocks={siteBlocks} /></div>}
+        {availableSections.includes("content") && <div className={`admin-panel-section ${selectedSection === "content" ? "active" : ""}`}><DesktopOnlyNote path="/admin?section=content" /><AdminHomeLayout /><AdminHomeFacts /><AdminPartnerBrands /><SiteBlockManager blocks={siteBlocks} /></div>}
         {availableSections.includes("portfolio") && <div className={`admin-panel-section ${selectedSection === "portfolio" ? "active" : ""}`}><PortfolioManager posts={portfolioPosts} /></div>}
         {availableSections.includes("wallet") && <div className={`admin-panel-section ${selectedSection === "wallet" ? "active" : ""}`}>
           {isPrivileged && <TecGiftManager users={users} actorId={actorId} />}

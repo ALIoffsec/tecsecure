@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt } from "node:crypto";
 import { getTelegramCredentials } from "./integration-credentials";
 import { findCustomerByPhone, hashCode, lockPhone, normalizePhone, phoneVerifyTarget, type OtpPurpose } from "./otp";
-import { attachProvedPhoneToChatAccount, telegramPhoneConflict } from "./phone";
+import { attachProvedPhoneToChatAccount, contactProvesPhone, telegramPhoneConflict } from "./phone";
 import { releaseDeletedTelegram } from "./sign-in-identity";
 import { prisma } from "./prisma";
 import { sendTelegramMessage } from "./telegram";
@@ -56,18 +56,18 @@ export async function onPhoneCheckStart(token: string, chatId: string): Promise<
  * A shared contact. It must be the sender's own (Telegram sets user_id), and its number must equal the
  * one typed on the site; then the code goes to this chat and is accepted on the site like an SMS code.
  */
-export async function onSharedContact(chatId: string, fromId: number | undefined, contact: { phone_number: string; user_id?: number }): Promise<void> {
+export async function onSharedContact(chatId: string, fromId: number | undefined, contact: { phone_number: string; user_id?: number }, forwarded = false): Promise<void> {
   const record = await prisma.phoneVerification.findFirst({ where: { chatId, status: "PENDING", expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" } });
   if (!record) {
     await sendTelegramMessage(chatId, "Faol so‘rov topilmadi. Saytda “Kodni Telegram orqali olish” tugmasini qayta bosing.", { replyMarkup: removeKeyboard });
     return;
   }
-  if (!fromId || contact.user_id !== fromId) {
+  if (forwarded || !fromId || contact.user_id !== fromId || String(fromId) !== chatId) {
     await sendTelegramMessage(chatId, "Faqat o‘zingizning raqamingizni “Raqamimni yuborish” tugmasi orqali yuboring.", { replyMarkup: shareButton });
     return;
   }
   const shared = normalizePhone(contact.phone_number);
-  if (!shared || shared !== record.phone) {
+  if (!contactProvesPhone({ chatId, fromId, contactUserId: contact.user_id, contactPhone: contact.phone_number, forwarded, typedPhone: record.phone })) {
     await prisma.phoneVerification.update({ where: { id: record.id }, data: { status: "MISMATCH" } });
     await sendTelegramMessage(chatId, `Telegram raqamingiz (${shared ? maskPhone(shared) : "noma’lum"}) saytda kiritilgan raqamga (${maskPhone(record.phone)}) mos emas. Kod yuborilmadi.\nSaytda Telegram’dagi raqamingizni kiriting yoki boshqa usulni tanlang.`, { replyMarkup: removeKeyboard });
     return;

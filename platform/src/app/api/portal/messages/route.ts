@@ -28,7 +28,7 @@ export async function GET(request: Request) {
     where: { customerId: user.id },
     orderBy: { lastMessageAt: "desc" },
     take: countOnly ? 20 : many ? 50 : 10,
-    select: { id: true, reference: true, subject: true, status: true, customerReadAt: true, lastMessageAt: true, messages: { orderBy: { createdAt: "desc" }, take: countOnly ? 10 : 100, select: { id: true, sender: true, body: true, createdAt: true } } }
+    select: { id: true, reference: true, subject: true, status: true, customerReadAt: true, lastMessageAt: true, messages: { orderBy: { createdAt: "desc" }, take: countOnly ? 10 : 100, select: { id: true, sender: true, body: true, mediaId: true, createdAt: true } } }
   });
   const unread = rows.reduce((sum, row) => sum + unreadForCustomer(row.messages, row.customerReadAt), 0);
   if (countOnly) return Response.json({ guest: false, unread }, { headers: { "Cache-Control": "no-store" } });
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
     conversations: rows.map(row => ({
       id: row.id, reference: row.reference, subject: row.subject, status: row.status, lastMessageAt: row.lastMessageAt,
       unread: unreadForCustomer(row.messages, row.customerReadAt),
-      messages: [...row.messages].reverse().map(message => ({ id: message.id, fromStaff: message.sender !== "CUSTOMER", body: message.body, createdAt: message.createdAt }))
+      messages: [...row.messages].reverse().map(message => ({ id: message.id, fromStaff: message.sender !== "CUSTOMER", body: message.body, mediaId: message.mediaId, createdAt: message.createdAt }))
     }))
   }, { headers: { "Cache-Control": "no-store" } });
 }

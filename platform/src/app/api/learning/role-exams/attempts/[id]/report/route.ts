@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { readJson, requirePracticeUser } from "@/lib/practice-server";
 import { REPORT_GRACE_MS } from "@/lib/role-exam-rules";
+import { notifyStaffEvent } from "@/lib/telegram";
 
 export const runtime = "nodejs";
 
@@ -25,5 +26,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     data: { reportMediaId: parsed.data.mediaId, submittedAt: now }
   });
   if (updated.count !== 1) return Response.json({ error: "Bu urinishga hisobot topshirib bo‘lmaydi." }, { status: 409 });
+  // Staff who grade it hear about it, with a button straight to the exam reports.
+  await notifyStaffEvent("<b>📝 Amaliy imtihon hisoboti keldi</b>\nBaholash uchun Mini App’da oching.", "exam");
   return Response.json({ ok: true });
 }

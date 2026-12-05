@@ -153,6 +153,9 @@ model User {
   paymentsVerified     Payment[]              @relation("PaymentVerifier")
   subscriptionEvents   SubscriptionEvent[]    @relation("SubscriptionEventActor")
   shop                 Shop?                  @relation("ShopOwner")
+  assignedRequests     ServiceRequest[]       @relation("RequestAssignee")
+  assignedConversations PortalConversation[]  @relation("ConversationAssignee")
+  requestNotes         RequestNote[]
 }
 
 /// A seller on the marketplace. One per customer account; staff accounts cannot own one.
@@ -554,6 +557,10 @@ model ServiceRequest {
   status               RequestStatus          @default(NEW)
   createdAt            DateTime               @default(now())
   updatedAt            DateTime               @updatedAt
+  /// The staff member who looks after this request (staff Mini App "Assigned to me").
+  assigneeId           String?
+  assignee             User?                  @relation("RequestAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  notes                RequestNote[]
   history              RequestStatusHistory[]
   project              Project?
 
@@ -1018,6 +1025,9 @@ model PortalConversation {
   /// When the customer, and staff, last read the conversation: newer messages from the other side are unread.
   customerReadAt DateTime?
   staffReadAt    DateTime?
+  /// The staff member who looks after this conversation (staff Mini App "Assigned to me").
+  assigneeId     String?
+  assignee       User?           @relation("ConversationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   messages    PortalMessage[]
@@ -1034,6 +1044,8 @@ model PortalMessage {
   conversation   PortalConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender         String
   body           String
+  /// A picture staff attached to the reply (MediaAsset id), shown under the text.
+  mediaId        String?
   createdAt      DateTime           @default(now())
 
   @@index([conversationId, createdAt])
@@ -1268,4 +1280,18 @@ model ErrorEvent {
   alertedAt   DateTime?
 
   @@index([lastSeenAt])
+}
+
+/// Internal notes on a request: staff only, never shown to the customer. Optionally a photo (site photo).
+model RequestNote {
+  id        String         @id @default(cuid())
+  requestId String
+  request   ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  body      String         @db.Text
+  mediaId   String?
+  createdAt DateTime       @default(now())
+
+  @@index([requestId, createdAt])
 }

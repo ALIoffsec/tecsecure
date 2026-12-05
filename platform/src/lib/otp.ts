@@ -243,11 +243,24 @@ export async function verifyOtp(purpose: OtpPurpose | "RESET_TICKET" | "PHONE_CL
     data: { attempts: { increment: 1 } }
   });
   if (claimed.count !== 1) return false;
-  const given = Buffer.from(hashCode(code.trim(), target));
-  const expected = Buffer.from(record.codeHash);
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return false;
+  if (!codeMatches(record.codeHash, code, target)) return false;
   const consumed = await prisma.otpCode.updateMany({ where: { id: record.id, consumedAt: null }, data: { consumedAt: new Date() } });
   // Telegram counts conversions when told the code was right; sign-in does not wait for it.
   if (consumed.count === 1 && record.providerRef) reportGatewayVerified(record.providerRef, code.trim());
   return consumed.count === 1;
+}
+
+/**
+ * Whether a typed code is the one stored for this target. The code is bound to its target (a number, an
+ * account and number, a session), so a code for one never passes for another. Pure, tested alone.
+ */
+export function codeMatches(codeHash: string, code: string, target: string): boolean {
+  const given = Buffer.from(hashCode(code.trim(), target));
+  const expected = Buffer.from(codeHash);
+  return given.length === expected.length && timingSafeEqual(given, expected);
+}
+
+/** Whether a stored code may still be tried: not used, not expired, attempts left. Pure (the database repeats it atomically). */
+export function codeUsable(record: { consumedAt: Date | null; expiresAt: Date; attempts: number }, now = new Date()): boolean {
+  return record.consumedAt === null && record.expiresAt > now && record.attempts < MAX_ATTEMPTS;
 }

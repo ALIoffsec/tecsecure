@@ -13,9 +13,9 @@ export default async function AdminInboxThreadPage({ params }: { params: Promise
   const conversation = await prisma.portalConversation.findUnique({
     where: { id },
     select: {
-      id: true, reference: true, category: true, subject: true, customerName: true, customerPhone: true, status: true, sourceType: true, sourceId: true,
+      id: true, reference: true, category: true, subject: true, customerName: true, customerPhone: true, status: true, sourceType: true, sourceId: true, assigneeId: true,
       customer: { select: { email: true, phone: true } },
-      messages: { orderBy: { createdAt: "asc" }, select: { id: true, sender: true, body: true, createdAt: true } }
+      messages: { orderBy: { createdAt: "asc" }, select: { id: true, sender: true, body: true, mediaId: true, createdAt: true } }
     }
   });
   if (!conversation) notFound();

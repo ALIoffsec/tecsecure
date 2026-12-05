@@ -18,6 +18,8 @@ export type TelegramWebApp = {
 };
 export const SCRIPT_URL = "https://telegram.org/js/telegram-web-app.js";
 export const SESSION_KEY = "tecsecure-tma";
+/** The staff app's tab pages (bottom tabs in components/admin-shell.tsx). */
+const staffRoots = ["/admin", "/admin/crm", "/admin/inbox", "/admin/orders", "/admin/app"];
 export const webApp = () => (window as unknown as { Telegram?: { WebApp?: TelegramWebApp } }).Telegram?.WebApp;
 
 /** Inside Telegram the system back button replaces the page's own, on every page after the first. */
@@ -34,8 +36,15 @@ export function TelegramBridge() {
     const telegram = webApp();
     if (entry || !telegram?.initData) return;
     document.documentElement.dataset.tma = pathname.startsWith("/admin") ? "staff" : "customer";
+    // The staff app follows Telegram's light or dark look (not saved as the site choice) and uses the full height.
+    if (pathname.startsWith("/admin") && (telegram.colorScheme === "light" || telegram.colorScheme === "dark")) {
+      document.documentElement.dataset.theme = telegram.colorScheme;
+      document.documentElement.style.colorScheme = telegram.colorScheme;
+    }
+    telegram.expand();
     const back = () => router.back();
-    if (pathname === "/products" || pathname === "/admin/app" || pathname === "/shop") {
+    // Tab pages are the app's roots: no back button there.
+    if (pathname === "/products" || pathname === "/shop" || staffRoots.includes(pathname)) {
       telegram.BackButton.hide();
       return;
     }

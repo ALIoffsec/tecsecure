@@ -4,12 +4,16 @@ import { prisma } from "@/lib/prisma";
 import { MESSAGE_MAX, STAFF_SENDER, afterMessage } from "@/lib/conversations";
 import { escapeTelegramHtml, sendTelegramMessage } from "@/lib/telegram";
 import { schedulePushFlush } from "@/lib/push-server";
+import { canAssign } from "@/lib/assignment";
 
 export const runtime = "nodejs";
 
 const bodySchema = z.union([
-  z.object({ message: z.string().trim().min(1).max(MESSAGE_MAX) }),
-  z.object({ status: z.enum(["OPEN", "CLOSED"]) })
+  // A reply: text, optionally with a picture uploaded with scope INBOX.
+  z.object({ message: z.string().trim().min(1).max(MESSAGE_MAX), mediaId: z.string().min(1).max(40).nullable().optional() }),
+  z.object({ status: z.enum(["OPEN", "CLOSED"]) }),
+  // Who looks after the conversation (null = nobody); any staff member who can open the inbox.
+  z.object({ assigneeId: z.string().min(1).max(64).nullable() })
 ]);
 
 /** Staff answer a conversation from the inbox (the customer is told in the cabinet and on Telegram), or close and reopen it. */
@@ -21,6 +25,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   const conversation = await prisma.portalConversation.findUnique({ where: { id }, select: { id: true, reference: true, customerId: true, customer: { select: { telegramChatId: true, deletedAt: true } } } });
   if (!conversation) return Response.json({ error: "Suhbat topilmadi." }, { status: 404 });
+  if ("assigneeId" in parsed.data) {
+    const target = parsed.data.assigneeId ? await prisma.user.findUnique({ where: { id: parsed.data.assigneeId }, select: { id: true, role: true, active: true, deletedAt: true, permissions: true } }) : null;
+    if (parsed.data.assigneeId && !target) return Response.json({ error: "Xodim topilmadi." }, { status: 404 });
+    const person = target ? { ...target, permissions: Array.isArray(target.permissions) ? target.permissions.filter((item): item is string => typeof item === "string") : [] } : null;
+    if (!canAssign({ ...actor, active: true }, person, "conversation")) return Response.json({ error: "Bu xodimga suhbatni biriktirib bo‘lmaydi." }, { status: 403 });
+    await prisma.$transaction([
+      prisma.portalConversation.update({ where: { id }, data: { assigneeId: person?.id ?? null } }),
+      prisma.auditLog.create({ data: { actorId: actor.id, action: "CONVERSATION_ASSIGNED", entity: "PortalConversation", entityId: id, metadata: { assigneeId: person?.id ?? null } } })
+    ]);
+    return Response.json({ ok: true });
+  }
   if ("status" in parsed.data) {
     await prisma.$transaction([
       prisma.portalConversation.update({ where: { id }, data: { status: parsed.data.status } }),
@@ -29,8 +44,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return Response.json({ ok: true });
   }
   const body = parsed.data.message;
+  const mediaId = parsed.data.mediaId ?? null;
+  if (mediaId && !(await prisma.mediaAsset.findFirst({ where: { id: mediaId, mimeType: { startsWith: "image/" } }, select: { id: true } }))) {
+    return Response.json({ error: "Rasm topilmadi." }, { status: 400 });
+  }
   await prisma.$transaction(async (tx) => {
-    await tx.portalMessage.create({ data: { conversationId: id, sender: STAFF_SENDER, body } });
+    await tx.portalMessage.create({ data: { conversationId: id, sender: STAFF_SENDER, body, mediaId } });
     await tx.portalConversation.update({ where: { id }, data: afterMessage(STAFF_SENDER) });
     if (conversation.customerId) {
       schedulePushFlush();

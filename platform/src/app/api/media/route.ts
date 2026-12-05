@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { getCurrentUser, isResponse, requireModuleApi, type AdminModule } from "@/lib/auth";
+import { getCurrentUser, isResponse, requireModuleApi, requireOperationsApi, type AdminModule } from "@/lib/auth";
 import { clientIp } from "@/lib/client-ip";
 import { cleanImage, deleteOrphanedProofs } from "@/lib/media-maintenance";
 import { isPdf, sniffMediaType } from "@/lib/media-validate";
@@ -12,7 +12,8 @@ const SHOP_MIN_SIDE = 600;
 
 export const runtime = "nodejs";
 
-const staffScopes = new Set<AdminModule>(["CONTENT", "PORTFOLIO", "SERVICES", "PRODUCTS", "NEWS"]);
+// REQUESTS: photos on internal request notes (staff Mini App and admin).
+const staffScopes = new Set<AdminModule>(["CONTENT", "PORTFOLIO", "SERVICES", "PRODUCTS", "NEWS", "REQUESTS"]);
 const IMAGE_LIMIT = 8 * 1024 * 1024;
 const VIDEO_LIMIT = 32 * 1024 * 1024;
 /** The multipart envelope adds a little around the file itself. */
@@ -37,11 +38,13 @@ export async function POST(request: Request) {
   const isReport = scope === "EXAM_REPORT";
   // Shop owners upload their own product photos and logo; they are public but tied to the owner.
   const isShop = scope === "SHOP";
-  if (!isProof && !isShop && !isReport && (typeof scope !== "string" || !staffScopes.has(scope as AdminModule))) {
+  // A picture attached to a staff reply in the inbox: every staff member works the inbox.
+  const isInbox = scope === "INBOX";
+  if (!isProof && !isShop && !isReport && !isInbox && (typeof scope !== "string" || !staffScopes.has(scope as AdminModule))) {
     return Response.json({ error: "Media uchun bo‘lim ko‘rsatilmagan." }, { status: 400 });
   }
   // Wallet deposits are submitted by customers, so proof uploads are owner-scoped rather than staff-only.
-  const actor = isProof || isShop || isReport ? await getCurrentUser() : await requireModuleApi(scope as AdminModule);
+  const actor = isProof || isShop || isReport ? await getCurrentUser() : isInbox ? await requireOperationsApi() : await requireModuleApi(scope as AdminModule);
   if (!actor) return Response.json({ error: "Kirish talab qilinadi." }, { status: 401 });
   if (isResponse(actor)) return actor;
   if (isShop) {

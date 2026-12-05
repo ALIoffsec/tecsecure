@@ -105,3 +105,16 @@ export function telegramPhoneConflict(chatAccount: PhoneHolder | null, numberOwn
 export function phoneSignInAllowed(account: { role: string; twoFactor: boolean }): boolean {
   return account.role === "CUSTOMER" || account.twoFactor;
 }
+
+/**
+ * A contact shared in the bot proves a number only when all of this holds: it came from the person's own
+ * private chat (chat = sender), it is the sender's own contact (Telegram fills user_id only for that), it was
+ * not forwarded from someone else, and its number is exactly the number typed on the site. A "Yes" button
+ * alone never proves a number: it only links a Telegram chat. Pure, tested alone.
+ */
+export function contactProvesPhone(input: { chatId: string; fromId: number | undefined; contactUserId: number | undefined; contactPhone: string; forwarded: boolean; typedPhone: string }): boolean {
+  if (input.forwarded || input.fromId === undefined || input.contactUserId === undefined) return false;
+  if (String(input.fromId) !== input.chatId || input.contactUserId !== input.fromId) return false;
+  const shared = normalizePhone(input.contactPhone);
+  return shared !== null && shared === input.typedPhone;
+}

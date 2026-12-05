@@ -9,7 +9,7 @@ export function crmCan(actor: AuthUser, module: AdminModule) {
   return actor.role === "FOUNDER" || actor.role === "ADMIN" || (actor.role === "STAFF" && actor.permissions.includes(module));
 }
 
-export type CrmTile = { key: "messages" | "requests" | "quotes" | "payments" | "receipts" | "wallet"; count: number; href: string };
+export type CrmTile = { key: "messages" | "requests" | "quotes" | "payments" | "receipts" | "wallet" | "mineChats" | "mineRequests"; count: number; href: string };
 
 /** "Today": what waits for staff, each with its count and the list it opens. Only parts the person may see. */
 export async function crmToday(actor: AuthUser): Promise<CrmTile[]> {
@@ -21,7 +21,10 @@ export async function crmToday(actor: AuthUser): Promise<CrmTile[]> {
     crmCan(actor, "PROJECTS") ? prisma.quotation.count({ where: { status: "ISSUED" } }).then(count => ({ key: "quotes" as const, count, href: "/admin?section=projects" })) : Promise.resolve(null),
     crmCan(actor, "PAYMENTS") ? prisma.payment.count({ where: { status: "PENDING" } }).then(count => ({ key: "payments" as const, count, href: "/admin?section=payments" })) : Promise.resolve(null),
     crmCan(actor, "PRODUCTS") ? prisma.order.count({ where: { paymentStatus: "AWAITING_CONFIRMATION" } }).then(count => ({ key: "receipts" as const, count, href: "/admin/orders" })) : Promise.resolve(null),
-    crmCan(actor, "WALLET") ? prisma.walletTransaction.count({ where: { status: "PENDING" } }).then(count => ({ key: "wallet" as const, count, href: "/admin?section=wallet" })) : Promise.resolve(null)
+    crmCan(actor, "WALLET") ? prisma.walletTransaction.count({ where: { status: "PENDING" } }).then(count => ({ key: "wallet" as const, count, href: "/admin?section=wallet" })) : Promise.resolve(null),
+    // "Assigned to me": open conversations and requests this person looks after.
+    prisma.portalConversation.count({ where: { status: "OPEN", assigneeId: actor.id } }).then(count => ({ key: "mineChats" as const, count, href: "/admin/inbox?status=MINE" })),
+    crmCan(actor, "REQUESTS") ? prisma.serviceRequest.count({ where: { assigneeId: actor.id, status: { notIn: ["COMPLETED", "REJECTED", "CANCELLED"] } } }).then(count => ({ key: "mineRequests" as const, count, href: "/admin?section=requests" })) : Promise.resolve(null)
   ];
   return (await Promise.all(tiles)).filter((tile): tile is CrmTile => tile !== null);
 }

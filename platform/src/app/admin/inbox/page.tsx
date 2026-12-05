@@ -8,21 +8,24 @@ export const metadata = { title: { absolute: "Xabarlar qutisi | Tecsecure" }, ro
 
 /** Every customer conversation, newest first: open ones by default, unread ones marked. */
 export default async function AdminInboxPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  await requireAdminPage();
+  const actor = await requireAdminPage();
   const { status } = await searchParams;
-  const filter = status === "CLOSED" ? "CLOSED" : status === "ALL" ? "ALL" : "OPEN";
+  const filter = status === "CLOSED" ? "CLOSED" : status === "ALL" ? "ALL" : status === "MINE" ? "MINE" : "OPEN";
   const rows = await prisma.portalConversation.findMany({
-    where: filter === "ALL" ? {} : { status: filter },
+    // "Mine": open conversations this staff member looks after.
+    where: filter === "ALL" ? {} : filter === "MINE" ? { status: "OPEN", assigneeId: actor.id } : { status: filter },
     orderBy: { lastMessageAt: "desc" },
     take: 200,
     select: {
-      id: true, reference: true, category: true, subject: true, customerName: true, status: true, lastMessageAt: true, staffReadAt: true,
+      id: true, reference: true, category: true, subject: true, customerName: true, status: true, lastMessageAt: true, staffReadAt: true, assignee: { select: { name: true } },
       messages: { orderBy: { createdAt: "desc" }, take: 20, select: { sender: true, body: true, createdAt: true } }
     }
   });
   const conversations = rows.map(row => ({
     id: row.id, reference: row.reference, category: row.category, subject: row.subject, customerName: row.customerName, status: row.status,
-    lastMessageAt: row.lastMessageAt, unread: unreadForStaff(row.messages, row.staffReadAt), preview: row.messages[0]?.body.slice(0, 140) ?? ""
+    lastMessageAt: row.lastMessageAt, unread: unreadForStaff(row.messages, row.staffReadAt), preview: row.messages[0]?.body.slice(0, 140) ?? "", assignee: row.assignee?.name ?? null
   }));
-  return <AdminInboxList conversations={conversations} filter={filter} />;
+  // Unread conversations first, then the newest.
+  conversations.sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0));
+  return <AdminInboxList conversations={conversations} filter={filter} canEditTemplates={actor.role === "ADMIN" || actor.role === "FOUNDER"} />;
 }

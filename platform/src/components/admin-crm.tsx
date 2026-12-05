@@ -14,19 +14,19 @@ import type { RequestStatus } from "@prisma/client";
 
 const words = {
   uz: {
-    title: "CRM", today: "Bugun", tiles: { messages: "Javob kutayotgan xabarlar", requests: "Yangi arizalar", quotes: "Javob kutilayotgan takliflar", payments: "Tekshiriladigan to‘lovlar", receipts: "Tekshiriladigan cheklar", wallet: "Hamyon so‘rovlari" } as Record<CrmTile["key"], string>,
+    title: "CRM", today: "Bugun", tiles: { messages: "Javob kutayotgan xabarlar", requests: "Yangi arizalar", quotes: "Javob kutilayotgan takliflar", payments: "Tekshiriladigan to‘lovlar", receipts: "Tekshiriladigan cheklar", wallet: "Hamyon so‘rovlari", mineChats: "Menga biriktirilgan suhbatlar", mineRequests: "Menga biriktirilgan arizalar" } as Record<CrmTile["key"], string>,
     search: "Mijoz, raqam, telefon yoki pochta", find: "Qidirish", from: "Sanadan", to: "Sanagacha", clear: "Tozalash", customers: "Mijozlar", none: "Topilmadi.",
     pipeline: "Voronka", stages: { new: "Ariza", review: "Ko‘rib chiqilmoqda", quoted: "Taklif yuborildi", accepted: "Qabul qilindi", working: "Ish bajarilmoqda", done: "Yakunlandi" } as Record<PipelineStage, string>,
     empty: "Bo‘sh", move: "Ko‘chirish", notAllowed: "Bu bosqichga to‘g‘ridan-to‘g‘ri o‘tib bo‘lmaydi.", failed: "Holatni o‘zgartirib bo‘lmadi.", card: "Mijoz kartasi", noAccount: "hisobsiz"
   },
   ru: {
-    title: "CRM", today: "Сегодня", tiles: { messages: "Сообщения без ответа", requests: "Новые заявки", quotes: "Предложения ждут ответа", payments: "Платежи на проверку", receipts: "Чеки на проверку", wallet: "Заявки кошелька" } as Record<CrmTile["key"], string>,
+    title: "CRM", today: "Сегодня", tiles: { messages: "Сообщения без ответа", requests: "Новые заявки", quotes: "Предложения ждут ответа", payments: "Платежи на проверку", receipts: "Чеки на проверку", wallet: "Заявки кошелька", mineChats: "Назначенные мне диалоги", mineRequests: "Назначенные мне заявки" } as Record<CrmTile["key"], string>,
     search: "Клиент, номер, телефон или почта", find: "Найти", from: "С даты", to: "По дату", clear: "Сбросить", customers: "Клиенты", none: "Ничего не найдено.",
     pipeline: "Воронка", stages: { new: "Заявка", review: "На рассмотрении", quoted: "Предложение отправлено", accepted: "Принято", working: "В работе", done: "Завершено" } as Record<PipelineStage, string>,
     empty: "Пусто", move: "Перенести", notAllowed: "На этот этап нельзя перейти напрямую.", failed: "Не удалось изменить статус.", card: "Карточка клиента", noAccount: "без аккаунта"
   },
   en: {
-    title: "CRM", today: "Today", tiles: { messages: "Messages waiting for a reply", requests: "New requests", quotes: "Quotes waiting for an answer", payments: "Payments to check", receipts: "Receipts to check", wallet: "Wallet requests" } as Record<CrmTile["key"], string>,
+    title: "CRM", today: "Today", tiles: { messages: "Messages waiting for a reply", requests: "New requests", quotes: "Quotes waiting for an answer", payments: "Payments to check", receipts: "Receipts to check", wallet: "Wallet requests", mineChats: "Conversations assigned to me", mineRequests: "Requests assigned to me" } as Record<CrmTile["key"], string>,
     search: "Customer, number, phone or email", find: "Search", from: "From", to: "To", clear: "Clear", customers: "Customers", none: "Nothing found.",
     pipeline: "Pipeline", stages: { new: "Request", review: "Under review", quoted: "Quote sent", accepted: "Accepted", working: "In progress", done: "Done" } as Record<PipelineStage, string>,
     empty: "Empty", move: "Move", notAllowed: "A card cannot jump to this stage.", failed: "Could not change the status.", card: "Customer card", noAccount: "no account"
@@ -35,7 +35,7 @@ const words = {
 
 const tileIcons: Record<CrmTile["key"], { icon: IconName; tone: string }> = {
   messages: { icon: "mail", tone: "blue" }, requests: { icon: "clipboard", tone: "teal" }, quotes: { icon: "receipt", tone: "violet" },
-  payments: { icon: "creditCard", tone: "green" }, receipts: { icon: "check", tone: "orange" }, wallet: { icon: "wallet", tone: "gold" }
+  payments: { icon: "creditCard", tone: "green" }, receipts: { icon: "check", tone: "orange" }, wallet: { icon: "wallet", tone: "gold" }, mineChats: { icon: "mail", tone: "violet" }, mineRequests: { icon: "clipboard", tone: "violet" }
 };
 
 /**

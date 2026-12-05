@@ -1,3 +1,4 @@
+import { miniAppButton, startParamForReference } from "./staff-app-links";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { prisma } from "@/lib/prisma";
 import { getTelegramCredentials } from "@/lib/integration-credentials";
@@ -211,8 +212,11 @@ export async function notifyTelegramAdmins(text: string, reference: string): Pro
       console.warn("Telegram admin notification skipped: bot token or admin chat ID is not configured.");
       return false;
     }
+    // Every staff notification also opens the matching list in the staff Mini App.
+    const keyboard = createTelegramAdminKeyboard(reference, getTelegramAdminPanelUrl());
+    const miniApp = miniAppButton(startParamForReference(reference), adminChatId, process.env.NEXT_PUBLIC_APP_URL, credentials.staffBotUsername);
     await sendWithToken(botToken, adminChatId, text, {
-      replyMarkup: createTelegramAdminKeyboard(reference, getTelegramAdminPanelUrl())
+      replyMarkup: "inline_keyboard" in keyboard && miniApp ? { inline_keyboard: [...keyboard.inline_keyboard, [miniApp]] } : keyboard
     });
     return true;
   } catch (error) {
@@ -222,6 +226,12 @@ export async function notifyTelegramAdmins(text: string, reference: string): Pro
 }
 
 /** Sends a payment proof image with the request details as its caption, falling back to plain text. */
+/** A receipt notification also opens the orders list in the staff Mini App. */
+function withMiniApp(markup: TelegramReplyMarkup, chatId: string, staffBotUsername: string): TelegramReplyMarkup {
+  const button = miniAppButton("or", chatId, process.env.NEXT_PUBLIC_APP_URL, staffBotUsername);
+  return button && "inline_keyboard" in markup ? { inline_keyboard: [...markup.inline_keyboard, [button]] } : markup;
+}
+
 export async function notifyTelegramAdminsWithProof(
   text: string,
   proof: { data: Uint8Array; mimeType: string; name: string } | null,
@@ -241,7 +251,7 @@ export async function notifyTelegramAdminsWithProof(
         form.set("chat_id", adminChatId);
         form.set("caption", text.slice(0, 1024));
         form.set("parse_mode", "HTML");
-        form.set("reply_markup", JSON.stringify(replyMarkup));
+        form.set("reply_markup", JSON.stringify(withMiniApp(replyMarkup, adminChatId, credentials.staffBotUsername)));
         form.set("photo", new Blob([Buffer.from(proof.data)], { type: proof.mimeType }), proof.name || "proof.jpg");
         const response = await fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, { method: "POST", body: form });
         const result = await response.json() as TelegramResponse<unknown>;
@@ -251,7 +261,7 @@ export async function notifyTelegramAdminsWithProof(
         console.error("Telegram proof photo failed", error);
       }
     }
-    await sendWithToken(botToken, adminChatId, text, { replyMarkup });
+    await sendWithToken(botToken, adminChatId, text, { replyMarkup: withMiniApp(replyMarkup, adminChatId, credentials.staffBotUsername) });
     return true;
   } catch (error) {
     console.error("Telegram admin notification failed", error);
@@ -301,7 +311,7 @@ export async function connectTelegramBot(): Promise<TelegramConnection> {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
   const plan = [
     { bot: "customer" as const, token: botToken, secret: webhookSecret, param: "", menu: "/tg", text: "Tecsecure", commands: [{ command: "start", description: "Tecsecure'ni ochish" }] },
-    { bot: "staff" as const, token: staffBotToken, secret: staffWebhookSecret, param: "?bot=staff", menu: "/tg/staff", text: "Ish oynasi", commands: [{ command: "hisobot", description: "Bugungi hisobot" }] },
+    { bot: "staff" as const, token: staffBotToken, secret: staffWebhookSecret, param: "?bot=staff", menu: "/tg/staff", text: "Ish oynasi", commands: [{ command: "start", description: "Ish oynasini ochish" }, { command: "menu", description: "Bo‘limlar: Bugun, Xabarlar, Arizalar, Buyurtmalar" }, { command: "bugun", description: "Bugungi holat" }] },
     { bot: "shop" as const, token: shopBotToken, secret: shopWebhookSecret, param: "?bot=shop", menu: "/tg/shop", text: "Do'kon kabineti", commands: [{ command: "start", description: "Do'kon holati va kabinet" }, { command: "buyurtmalar", description: "Kutayotgan buyurtmalar" }, { command: "balans", description: "Balans va pul yechish" }] }
   ].filter(item => item.token);
   const bots: TelegramConnection["bots"] = [];
@@ -328,4 +338,23 @@ export async function connectTelegramBot(): Promise<TelegramConnection> {
   }
   const webhook: TelegramConnection["webhook"] = !appUrl.startsWith("https://") ? "needs-https" : bots.every(item => item.result === "connected") ? "connected" : "needs-secret";
   return { botName: me?.username ?? "", staffBotName: staffMe?.username ?? "", messageSent, messageError, webhook, bots };
+}
+
+/**
+ * A staff notification for an event that has no request or order card (an exam report, a bought promotion,
+ * a merge): the text and one "Open in the Mini App" button to the right list. False when the bot is not set up.
+ */
+export async function notifyStaffEvent(text: string, param: string): Promise<boolean> {
+  try {
+    const credentials = await getTelegramCredentials();
+    const { adminChatId } = credentials;
+    const botToken = tokenFor(credentials, adminChatId);
+    if (!botToken || !adminChatId) return false;
+    const button = miniAppButton(param, adminChatId, process.env.NEXT_PUBLIC_APP_URL, credentials.staffBotUsername);
+    await sendWithToken(botToken, adminChatId, text, button ? { replyMarkup: { inline_keyboard: [[button]] } } : {});
+    return true;
+  } catch (error) {
+    console.error("Telegram staff event notification failed", error);
+    return false;
+  }
 }

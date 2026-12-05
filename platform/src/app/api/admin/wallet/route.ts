@@ -1,6 +1,6 @@
 import { isResponse, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { notifyTelegramUser, walletDecisionText } from "@/lib/telegram";
+import { notifyTelegramUser, walletDecisionText, escapeTelegramHtml } from "@/lib/telegram";
 import { reviewWalletTransaction, WalletReviewError, walletReviewMessages } from "@/lib/wallet-review";
 import { z } from "zod";
 
@@ -8,7 +8,9 @@ export const runtime = "nodejs";
 
 const reviewSchema = z.object({
   id: z.string().cuid(),
-  status: z.enum(["APPROVED", "REJECTED"])
+  status: z.enum(["APPROVED", "REJECTED"]),
+  /** Why it was refused: told to the customer and kept in the audit (optional, rejections only). */
+  reason: z.string().trim().max(300).optional()
 });
 
 export async function GET() {
@@ -34,7 +36,10 @@ export async function PATCH(request: Request) {
   if (!parsed.success) return Response.json({ error: "Hamyon so‘rovi noto‘g‘ri." }, { status: 400 });
   try {
     const transaction = await reviewWalletTransaction(parsed.data.id, parsed.data.status, { id: actor.id, via: "panel" });
-    await notifyTelegramUser(transaction.userId, walletDecisionText(transaction));
+    const reason = parsed.data.status === "REJECTED" ? parsed.data.reason || null : null;
+    if (reason) await prisma.auditLog.create({ data: { actorId: actor.id, action: "WALLET_REJECT_REASON", entity: "WalletTransaction", entityId: parsed.data.id, metadata: { reason } } });
+    await notifyTelegramUser(transaction.userId, reason ? `${walletDecisionText(transaction)}
+Sabab: ${escapeTelegramHtml(reason)}` : walletDecisionText(transaction));
     return Response.json({ transaction });
   } catch (error) {
     if (error instanceof WalletReviewError) {

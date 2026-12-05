@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { notifySecurityChange, requireReauth } from "@/lib/reauth";
 import { beginSignIn } from "@/lib/two-factor";
+import { escapeTelegramHtml, notifyStaffEvent } from "@/lib/telegram";
 
 export const runtime = "nodejs";
 const tooMany = () => Response.json({ error: "Urinishlar limiti oshdi. Keyinroq urinib ko‘ring." }, { status: 429 });
@@ -70,6 +71,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "Hozir birlashtirib bo‘lmadi. Qayta urinib ko‘ring." }, { status: 409 });
   }
   await notifySecurityChange(offer.keepId, "Ikki hisobingiz bitta hisobga birlashtirildi.");
+  await notifyStaffEvent(`<b>🔗 Mijoz ikki hisobini birlashtirdi</b>
+${escapeTelegramHtml(result.summary.keep.name)} ← ${escapeTelegramHtml(result.summary.drop.name)}`, `u_${offer.keepId}`);
   if (user) return Response.json({ ok: true, merged: true });
   const started = await beginSignIn(offer.keepId);
   return Response.json("twoFactor" in started ? { twoFactor: started.twoFactor, merged: true } : { ok: true, merged: true });

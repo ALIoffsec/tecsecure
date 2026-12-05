@@ -29,6 +29,10 @@ type TelegramMessageBody = {
   text?: string;
   from?: { id: number };
   contact?: { phone_number: string; user_id?: number };
+  /** Present on a forwarded message: a forwarded contact proves nothing about the sender. */
+  forward_origin?: unknown;
+  forward_from?: unknown;
+  forward_date?: number;
   message_id: number;
   chat: { id: number; type: string };
   reply_to_message?: { text?: string };
@@ -306,7 +310,7 @@ async function sendWelcome(chatId: string, bot: "customer" | "staff"): Promise<v
   const path = bot === "staff" ? "/tg/staff" : "/tg";
   const button = appUrl.startsWith("https://") ? { replyMarkup: { inline_keyboard: [[{ text: bot === "staff" ? "Ish oynasini ochish" : "Tecsecure’ni ochish", web_app: { url: new URL(path, appUrl).toString() } }]] } } : {};
   const text = bot === "staff"
-    ? ["<b>Tecsecure xodimlar boti</b>", "Yangi buyurtma va arizalar shu yerga keladi.", "Ish oynasini pastdagi tugmadan oching. Bugungi raqamlar: /hisobot"].join("\n")
+    ? ["<b>Tecsecure xodimlar boti</b>", "Yangi arizalar, buyurtmalar, cheklar, to‘lovlar va xabarlar shu yerga keladi; har birida “Mini App’da ochish” tugmasi bor.", "Ish oynasi — sayt admin panelining telefon ko‘rinishi. Bo‘limlar: /menu · Bugungi holat: /bugun"].join("\n")
     : [
       "<b>Assalomu alaykum! Bu Tecsecure boti.</b>",
       "• Do‘kon, buyurtmalar va hisobingiz pastdagi tugma orqali ochiladi.",
@@ -371,7 +375,8 @@ async function handleUpdate(request: Request, bot: "customer" | "staff" | "shop"
   // A shared contact answers the phone check that a "Kodni Telegram orqali olish" link started.
   if (message?.contact && message.chat.type === "private" && bot === "customer") {
     try {
-      await onSharedContact(String(message.chat.id), message.from?.id, message.contact);
+      const forwarded = Boolean(message.forward_origin || message.forward_from || message.forward_date);
+      await onSharedContact(String(message.chat.id), message.from?.id, message.contact, forwarded);
     } catch (error) {
       console.error("Telegram phone check failed at the shared-contact step:", error instanceof Error ? `${error.name}: ${error.message}` : String(error));
     }
@@ -404,11 +409,23 @@ async function handleUpdate(request: Request, bot: "customer" | "staff" | "shop"
     return Response.json({ ok: true });
   }
 
-  if (!adminChatId || String(message.chat.id) !== adminChatId) {
+  // Staff bot: /menu (the sections as Mini App buttons) and /bugun (today's numbers), for the team chat and
+  // for staff who linked this Telegram. /hisobot stays as an old name of /bugun.
+  if (bot === "staff" && /^\/(menu|bugun|hisobot|report)(?:@\w+)?$/i.test(text)) {
+    const chatId = String(message.chat.id);
+    const staffChat = chatId === adminChatId || Boolean(await prisma.user.findFirst({ where: { telegramChatId: chatId, role: { in: ["STAFF", "ADMIN", "FOUNDER"] }, active: true, deletedAt: null }, select: { id: true } }));
+    if (!staffChat) {
+      await sendTelegramMessage(chatId, "Bu buyruq xodimlar uchun. Avval admin panelda Telegram’ni xodim hisobingizga ulang.");
+      return Response.json({ ok: true });
+    }
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "";
+    const open = (label: string, param: string) => ({ text: label, web_app: { url: new URL(`/tg/staff?open=${param}`, appUrl).toString() } });
+    const buttons = appUrl.startsWith("https://") ? { replyMarkup: { inline_keyboard: [[open("📊 Bugun", "today"), open("💬 Xabarlar", "inbox")], [open("📋 Arizalar", "rq"), open("📦 Buyurtmalar", "or")], [open("💳 To‘lovlar", "pay"), open("👛 Hamyon", "wal")]] } } : undefined;
+    if (/^\/menu/i.test(text)) await sendTelegramMessage(chatId, "<b>Bo‘limlar</b>\nKerakli bo‘limni Mini App’da oching.", buttons);
+    else await sendTelegramMessage(chatId, await buildAdminReport(), buttons);
     return Response.json({ ok: true });
   }
-  if (/^\/(hisobot|report)(?:@\w+)?$/i.test(text)) {
-    await sendTelegramMessage(adminChatId, await buildAdminReport());
+  if (!adminChatId || String(message.chat.id) !== adminChatId) {
     return Response.json({ ok: true });
   }
   const reply = text.match(/^\/reply(?:@\w+)?\s+([A-Z0-9-]{4,80})\s+([\s\S]{1,3000})$/i);

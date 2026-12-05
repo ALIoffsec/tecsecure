@@ -1,3 +1,4 @@
+import { escapeTelegramHtml, notifyStaffEvent } from "@/lib/telegram";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { PROMOTION_KEY, parsePromotion, promotionCost, promotionEnd } from "@/lib/marketplace";
@@ -73,5 +74,7 @@ export async function POST(request: Request, context: Context) {
   });
   if ("repeated" in result) return repeated();
   if ("error" in result) return Response.json({ error: result.error, ...("code" in result ? { code: result.code } : {}) }, { status: result.status });
+  await notifyStaffEvent(`<b>📣 Reklama sotib olindi</b>
+Do‘kon: ${escapeTelegramHtml(seller.shop.name)} · ${parsed.data.days} kun`, "shop");
   return Response.json({ promotedUntil: result.until, balanceMinor: result.balance, costMinor: cost }, { headers: noStore });
 }

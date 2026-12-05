@@ -20,6 +20,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       include: {
         service: { select: { name: true } },
         customer: { select: { id: true, name: true, email: true, phone: true } },
+        assignee: { select: { name: true } },
         project: { select: { id: true, reference: true } },
         history: { include: { actor: { select: { name: true, email: true } } }, orderBy: { createdAt: "asc" } }
       },

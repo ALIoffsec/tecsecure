@@ -13,7 +13,7 @@ const words = {
   en: { list: "Conversations", newChat: "New conversation", newTitle: "New conversation", back: "Conversations", placeholder: "Write a message…", send: "Send", sending: "sending…", retry: "Send again", failed: "Not sent", today: "Today", yesterday: "Yesterday", none: "No conversations yet. Write your question.", start: "Write your question — staff will reply here.", loading: "Loading…", closed: "This conversation is closed; writing opens it again.", unread: (n: number) => `${n} new`, tooShort: "Write at least 3 characters.", you: "You", staff: "Tecsecure", brand: "Tecsecure support", staffRole: "Staff" }
 } as const;
 
-type Message = { id: string; fromStaff: boolean; body: string; createdAt: string; state?: "sending" | "failed" };
+type Message = { id: string; fromStaff: boolean; body: string; mediaId?: string | null; createdAt: string; state?: "sending" | "failed" };
 type Conversation = { id: string; reference: string; subject: string; status: string; lastMessageAt: string; unread: number; messages: Message[] };
 
 const dayKey = (value: string) => new Date(value).toDateString();
@@ -144,6 +144,8 @@ export function ChatView({ scope = "panel" }: { scope?: "panel" | "page" }) {
           <div className={`chat-bubble ${message.fromStaff ? "from-staff" : "from-me"}${message.state === "failed" ? " is-failed" : ""}`}>
             <span className="sr-only">{message.fromStaff ? w.staff : w.you}: </span>
             <p>{message.body}</p>
+            {/* A picture staff attached to the reply. */}
+            {message.mediaId && <a className="chat-photo" href={`/api/media/${message.mediaId}`} target="_blank" rel="noreferrer"><img src={`/api/media/${message.mediaId}?w=640`} alt="" loading="lazy" /></a>}
             <small>{message.state === "sending" ? w.sending : message.state === "failed" ? w.failed : message.fromStaff ? `${formatTime(message.createdAt)} · ${w.staffRole}` : formatTime(message.createdAt)}</small>
           </div>
           {message.state === "failed" && <button type="button" className="text-link chat-retry" onClick={() => retry(message)}>{w.retry}</button>}

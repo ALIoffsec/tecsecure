@@ -9,7 +9,7 @@ import { journeyCopy } from "@/lib/journey-copy";
 import { siteCopy } from "@/lib/site-copy";
 
 export function MediaUploader({ scope, value, onChange, reorderable = false, hideLabel = false }: {
-  scope: "CONTENT" | "PORTFOLIO" | "SERVICES" | "PRODUCTS" | "NEWS" | "WALLET";
+  scope: "CONTENT" | "PORTFOLIO" | "SERVICES" | "PRODUCTS" | "NEWS" | "WALLET" | "REQUESTS" | "INBOX";
   value: string[];
   onChange: (ids: string[]) => void;
   reorderable?: boolean;
