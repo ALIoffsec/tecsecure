@@ -139,42 +139,82 @@
   #app-shell .service-tiles { grid-template-columns: 1fr; }
 }
 
-/* Home: small service cards. Phone: one swipeable row with 3.5 cards in view (≈92px at 375px).
-   Computer: six to eight in a row. */
+/* Home: service cards. Phone: one swipeable row, about 2.8 cards in view; the width follows
+   (row width − gaps) / 2.8, so 320, 375 and 414px keep the same proportion. Computer: six or seven in a row. */
 #app-shell .service-mini-row {
-  --mini-gap: 8px;
-  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * var(--mini-gap)) / 3.5); gap: var(--mini-gap);
+  --mini-gap: 10px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 2 * var(--mini-gap)) / 2.8); gap: var(--mini-gap);
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 2px 0 6px;
 }
 #app-shell .service-mini-row::-webkit-scrollbar { display: none; }
 #app-shell .service-mini {
-  display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; padding: 10px 8px 8px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-width: 0; padding: 12px 10px 10px;
   border: 1px solid var(--line); border-radius: 16px; background: var(--surface); scroll-snap-align: start;
 }
-#app-shell .service-mini-link { display: grid; gap: 6px; justify-items: start; color: var(--text); text-decoration: none; }
+#app-shell .service-mini-link { display: grid; gap: 8px; justify-items: start; color: var(--text); text-decoration: none; }
 #app-shell .service-mini-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
 #app-shell .service-mini-icon {
-  display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
+  display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px;
   background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);
 }
-#app-shell .service-mini-image { width: 36px; height: 36px; border-radius: 11px; object-fit: cover; background: #fff; }
+#app-shell .service-mini-image { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; background: #fff; }
 #app-shell .service-mini-name {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
-  font-size: .8rem; font-weight: 600; line-height: 1.25; min-height: 2.5em; overflow-wrap: anywhere;
+  font-size: .88rem; font-weight: 600; line-height: 1.25; min-height: 2.5em; overflow-wrap: anywhere;
 }
-#app-shell .service-mini-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 4px; }
-#app-shell .service-mini-price { min-width: 0; font-size: .7rem; line-height: 1.2; }
+#app-shell .service-mini-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
+#app-shell .service-mini-price { min-width: 0; font-size: .76rem; line-height: 1.25; }
 #app-shell .service-mini-price .service-price { white-space: normal; }
-#app-shell .service-mini .service-add-compact { flex: none; width: 28px; height: 28px; font-size: 1rem; }
+#app-shell .service-mini .service-add-compact { flex: none; width: 32px; height: 32px; font-size: 1.1rem; }
 @media (min-width: 760px) {
   #app-shell .service-mini-row { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; overflow: visible; }
   #app-shell .service-mini { padding: 14px 12px 12px; }
-  #app-shell .service-mini-name { font-size: .9rem; }
-  #app-shell .service-mini-price { font-size: .78rem; }
+  #app-shell .service-mini-name { font-size: .92rem; }
+  #app-shell .service-mini-price { font-size: .8rem; }
 }
 @media (min-width: 1180px) {
-  #app-shell .service-mini-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  #app-shell .service-mini-row { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
+
+/* Home: course and product rows. Phone: about 2.2 cards in view, (row width − gaps) / 2.2. Computer: four
+   courses and five products in a row. Only the home page's cards are made compact; catalogue pages keep theirs. */
+#app-shell :is(.home-academy, .home-shop) .showcase-carousel { --gap: 10px; }
+@media (max-width: 759px) {
+  #app-shell :is(.home-academy, .home-shop) .showcase-track { grid-auto-columns: calc((100% - 2 * var(--gap)) / 2.2); }
+}
+@media (min-width: 760px) {
+  #app-shell .home-academy .showcase-carousel { --per: 3; --gap: 16px; }
+  #app-shell .home-shop .showcase-carousel { --per: 4; --gap: 14px; }
+}
+@media (min-width: 1180px) {
+  #app-shell .home-academy .showcase-carousel { --per: 4; }
+  #app-shell .home-shop .showcase-carousel { --per: 5; }
+}
+/* Course card: cover 16:10, name up to two lines, price ("Free" or TEC). */
+#app-shell .home-academy .learn-module-card { gap: 8px; padding: 0 0 12px; overflow: hidden; }
+#app-shell .home-academy .learn-module-card-link { display: grid; gap: 8px; }
+#app-shell .home-academy .learn-card-art { height: auto; aspect-ratio: 16 / 10; margin: 0; }
+#app-shell .home-academy .learn-module-card :is(.learn-tags, p, .learn-meta, .learn-card-price .muted, [role="progressbar"], .learn-progress) { display: none; }
+#app-shell .home-academy .learn-module-card h3 {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  margin: 0 12px; font-size: .95rem; line-height: 1.3; min-height: 2.6em;
+}
+#app-shell .home-academy .learn-card-price { margin: 0 12px; }
+/* Product card: the photo on a white square tile (never cropped), name up to two lines, price, "+". */
+#app-shell .home-shop .shop-card :is(.shop-card-cat, .shop-card-seller, .shop-card-model, .shop-card-specs, .shop-card-desc, .shop-stock, .shop-card-tools, .shop-card-ad) { display: none; }
+#app-shell .home-shop .shop-card-media, #app-shell .home-shop .product-media-card { aspect-ratio: 1 / 1; background: #fff; }
+#app-shell .home-shop .product-media-card img { object-fit: contain; padding: 10px; }
+#app-shell .home-shop .shop-card-body { gap: 6px; padding: 10px; }
+#app-shell .home-shop .shop-card h2 {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  margin: 0; font-size: .9rem; line-height: 1.3; min-height: 2.6em;
+}
+#app-shell .home-shop .shop-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
+#app-shell .home-shop .shop-price { font-size: .92rem; }
+#app-shell .home-shop .shop-add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#app-shell .home-shop .shop-add-to-cart { min-width: 36px; min-height: 36px; padding: 0 8px; }
+#app-shell .home-shop .shop-cart-action { flex-wrap: nowrap; gap: 4px; }
+#app-shell .home-shop .shop-cart-action .shop-qty { display: none; }
 
 /* Services order button: the truck button's colours and timing, with a running specialist (SVG). */
 #app-shell .service-order-wrap { display: grid; gap: 6px; justify-items: stretch; }
