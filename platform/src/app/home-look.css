@@ -1,0 +1,230 @@
+/* The home page's new looks (admin → Site appearance). Loaded only with them, and every rule needs #home-look
+   on the page, so the original home page and all other pages stay as they are.
+
+   Three colours per look, used 60-30-10:
+     --l60  dark background            (also the ink on cards and buttons)
+     --l30  cards and pictures         (also the text on the background)
+     --l10  buttons and small signals  (never body text)
+   Everything softer is one of the three with transparency. lib/home-look.test.ts guards the list. */
+:root:has(#home-look) {
+  --l60: #20232a; --l30: #ffffff; --l10: #ff2d55;
+  --on-dark: var(--l30); --on-dark-soft: color-mix(in srgb, var(--l30) 76%, var(--l60)); --on-dark-line: color-mix(in srgb, var(--l30) 20%, var(--l60)); --raised: color-mix(in srgb, var(--l30) 7%, var(--l60));
+  --on-card: var(--l60); --on-card-soft: color-mix(in srgb, var(--l60) 74%, var(--l30)); --on-card-line: color-mix(in srgb, var(--l60) 15%, var(--l30)); --card-well: color-mix(in srgb, var(--l60) 7%, var(--l30));
+  --look-font: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --card-radius: 3px; --button-radius: 3px;
+  --card-shadow: none; --button-shadow: none; --button-press: none;
+
+  --bg: var(--l60); --surface: var(--raised); --surface-2: color-mix(in srgb, var(--l30) 12%, var(--l60)); --line: var(--on-dark-line);
+  --text: var(--on-dark); --muted: var(--on-dark-soft); --accent: var(--l30); --accent-dark: var(--surface-2);
+  --glass-fill: var(--raised); --glass-overlay: var(--raised); --glass-control: var(--raised); --glass-edge: var(--on-dark-line); --glass-shine: transparent; --glass-shadow: none; --glass-filter: none;
+  --glass-glow-one: transparent; --glass-glow-two: transparent; --glass-glow-three: transparent;
+  --water-text: var(--l60); --water-top: var(--l10); --water-mid: var(--l10); --water-low: var(--l10); --water-glow: transparent; --water-rim: transparent; --water-light: transparent;
+  --footer-text: var(--on-dark); --footer-muted: var(--on-dark-soft); --footer-water: var(--raised);
+  background: var(--l60); color-scheme: dark !important;
+}
+:root:has(#home-look[data-look="emerald"]) {
+  --l60: #04341f; --l30: #f8f3ea; --l10: #fd6816;
+  --look-font: "Nunito", ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+  --card-radius: 28px; --button-radius: 999px;
+  --card-shadow: 0 22px 34px -18px color-mix(in srgb, #000 62%, transparent), inset 0 -9px 16px -6px color-mix(in srgb, var(--l60) 24%, transparent), inset 0 5px 8px -2px color-mix(in srgb, var(--l30) 90%, transparent);
+  --button-shadow: 0 10px 18px -9px color-mix(in srgb, #000 65%, transparent), inset 0 -5px 9px -3px color-mix(in srgb, var(--l60) 38%, transparent), inset 0 4px 7px -2px color-mix(in srgb, var(--l30) 62%, transparent);
+  --button-press: inset 0 5px 9px -2px color-mix(in srgb, var(--l60) 42%, transparent);
+}
+
+#app-shell:has(#home-look):not(#x) {
+  background: var(--l60); color: var(--on-dark); font-family: var(--look-font);
+
+  &::before, &::after { background: none; }
+  & :is(h1, h2, h3, h4, .portal-brand) { font-family: inherit; }
+  & :is(button, input, select, textarea) { font-family: inherit; }
+  & [data-reveal] { opacity: 1 !important; transform: none !important; }
+  & .home-page .section { padding-block: clamp(36px, 5vw, 64px); background: none; border: 0; }
+  & :is(a, button):focus-visible { outline: 3px solid var(--l10); outline-offset: 3px; }
+
+  /* ---------- Buttons: the 10 % ---------- */
+  & :is(.button, .shop-add-to-cart, .service-add-compact) {
+    border: 0; border-radius: var(--button-radius); background: var(--l10); color: var(--l60); font-weight: 750; text-shadow: none; box-shadow: var(--button-shadow);
+    -webkit-backdrop-filter: none; backdrop-filter: none; transition: background-color 280ms ease, box-shadow 280ms ease;
+  }
+  & :is(.button, .shop-add-to-cart, .service-add-compact)::before { background: none; box-shadow: none; }
+  & :is(.button, .shop-add-to-cart, .service-add-compact):hover { background: color-mix(in srgb, var(--l10) 86%, var(--l30)); transform: none; }
+  & :is(.button, .shop-add-to-cart, .service-add-compact):active { box-shadow: var(--button-press); }
+  & .button.secondary { background: transparent; color: var(--on-dark); box-shadow: inset 0 0 0 2px var(--on-dark-line); }
+  & .button.secondary:hover { background: var(--raised); box-shadow: inset 0 0 0 2px var(--l30); }
+
+  /* ---------- Cards: the 30 %. Inside them the ink is the dark colour. ---------- */
+  & :is(.look-door, .promo-coupon, .home-svc-call, .home-svc-list, .service-mini, .hub-path, .learn-module-card, .shop-card, .home-how-steps, .brand-tile, .work-card, .home-page .hub-contact) {
+    --text: var(--on-card); --muted: var(--on-card-soft); --line: var(--on-card-line); --surface: var(--l30); --surface-2: var(--card-well); --accent: var(--l60);
+    --glass-fill: var(--l30); --glass-overlay: var(--l30); --glass-control: var(--card-well); --glass-edge: var(--on-card-line);
+    color: var(--on-card);
+  }
+  & :is(.look-door, .home-svc-call, .home-svc-list, .service-mini, .hub-path, .learn-module-card, .shop-card, .home-how-steps, .work-card, .home-page .hub-contact) {
+    border: 0; border-radius: var(--card-radius); background: var(--l30); box-shadow: var(--card-shadow); -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  & :is(.look-door, .service-mini, .hub-path, .learn-module-card, .shop-card, .hub-contact)::before, & :is(.service-mini, .hub-path, .learn-module-card, .shop-card, .hub-contact)::after { background: none; box-shadow: none; }
+  & :is(.look-door, .service-mini, .learn-module-card, .shop-card) :is(h2, h3, strong, b, a:not(.button)) { color: var(--on-card); }
+
+  /* ---------- Header and the phone's bottom bar ---------- */
+  & .portal-nav { background: var(--l60); border-bottom: 1px solid var(--on-dark-line); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  & .portal-nav::before, & .portal-nav::after { background: none; box-shadow: none; }
+  & .portal-brand { color: var(--on-dark); }
+  & .portal-brand img { mix-blend-mode: luminosity; }
+  & .portal-primary-item > a { color: var(--on-dark-soft); background: none; box-shadow: none; }
+  & .portal-primary-item > a:is(:hover, [aria-current]) { color: var(--on-dark); }
+  & .portal-tools :is(.portal-icon-link, .portal-account) { background: var(--raised); color: var(--on-dark); border: 1px solid var(--on-dark-line); border-radius: var(--button-radius); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  & .portal-account-avatar { background: var(--l30); color: var(--l60); }
+  & .mobile-dock { background: var(--l30); border: 0; border-radius: var(--card-radius); box-shadow: 0 -8px 26px -12px color-mix(in srgb, #000 60%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  & .mobile-dock::before, & .mobile-dock::after { background: none; box-shadow: none; }
+  & .mobile-dock a { color: var(--on-card-soft); }
+  & .mobile-dock a[aria-current], & .mobile-dock a[aria-current] :is(span, svg) { color: var(--on-card); }
+  & .mobile-dock-drop { background: var(--card-well); border: 0; border-radius: var(--card-radius); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+  & .portal-primary { border-radius: var(--button-radius); }
+  & .help-fab { border: 1px solid var(--on-dark-line); border-radius: var(--button-radius); background: var(--raised); color: var(--on-dark); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* The menu, search, chat and dialogs opened over the page: the dark side of the palette. */
+  & .menu-join { border: 0; border-radius: calc(var(--card-radius) * .7); background: var(--l30); color: var(--l60); box-shadow: none; }
+  & .menu-join :is(strong, small, svg, span) { color: var(--l60); }
+  & .menu-join-icon { background: var(--card-well); }
+  & .portal-sheet .cab-tone { background: var(--l30); color: var(--l60); }
+  & .segmented button[aria-pressed="true"] { background: var(--l30); color: var(--l60); box-shadow: none; }
+  & .app-install-button { border: 0; border-radius: var(--button-radius); background: var(--l10); color: var(--l60); text-shadow: none; box-shadow: var(--button-shadow); }
+
+  & dialog:has(> .site-dialog-heading) { border: 1px solid var(--on-dark-line); border-radius: min(var(--card-radius), 24px); background: var(--raised); color: var(--on-dark); }
+
+  /* ---------- First screen ---------- */
+  & .look-hero { padding-block: clamp(36px, 5.5vw, 76px) clamp(28px, 4vw, 52px); }
+  & .look-hero-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 68px); }
+  & .look-hero h1 { margin: 0; color: var(--on-dark); font-size: clamp(2.1rem, 4.1vw, 3.7rem); font-weight: 850; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
+  & .look-hero h1 span { color: var(--on-dark-soft); }
+  & .look-hero-copy > p { max-width: 46ch; margin: 22px 0 0; color: var(--on-dark-soft); font-size: 1.1rem; line-height: 1.6; }
+  & .look-hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+  & .look-hero-actions .button { min-height: 54px; padding-inline: 26px; font-size: 1.02rem; }
+  & .look-doors { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+  & .look-door { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; min-height: 186px; padding: 20px; text-decoration: none; }
+  & .look-door.is-shop { grid-row: span 2; }
+  & .look-door strong { font-size: 1.3rem; line-height: 1.2; }
+  & .look-door small { margin-top: 4px; color: var(--on-card-soft); font-size: .92rem; line-height: 1.4; }
+  & .look-door-art { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; margin-bottom: 14px; }
+  & .look-door-art img { width: 100%; max-width: 230px; height: auto; max-height: 230px; object-fit: contain; mix-blend-mode: multiply; }
+  & .look-door-icon { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: auto; border-radius: calc(var(--card-radius) * .7); background: var(--l60); color: var(--l30); }
+
+  /* ---------- Section heads ---------- */
+  & .home-page .home-head h2, & .home-how h2, & .home-trust h2 { color: var(--on-dark); font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 800; }
+  & .home-head-link { color: var(--on-dark); text-decoration: underline; text-decoration-color: var(--l10); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+
+  /* ---------- Coupon ---------- */
+  & .promo-coupon { --paper: var(--l30); --sun: var(--l10); filter: none; }
+  & .promo-coupon-stub { color: var(--l60); border-left-color: color-mix(in srgb, var(--l60) 40%, transparent); }
+  & .promo-coupon-what { margin-left: -2px; }
+  & .promo-coupon-off { padding-right: 6px; border-radius: min(var(--card-radius), 20px) 0 0 min(var(--card-radius), 20px); }
+  & .promo-coupon-stub { border-radius: 0 min(var(--card-radius), 20px) min(var(--card-radius), 20px) 0; }
+
+  /* ---------- Services ---------- */
+  & .home-svc { gap: 20px; }
+  & .home-svc-call :is(h3, .home-svc-call-price, .service-price) { color: var(--on-card); }
+  & .home-svc-call p, & .home-svc-call-price .service-price.is-quote { color: var(--on-card-soft); }
+  & .home-svc-call .button { border-radius: var(--button-radius); background: var(--l10); color: var(--l60); box-shadow: var(--button-shadow); }
+  & .home-svc-list { padding: 8px 24px; }
+  & .home-svc-list li:nth-last-child(-n + 2) { border-bottom: 0; }
+  & .home-svc-list a, & .home-svc-list a:hover { color: var(--on-card); }
+  & .home-svc-price, & .home-svc-price .service-price { color: var(--on-card-soft); }
+  & .service-mini-icon { background: var(--card-well); color: var(--l60); border: 0; box-shadow: none; }
+
+  /* ---------- Course and product cards ---------- */
+  & .learn-module-card .learn-card-art { background: var(--l60); isolation: isolate; border: 0; border-radius: calc(var(--card-radius) * .72); box-shadow: none; color: var(--l30); }
+  & .learn-module-card .learn-card-art::before, & .learn-module-card .learn-card-art::after { background: none; }
+  & .learn-module-card .learn-card-art :is(svg, img) { filter: none; }
+  & .learn-module-card .learn-art-icon { fill: var(--l60); stroke: var(--l30); }
+  & .learn-module-card .learn-card-art .learn-art-point { fill: var(--l10); opacity: 1; }
+  & .home-page .tag { border: 0; border-radius: var(--button-radius); background: var(--card-well); color: var(--on-card); box-shadow: none; }
+  & .home-page .learn-free-tag { background: var(--l60); color: var(--l30); }
+  & .learn-progress { background: var(--on-card-line); }
+  & .learn-progress span { background: var(--l10); }
+  & .home-page :is(.shop-card-stage, .shop-card-media, .product-media-card) { background: var(--l30); border: 0; box-shadow: none; }
+  & .shop-card-stage { border-radius: calc(var(--card-radius) * .72); }
+  & .shop-card-media img { mix-blend-mode: multiply; }
+  & .shop-icon-tool { background: var(--l30); color: var(--l60); border: 1px solid var(--on-card-line); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  & .home-page :is(.carousel-arrow, .showcase-arrow) { background: var(--raised); color: var(--on-dark); border: 1px solid var(--on-dark-line); box-shadow: none; }
+
+  /* ---------- How we work, numbers, brands, contact ---------- */
+  & .home-how-steps { padding: 6px 26px; }
+  & .home-how-steps li:last-child { border-bottom: 0; }
+  & .home-how-steps li > span { color: var(--on-card); }
+  & .home-how-steps strong { color: var(--on-card); }
+  & .home-figures { border-top-color: var(--on-dark-line); }
+  & .home-figures > div:first-child dt { color: var(--l10); }
+  & .brand-track { animation-duration: 140s; }
+  & .brand-tile { border: 0; border-radius: calc(var(--card-radius) * .6); background: var(--l30); box-shadow: none; }
+  & .brand-tile img { filter: grayscale(1); mix-blend-mode: multiply; }
+  & .brand-tile strong { color: var(--on-card); }
+  & .home-page .hub-contact { padding: clamp(22px, 4vw, 44px); }
+  & .hub-contact .button.secondary { color: var(--on-card); box-shadow: inset 0 0 0 2px var(--on-card-line); }
+  & .hub-contact .button.secondary:hover { background: var(--card-well); box-shadow: inset 0 0 0 2px var(--l60); }
+  & .hub-contact :is(.text-link, .eyebrow) { color: var(--on-card); }
+
+  /* ---------- Footer and floating buttons ---------- */
+  & .feature-footer { --footer-text: var(--on-dark); --footer-muted: var(--on-dark-soft); margin-top: 0; background: var(--l60); border-top: 1px solid var(--on-dark-line); color: var(--on-dark); }
+  & .feature-footer :is(.feature-footer-glow, .feature-footer-liquid) { display: none; }
+  & .feature-footer .feature-footer-body { background: none; }
+  & .chat-bubble.from-me { background: var(--l30); color: var(--l60); }
+  & .feature-footer :is(h2, strong, a, button) { color: var(--on-dark); }
+
+  /* ---------- Clay: soft, puffy, round ---------- */
+  &:has([data-look="emerald"]) .learn-module-card, &:has([data-look="emerald"]) .shop-card { padding: 12px; }
+  &:has([data-look="emerald"]) .look-door-icon { box-shadow: inset 0 -5px 9px -3px color-mix(in srgb, #000 55%, transparent), inset 0 4px 7px -2px color-mix(in srgb, var(--l30) 34%, transparent); }
+
+  /* ---------- Mono: flat, square, one typeface ---------- */
+  &:has([data-look="graphite"]) { letter-spacing: -.015em; }
+  &:has([data-look="graphite"]) .look-hero h1 { font-size: clamp(1.8rem, 3.35vw, 3rem); font-weight: 650; line-height: 1.16; letter-spacing: -.055em; }
+  &:has([data-look="graphite"]) :is(.home-page .home-head h2, .home-how h2, .home-trust h2) { font-size: clamp(1.35rem, 2.4vw, 1.85rem); font-weight: 600; letter-spacing: -.05em; }
+  &:has([data-look="graphite"]) .look-doors { gap: 2px; }
+  &:has([data-look="graphite"]) .look-door-icon { width: auto; height: auto; justify-self: start; place-items: start; background: none; color: var(--l60); }
+  &:has([data-look="graphite"]) .look-door strong { font-weight: 650; }
+
+  /* ---------- Slow entrance of the first screen: runs from the first paint, before any script ---------- */
+  & .look-hero-copy > *, & .look-door { animation: look-settle 1.5s cubic-bezier(.22, 1, .36, 1) both; }
+  & .look-hero-copy > :nth-child(2) { animation-delay: .16s; }
+  & .look-hero-copy > :nth-child(3) { animation-delay: .3s; }
+  & .look-door:nth-child(2) { animation-delay: .18s; }
+  & .look-door:nth-child(3) { animation-delay: .34s; }
+
+  @media (max-width: 960px) {
+    & .look-hero-grid { grid-template-columns: minmax(0, 1fr); }
+    & .look-doors { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    & .look-door.is-shop { grid-row: auto; }
+    & .look-door-art img { max-height: 110px; }
+  }
+  @media (max-width: 640px) {
+    & .look-hero { padding-block: 24px 20px; }
+    & .look-hero h1 { font-size: clamp(1.75rem, 7.6vw, 2.3rem); }
+    & .look-hero-copy > p { margin-top: 14px; font-size: 1rem; line-height: 1.5; }
+    & .look-hero-actions { gap: 10px; margin-top: 20px; }
+    & .look-hero-actions .button { flex: 1 1 auto; min-height: 50px; padding-inline: 18px; font-size: .96rem; }
+    & .look-door { min-height: 124px; padding: 12px; border-radius: min(var(--card-radius), 22px); }
+    & .look-door strong { font-size: 1rem; }
+    & .look-door small { display: none; }
+    & .look-door-icon { width: 44px; height: 44px; border-radius: min(var(--card-radius), 14px); }
+    & .look-door-art { margin-bottom: 6px; }
+    & .look-door-art img { max-height: 66px; }
+    & .home-page .section { padding-block: 26px; }
+    & .home-svc { gap: 12px; }
+    & .home-how-steps { padding: 4px 16px; }
+    &:has([data-look="graphite"]) .mobile-dock a { font-size: .62rem; letter-spacing: -.06em; }
+    &:has([data-look]) .shop-card { padding: 6px 6px 10px; }
+    & .home-shop .shop-card-body { padding-inline: 5px; }
+    & .home-shop .shop-card-foot { gap: 4px; padding-inline: 0; }
+    & .home-shop .shop-card-price { min-width: 0; letter-spacing: -.03em; }
+    & .home-shop .shop-card-price :is(strong, b, span, div) { font-size: .82rem; }
+    & .home-shop .shop-cart-action { width: auto; flex: none; }
+    &:has([data-look="graphite"]) .home-shop .shop-card-price :is(strong, b, span, div) { font-size: .72rem; letter-spacing: -.07em; }
+    & .service-mini { border-radius: min(var(--card-radius), 20px); }
+  }
+}
+@keyframes look-settle { from { opacity: 0; transform: translateY(26px); } }
+:root[data-motion="off"] #home-look * { animation: none !important; }
+
+/* Lenis (lenis/dist/lenis.css): the page scroll is driven by script while it runs. */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+html.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }

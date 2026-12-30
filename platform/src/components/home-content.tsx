@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Fragment } from "react";
 import { useSitePreferences } from "./site-preferences";
@@ -21,6 +22,13 @@ import { FirstPurchasePromo } from "@/components/first-purchase-promo";
 import { HomeServices } from "@/components/home-services";
 import type { ServiceCard } from "@/lib/service-catalog";
 import { blockText, pickInOrder, type HomeBlockId, type HomeLayout } from "@/lib/home-layout";
+import type { HomeLook } from "@/lib/home-look";
+
+// Only the new looks use these, so the original page never downloads GSAP, Lenis or their styles.
+const LookHero = dynamic(() => import("./home-look/look-hero"));
+const LookMotion = dynamic(() => import("./home-look/look-motion"), { ssr: false });
+const SplitText = dynamic(() => import("./react-bits/split-text"));
+const AnimatedContent = dynamic(() => import("./react-bits/animated-content"));
 
 const serviceIcons = ["camera", "network", "shield", "toolbox"] as const;
 
@@ -53,7 +61,7 @@ export function MainServiceCards({ facts, carousel = false, ids }: { facts: Home
     : <nav className="hub-paths hub-paths-four" aria-label={h.servicesTitle}>{cards}</nav>;
 }
 
-export function HomeContent({ contact, work, products, facts, brands, layout, services = [] }: {
+export function HomeContent({ contact, work, products, facts, brands, layout, services = [], look = "classic" }: {
   contact: Record<string, string>;
   work: { id: string; title: string; description: string; media: unknown }[];
   products: ProductCardData[];
@@ -62,6 +70,8 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
   layout: HomeLayout;
   /** Services from the database for the small cards; empty keeps the four large cards. */
   services?: ServiceCard[];
+  /** The look chosen in admin → Site appearance; "classic" is the original page. */
+  look?: HomeLook;
 }) {
   const { locale, t } = useSitePreferences();
   const c = journeyCopy[locale];
@@ -80,46 +90,52 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
     return image ? [{ id: product.id, name: product.name, imageId: image.id }] : [];
   });
   const trust = splitTrustFigures([[facts.trust.projects, h.projects], [facts.trust.clients, h.clients], [facts.trust.years, h.years], [facts.trust.warranty, h.warrantyLabel]]);
+  const newLook = look === "classic" ? null : look;
+  // The new looks move little and slowly.
+  const slideMs = newLook ? 8000 : undefined;
+  const heading = (title: string) => newLook ? <SplitText text={title} /> : <h2>{title}</h2>;
+  const rise = (content: React.ReactNode) => newLook ? <AnimatedContent>{content}</AnimatedContent> : content;
+  const heroTexts = {
+    title: text("hero", "title", h.title),
+    highlight: layout.texts.hero?.title?.[locale] ? "" : h.highlight,
+    lead: text("hero", "lead", h.lead),
+    primary: text("hero", "primary", h.inspect),
+    secondary: text("hero", "secondary", h.calculate)
+  };
   // Section heads: the title on the left, "See all" on the right; a note shows only when staff wrote one.
   const head = (block: HomeBlockId, title: string, href?: string) => {
     const note = text(block, "note", "");
-    return <><div className="home-head"><h2>{title}</h2>{href && <Link className="home-head-link" href={href}>{h.all}<span aria-hidden="true"> →</span></Link>}</div>{note && <p className="home-head-note">{note}</p>}</>;
+    return <><div className="home-head">{heading(title)}{href && <Link className="home-head-link" href={href}>{h.all}<span aria-hidden="true"> →</span></Link>}</div>{note && <p className="home-head-note">{note}</p>}</>;
   };
 
   // Each block of the home page; staff choose which show and in what order (lib/home-layout.ts).
   const blocks: Record<HomeBlockId, () => React.ReactNode> = {
-    hero: () => <HomeHero products={heroProducts} texts={{
-      title: text("hero", "title", h.title),
-      highlight: layout.texts.hero?.title?.[locale] ? "" : h.highlight,
-      lead: text("hero", "lead", h.lead),
-      primary: text("hero", "primary", h.inspect),
-      secondary: text("hero", "secondary", h.calculate)
-    }} />,
+    hero: () => <HomeHero products={heroProducts} texts={heroTexts} />,
     services: () => <section className="section home-main-services"><div className="container">
       {head("services", text("services", "title", h.servicesTitle), "/services")}
-      {services.length > 0
+      {rise(services.length > 0
         ? <HomeServices services={services} label={h.servicesTitle} />
-        : <MainServiceCards facts={facts} carousel ids={layout.services} />}
+        : <MainServiceCards facts={facts} carousel ids={layout.services} />)}
     </div></section>,
     learning: () => featuredCourses.length > 0 && <section className="section home-academy"><div className="container">
       {head("learning", text("learning", "title", `${h.academyTitle}: ${modules.length} ${h.courses} · ${lessonTotal} ${h.lessons}`), "/learning")}
       {featuredPaths.length > 0 && <nav className="home-paths-row" aria-label={h.academyTitle}>{featuredPaths.map(path => <Link className="shop-chip" key={path.slug} href={`/learning/paths/${path.slug}`}>{path.title[locale]}</Link>)}</nav>}
-      <ShowcaseCarousel kind="courses" label={h.academyTitle}>{featuredCourses.map(module => <ModuleCard key={module.slug} module={module} percent={0} />)}</ShowcaseCarousel>
+      {rise(<ShowcaseCarousel kind="courses" label={h.academyTitle} stepMs={slideMs}>{featuredCourses.map(module => <ModuleCard key={module.slug} module={module} percent={0} />)}</ShowcaseCarousel>)}
     </div></section>,
     shop: () => products.length > 0 && <section className="section home-shop"><div className="container">
       {head("shop", text("shop", "title", h.shopTitle), "/products")}
-      <ShowcaseCarousel kind="products" label={h.shopTitle}>{products.map(({ assets, ...product }) => <ProductCard key={product.id} product={product} assets={assets} />)}</ShowcaseCarousel>
+      {rise(<ShowcaseCarousel kind="products" label={h.shopTitle} stepMs={slideMs}>{products.map(({ assets, ...product }) => <ProductCard key={product.id} product={product} assets={assets} />)}</ShowcaseCarousel>)}
     </div></section>,
     how: () => <section className="section home-how"><div className="container home-how-grid">
-      <h2>{text("how", "title", h.howTitle)}</h2>
-      <ol className="home-how-steps">{h.howSteps.map(([title, body], index) => <li key={title}><span aria-hidden="true">{index + 1}</span><strong>{title}</strong><p>{body}</p></li>)}</ol>
+      {heading(text("how", "title", h.howTitle))}
+      {rise(<ol className="home-how-steps">{h.howSteps.map(([title, body], index) => <li key={title}><span aria-hidden="true">{index + 1}</span><strong>{title}</strong><p>{body}</p></li>)}</ol>)}
     </div></section>,
     work: () => work.length > 0 && <section className="section home-portfolio"><div className="container">
       <div className="section-head"><div><span className="eyebrow">{c.portfolioEyebrow}</span><h2>{text("work", "title", t("sitePortfolioTitle"))}</h2></div><p>{text("work", "note", c.portfolioNote)}</p></div>
       <WorkCarousel posts={work} showLink />
     </div></section>,
     trust: () => (trust.numbers.length > 0 || trust.lines.length > 0) && <section className="section home-trust"><div className="container">
-      <h2>{text("trust", "title", h.trustTitle)}</h2>
+      {heading(text("trust", "title", h.trustTitle))}
       {trust.numbers.length > 0 && <dl className="home-figures" data-count={trust.numbers.length}>{trust.numbers.map(([value, label]) => <div key={label}><dt>{value}</dt><dd>{label}</dd></div>)}</dl>}
       {trust.lines.map(([label, value]) => <p className="home-figure-line" key={label}>{label}: <b>{value}</b></p>)}
     </div></section>,
@@ -133,6 +149,14 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
       </div>
     </div></div></section>
   };
+
+  // The new looks always open with their own first screen, also when staff switched the original hero off.
+  if (newLook) return <div className="home-page" id="home-look" data-look={newLook}>
+    <LookHero texts={heroTexts} product={heroProducts[0]} />
+    <FirstPurchasePromo />
+    {layout.blocks.filter(block => block.enabled && block.id !== "hero").map(block => <Fragment key={block.id}>{blocks[block.id]()}</Fragment>)}
+    <LookMotion look={newLook} />
+  </div>;
 
   return <div className="home-page">
     <FirstPurchasePromo />

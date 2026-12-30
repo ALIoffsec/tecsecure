@@ -1,11 +1,12 @@
 import { isResponse, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { siteDesigns } from "@/lib/site-designs";
+import { homeLooks } from "@/lib/home-look";
 import { z } from "zod";
 
 export const runtime = "nodejs";
 
-const allowed = ["companyName", "phone", "email", "telegram", "instagram", "address", "siteDesign", "paymentCardNumber", "paymentCardHolder", "paymentCardBank", "legalName", "legalTin", "legalAddress", "bankName", "bankAccount", "bankMfo"] as const;
+const allowed = ["companyName", "phone", "email", "telegram", "instagram", "address", "siteDesign", "homeLook", "paymentCardNumber", "paymentCardHolder", "paymentCardBank", "legalName", "legalTin", "legalAddress", "bankName", "bankAccount", "bankMfo"] as const;
 const settingsSchema = z.object({
   companyName: z.string().trim().min(1).max(120).optional(),
   paymentCardNumber: z.string().trim().regex(/^[\d ]{0,23}$/).optional(),
@@ -22,7 +23,8 @@ const settingsSchema = z.object({
   telegram: z.string().trim().max(80).optional(),
   instagram: z.string().trim().max(80).optional(),
   address: z.string().trim().max(300).optional(),
-  siteDesign: z.enum(siteDesigns).optional()
+  siteDesign: z.enum(siteDesigns).optional(),
+  homeLook: z.enum(homeLooks).optional()
 }).strict().refine((settings) => Object.keys(settings).length > 0);
 
 export async function GET() {

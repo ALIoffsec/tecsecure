@@ -14,7 +14,7 @@ const TOUCH_HOLD_MS = 8000;
  * it is off screen or the tab is hidden, and entirely when motion is switched off in the site menu.
  * Fingers swipe it natively (scroll-snap); arrows and dots work everywhere.
  */
-export function ShowcaseCarousel({ kind, label, children }: { kind: "services" | "courses" | "products"; label: string; children: ReactNode }) {
+export function ShowcaseCarousel({ kind, label, children, stepMs = STEP_MS }: { kind: "services" | "courses" | "products"; label: string; children: ReactNode; /** How long each card stays before the row moves on. */ stepMs?: number }) {
   const { locale } = useSitePreferences();
   const c = homeCopy[locale];
   const slides = Children.toArray(children);
@@ -102,9 +102,9 @@ export function ShowcaseCarousel({ kind, label, children }: { kind: "services" |
 
   useEffect(() => {
     if (!running) return;
-    const timer = window.setTimeout(() => goTo(index + 1), STEP_MS);
+    const timer = window.setTimeout(() => goTo(index + 1), stepMs);
     return () => window.clearTimeout(timer);
-  }, [running, index, goTo]);
+  }, [running, index, goTo, stepMs]);
 
   const holdForTouch = () => {
     setTouchHold(true);
@@ -127,7 +127,7 @@ export function ShowcaseCarousel({ kind, label, children }: { kind: "services" |
         {Array.from({ length: positions }, (_, dot) => <button key={dot} type="button" className="showcase-dot" aria-current={dot === index ? "true" : undefined}
           aria-label={`${dot + 1} — ${c.carouselGo}`} onClick={() => goTo(dot)}>
           <span className="showcase-dot-pill" aria-hidden="true">
-            {dot === index && running && <span className="showcase-dot-fill" key={`${index}-run`} style={{ animationDuration: `${STEP_MS}ms` }} />}
+            {dot === index && running && <span className="showcase-dot-fill" key={`${index}-run`} style={{ animationDuration: `${stepMs}ms` }} />}
           </span>
         </button>)}
       </div>

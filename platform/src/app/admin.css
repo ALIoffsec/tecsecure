@@ -384,3 +384,11 @@ html[data-tma="staff"], html[data-tma="staff"] body { overflow-x: hidden; }
 #app-shell .admin-more { display: grid; gap: 16px; }
 #app-shell .admin-more-group h2 { margin: 0 0 6px 4px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
 #app-shell .admin-more .cab-group-row { width: 100%; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+
+/* ---------- Site appearance: the home page's look (each option shows its colours in 60-30-10 widths) ---------- */
+.home-look-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.home-look-option { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.home-look-option .text-link { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 9px; }
+#app-shell .home-look-swatch.site-design-preview { display: flex; gap: 0; padding: 0; background: none; }
+.home-look-swatch i { flex-basis: 0; }
+@media (max-width: 640px) { .home-look-options { grid-template-columns: minmax(0, 1fr); } }
