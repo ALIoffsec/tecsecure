@@ -29,7 +29,7 @@ export function ServiceMiniCards({ services, label }: { services: ServiceCard[];
           <span className="service-mini-name">{name}</span>
         </Link>
         <div className="service-mini-foot">
-          <span className="service-mini-price"><ServiceStartingPrice priceMinor={service.startingPriceMinor} />{service.pricingType === "MONTHLY" && service.startingPriceMinor !== null ? ` ${perMonth[locale]}` : ""}</span>
+          <span className="service-mini-price"><ServiceStartingPrice narrow priceMinor={service.startingPriceMinor} />{service.pricingType === "MONTHLY" && service.startingPriceMinor !== null ? ` ${perMonth[locale]}` : ""}</span>
           <AddServiceButton compact service={{ serviceId: service.id, name: service.name, slug: service.slug, priceMinor: service.startingPriceMinor }} />
         </div>
       </article>;

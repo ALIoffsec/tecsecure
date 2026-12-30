@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { useSitePreferences } from "./site-preferences";
-import { formatMinor } from "@/lib/format";
+import { breakBeforeCurrency, formatMinor } from "@/lib/format";
 import { MAX_SERVICE_LINES, MAX_SERVICE_QUANTITY, serviceCartTotals, serviceTotalText } from "@/lib/service-order-rules";
 
 /** A line of the services cart. It is kept apart from the products cart (another key, another page). */
@@ -96,11 +96,12 @@ export const serviceCartWords = {
 } as const;
 
 /** "From 100 000 so'm", or "price after the visit" when the service has no starting price. */
-export function ServiceStartingPrice({ priceMinor }: { priceMinor: number | null }) {
+export function ServiceStartingPrice({ priceMinor, narrow = false }: { priceMinor: number | null; /** May break before the currency. */ narrow?: boolean }) {
   const { locale } = useSitePreferences();
   const w = serviceCartWords[locale];
   if (priceMinor === null || priceMinor <= 0) return <span className="service-price is-quote">{w.priceAfterVisit}</span>;
-  const amount = formatMinor(priceMinor, "UZS", locale);
+  const formatted = formatMinor(priceMinor, "UZS", locale);
+  const amount = narrow ? breakBeforeCurrency(formatted) : formatted;
   return <span className="service-price">{locale === "uz" ? `${amount} ${w.from}` : `${w.from} ${amount}`}</span>;
 }
 

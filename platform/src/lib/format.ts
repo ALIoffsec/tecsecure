@@ -52,3 +52,8 @@ export function minorToMajorInput(minor: number | null | undefined): string {
   if (minor === null || minor === undefined) return "";
   return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2);
 }
+
+/** A price for a narrow place: the line may break before the currency ("250 000 / so‘m"), never inside the number. */
+export function breakBeforeCurrency(text: string): string {
+  return text.replace(/\u00a0(?=\D)/g, " ");
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatDate, formatDateTime, formatMinor, formatNumber, minorToMajorInput, parseMajorPrice } from "./format";
+import { breakBeforeCurrency, formatDate, formatDateTime, formatMinor, formatNumber, minorToMajorInput, parseMajorPrice } from "./format";
 
 test("numbers use stable grouping independent of runtime locale", () => {
   assert.equal(formatNumber(7500000), "7 500 000");
@@ -28,4 +28,10 @@ test("staff prices are typed in major units", () => {
   assert.equal(minorToMajorInput(125000000), "1250000");
   assert.equal(minorToMajorInput(1999), "19.99");
   assert.equal(minorToMajorInput(null), "");
+});
+
+test("a narrow price breaks before the currency, never inside the number", () => {
+  assert.equal(breakBeforeCurrency(formatMinor(25_000_000, "UZS", "uz")), "250\u00a0000 so‘m");
+  assert.equal(breakBeforeCurrency(formatMinor(200_000_000, "UZS", "ru")), "2\u00a0000\u00a0000 сум");
+  assert.equal(breakBeforeCurrency(formatMinor(1_050, "USD", "en")), "10.5 USD");
 });

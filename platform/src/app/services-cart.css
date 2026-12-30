@@ -218,10 +218,11 @@
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   font-size: .88rem; font-weight: 600; line-height: 1.25; min-height: 2.5em; overflow-wrap: anywhere;
 }
-#app-shell .service-mini-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
-#app-shell .service-mini-price { min-width: 0; font-size: .76rem; line-height: 1.25; }
+/* The price keeps its numbers whole; when its longest piece does not fit beside "+", the "+" moves below it. */
+#app-shell .service-mini-foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 6px; }
+#app-shell .service-mini-price { flex: 1 1 0; min-width: min-content; font-size: .76rem; line-height: 1.25; }
 #app-shell .service-mini-price .service-price { white-space: normal; }
-#app-shell .service-mini .service-add-compact { flex: none; width: 32px; height: 32px; font-size: 1.1rem; }
+#app-shell .service-mini .service-add-compact { flex: none; width: 32px; height: 32px; margin-left: auto; font-size: 1.1rem; }
 @media (min-width: 760px) {
   #app-shell .service-mini-row { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; overflow: visible; }
   #app-shell .service-mini { padding: 14px 12px 12px; }
