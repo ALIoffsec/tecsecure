@@ -6,7 +6,6 @@ import { PARTNER_BRANDS_KEY, parsePartnerBrands } from "@/lib/partner-brands";
 import { loadProductCards } from "@/lib/product-listing";
 import { pickShowcase } from "@/lib/home-showcase";
 import { HOME_LAYOUT_KEY, parseHomeLayout } from "@/lib/home-layout";
-import { HOME_LOOK_KEY, resolveHomeLook } from "@/lib/home-look";
 import { topOrder } from "@/lib/product-top-server";
 import { defaultContact } from "@/lib/site-contact";
 import { siteOrigin } from "@/lib/site-origin";
@@ -25,11 +24,9 @@ export const metadata = pageMetadata({
   absoluteTitle: true
 });
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ look?: string | string[] }> }) {
-  // ?look=emerald shows a look without saving it (the "Preview" links in admin → Site appearance).
-  const { look: lookPreview } = await searchParams;
-  if (isPreviewMode) return <HomeContent contact={{}} work={[]} products={[]} facts={parseHomeFacts(null)} brands={parsePartnerBrands(null)} layout={parseHomeLayout(null)} look={resolveHomeLook(null, lookPreview)} />;
-  const [settings, work, candidates, factsRecord, brandsRecord, layoutRecord, serviceRows, lookRecord] = await Promise.all([
+export default async function HomePage() {
+  if (isPreviewMode) return <HomeContent contact={{}} work={[]} products={[]} facts={parseHomeFacts(null)} brands={parsePartnerBrands(null)} layout={parseHomeLayout(null)} />;
+  const [settings, work, candidates, factsRecord, brandsRecord, layoutRecord, serviceRows] = await Promise.all([
     prisma.siteSetting.findMany({ where: { key: { in: ["phone", "email", "telegram", "instagram"] } } }),
     prisma.portfolioPost.findMany({ where: { published: true }, orderBy: { updatedAt: "desc" }, take: 6 }),
     prisma.product.findMany({
@@ -40,8 +37,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     prisma.siteSetting.findUnique({ where: { key: HOME_FACTS_KEY }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: PARTNER_BRANDS_KEY }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: HOME_LAYOUT_KEY }, select: { value: true } }),
-    prisma.service.findMany({ where: { status: "PUBLISHED", availability: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 16 }),
-    prisma.siteSetting.findUnique({ where: { key: HOME_LOOK_KEY }, select: { value: true } })
+    prisma.service.findMany({ where: { status: "PUBLISHED", availability: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 16 })
   ]);
   const layout = parseHomeLayout(layoutRecord?.value);
   // The shop block: the products staff chose (still on sale, in their order), otherwise picked automatically.
@@ -80,7 +76,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       facts={parseHomeFacts(factsRecord?.value)}
       brands={parsePartnerBrands(brandsRecord?.value)}
       layout={layout}
-      services={serviceCards}
-      look={resolveHomeLook(lookRecord?.value, lookPreview)} />
+      services={serviceCards} />
   </>;
 }

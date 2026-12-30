@@ -29,7 +29,6 @@ import { ServiceOrderPanel, type ServiceOrderSummary } from "@/components/servic
 import type { AdminModule } from "@/lib/auth";
 import type { MessageKey } from "@/lib/messages";
 import { isSiteDesign, type SiteDesign } from "@/lib/site-designs";
-import { AdminHomeLook } from "@/components/home-look/admin-home-look";
 import { canTransitionRequest } from "@/lib/request-status";
 import { shortReference } from "@/lib/crm";
 import { AssignControl, DesktopOnlyNote, RequestNotes } from "./staff-work-tools";
@@ -597,7 +596,6 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
           <AdminPromoSettings />
           <details className="admin-records-accordion">
             <summary>{t("siteAppearance")}</summary>
-            <AdminHomeLook saved={settings.homeLook} busy={busy} onSubmit={updateSettings} />
             <section className="site-appearance">
             <h3>{t("siteAppearance")}</h3>
             <p className="small muted">{t("siteAppearanceHint")}</p>
