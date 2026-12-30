@@ -92,6 +92,14 @@ export async function sendJson(app: MiniApp, url: string, method: string, body: 
 }
 
 type ShellState = { telegram: TelegramWebApp | null };
+/** The site theme's colours for the parts Telegram draws itself; null without a theme. */
+function themeColors() {
+  const root = document.documentElement;
+  if (!root.dataset.skin) return null;
+  const read = (name: string) => root.style.getPropertyValue(name).trim();
+  return { page: read("--l60"), card: read(root.dataset.skin === "outline" ? "--l60" : "--l30"), button: { color: read("--l10"), text_color: read("--ink10") } };
+}
+
 const ShellContext = createContext<ShellState>({ telegram: null });
 export const useTelegram = () => useContext(ShellContext).telegram;
 
@@ -118,12 +126,14 @@ export function TmaShell({ app, children, tabs, active, onTab, variant = "telegr
     if (!webApp) return;
     webApp.ready();
     webApp.expand();
+    const theme = themeColors();
     if (atLeast(webApp, "6.1")) {
-      webApp.setHeaderColor?.("secondary_bg_color");
-      webApp.setBackgroundColor?.("secondary_bg_color");
+      // Before 6.9 Telegram takes only its own colour names for the header.
+      webApp.setHeaderColor?.(theme && atLeast(webApp, "6.9") ? theme.page : "secondary_bg_color");
+      webApp.setBackgroundColor?.(theme?.page ?? "secondary_bg_color");
     }
     if (atLeast(webApp, "7.7")) webApp.disableVerticalSwipes?.();
-    if (atLeast(webApp, "7.10")) webApp.setBottomBarColor?.("bottom_bar_bg_color");
+    if (atLeast(webApp, "7.10")) webApp.setBottomBarColor?.(theme?.card ?? "bottom_bar_bg_color");
     setTelegram(webApp);
   }, [app, variant]);
 
@@ -166,7 +176,7 @@ export function BottomActions({ main, secondary }: { main: ButtonSpec; secondary
       text: main.text,
       is_visible: true,
       is_active: !main.disabled && !main.busy,
-      ...(main.tone === "danger" ? { color: "#d93a3a", text_color: "#ffffff" } : {})
+      ...(main.tone === "danger" ? { color: "#d93a3a", text_color: "#ffffff" } : themeColors()?.button ?? {})
     });
     if (main.busy) button.showProgress(false); else button.hideProgress();
     button.onClick(click);

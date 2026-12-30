@@ -6,10 +6,13 @@ import { themeFonts, type ThemeStyle } from "@/lib/site-theme";
 import { THEME_STORAGE_KEY } from "@/lib/theme-preference";
 
 type Applied = { code: string; preview: boolean };
-declare global { interface Window { tsTheme?: () => Applied } }
+declare global { interface Window { tsTheme?: (saved?: string) => Applied } }
 
 /** Sent on <html>'s window after a page change may have switched the theme on or off. */
 export const THEME_EVENT = "tecsecure:theme";
+/** Sent after a new theme is saved in the admin, so the desk itself changes without a reload. */
+const SAVED_EVENT = "tecsecure:theme-saved";
+export const announceSavedTheme = (code: string) => window.dispatchEvent(new CustomEvent(SAVED_EVENT, { detail: code }));
 
 const words = {
   uz: { note: "Ko‘rib chiqish: faqat siz ko‘ryapsiz", exit: "Tugatish" },
@@ -22,14 +25,21 @@ export function SiteThemeSync() {
   const pathname = usePathname();
   const [preview, setPreview] = useState(false);
   const [locale, setLocale] = useState<keyof typeof words>("uz");
+  const [saved, setSaved] = useState<string>();
+
+  useEffect(() => {
+    const onSaved = (event: Event) => setSaved((event as CustomEvent<string>).detail);
+    window.addEventListener(SAVED_EVENT, onSaved);
+    return () => window.removeEventListener(SAVED_EVENT, onSaved);
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
     const themed = Boolean(root.dataset.skin);
-    const applied = window.tsTheme?.();
+    const applied = window.tsTheme?.(saved);
     if (!applied) return;
     if (themed && !applied.code) {
-      // Back on the original look (the admin desk): the visitor's own light or dark choice again.
+      // Back on the original look (a printed page, or the theme was taken off): the visitor's own light or dark choice again.
       let chosen: string | null = null;
       try { chosen = localStorage.getItem(THEME_STORAGE_KEY); } catch { /* private mode */ }
       const dark = chosen === "dark" || (chosen === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
@@ -47,10 +57,10 @@ export function SiteThemeSync() {
         document.head.append(link);
       }
     }
-    setPreview(applied.preview && !pathname.startsWith("/admin"));
+    setPreview(applied.preview);
     setLocale(root.lang === "ru" || root.lang === "en" ? root.lang : "uz");
     window.dispatchEvent(new Event(THEME_EVENT));
-  }, [pathname]);
+  }, [pathname, saved]);
 
   if (!preview) return null;
   return <div className="theme-preview-bar" role="status">

@@ -6,7 +6,8 @@
      --l30  cards and pictures  --ink30  text on them
      --l10  buttons             --ink10  text on them
    Everything softer is one of these with transparency; only shadows and highlights add black or white.
-   Part 1: shared values. Part 2: the styles, values only. Part 3: where the values go. */
+   Part 1: shared values. Part 2: the styles, values only. Part 3: where the values go on the site.
+   Part 4: the cabinet, the staff desk and the Telegram apps. */
 
 /* ---------- 1. Shared values ---------- */
 [data-skin] {
@@ -118,6 +119,7 @@
   --bg: var(--l60); --surface: var(--raised); --surface-2: color-mix(in srgb, var(--ink60) 12%, var(--l60)); --line: var(--on-page-line);
   --text: var(--on-page); --muted: var(--on-page-soft); --accent: var(--on-page); --accent-dark: var(--surface-2); --radius: var(--card-radius);
   --glass-fill: var(--raised); --glass-overlay: var(--raised); --glass-control: var(--raised); --glass-edge: var(--on-page-line); --glass-shine: transparent; --glass-shadow: none; --glass-filter: none;
+  --success: color-mix(in srgb, green 42%, var(--ink60)); --danger: color-mix(in srgb, crimson 42%, var(--ink60)); --warning: color-mix(in srgb, darkorange 38%, var(--ink60));
   --glass-glow-one: transparent; --glass-glow-two: transparent; --glass-glow-three: transparent;
   --water-text: var(--ink10); --water-top: var(--l10); --water-mid: var(--l10); --water-low: var(--l10); --water-glow: transparent; --water-rim: transparent; --water-light: transparent;
   --footer-text: var(--on-page); --footer-muted: var(--on-page-soft); --footer-water: var(--raised);
@@ -149,6 +151,7 @@
   & :is(.theme-door, .promo-coupon, .home-svc-call, .home-svc-list, .service-mini, .hub-path, .learn-module-card, .learn-path-card, .learn-level-card, .learn-practice-card, .practice-card, .learn-catalog-tile, .learn-tile, .learn-home-stat, .role-cert-card, .shop-card, .shop-contact-card, .shop-buybox, .product-buybox, .shop-summary, .recent-product, .home-how-steps, .brand-tile, .work-card, .portfolio-public-card, .hub-contact, .need-card, .lp-card, .managed-service-card, .service-call-card, .svc-row, .svc-tool, .feature-tile, .auth-card, .empty-state, main .card:not(.admin-area *)) {
     --text: var(--card-ink); --muted: var(--on-card-soft); --line: var(--on-card-line); --surface: var(--card-solid); --surface-2: var(--card-well); --accent: var(--card-ink); --accent-dark: var(--card-well);
     --glass-fill: var(--card-well); --glass-overlay: var(--card-solid); --glass-control: var(--card-well); --glass-edge: var(--on-card-line);
+    --success: color-mix(in srgb, green 42%, var(--card-ink)); --danger: color-mix(in srgb, crimson 42%, var(--card-ink)); --warning: color-mix(in srgb, darkorange 38%, var(--card-ink));
     color: var(--card-ink);
   }
   & :is(.theme-door, .home-svc-call, .home-svc-list, .service-mini, .hub-path, .learn-module-card, .learn-path-card, .learn-level-card, .learn-practice-card, .practice-card, .learn-catalog-tile, .learn-tile, .learn-home-stat, .role-cert-card, .shop-card, .shop-contact-card, .shop-buybox, .product-buybox, .shop-summary, .recent-product, .home-how-steps, .work-card, .portfolio-public-card, .hub-contact, .need-card, .lp-card, .managed-service-card, .service-call-card, .svc-row, .svc-tool, .feature-tile, .auth-card, .empty-state, main .card:not(.admin-area *)) {
@@ -342,6 +345,102 @@
 :root[data-skin][data-card-tone="light"] #app-shell#app-shell#app-shell :is(.shop-card-media, .theme-door-art, .brand-tile, .promo-coupon-picture) img { mix-blend-mode: multiply; }
 /* Where the card itself is dark, the photo keeps a light tile of its own. */
 :root[data-skin]:is([data-card-tone="dark"], [data-skin="outline"]) #app-shell#app-shell#app-shell .theme-door-art img { padding: 8px; border-radius: calc(var(--card-radius) * .6); background: var(--photo); mix-blend-mode: normal; }
+
+/* ---------- 4. Cabinet, staff desk and Telegram apps ----------
+   The same three colours on working screens: the page is the 60, panels and menus the 30, the chosen item and
+   buttons the 10. Only the outermost panel is a card; what sits inside it is a quiet well in the card's own ink. */
+:root[data-skin][data-skin] #app-shell#app-shell#app-shell {
+  & :is(.panel-card, .admin-nav, .admin-tabbar, .admin-product-row, .admin-request-card, .order-card, .list-row, .metric, .request-status-tile, .admin-tile, .admin-empty, .admin-editor-accordion, .admin-records-accordion, .crm-tile, .crm-column, .cab-side, .cab-head, .cab-id-card, .cab-tile, .cab-group, .cab-cert-card, .cab-cert-next, .cab-order-row, .cab-attention-row, .cab-news-line, .cab-notice, .tma-section, .tma-stat, .tma-empty, .tma-card, .tma-tabs, .tma-bottom-actions) {
+    --text: var(--card-ink); --muted: var(--on-card-soft); --line: var(--on-card-line); --surface: var(--card-solid); --surface-2: var(--card-well); --accent: var(--card-ink); --accent-dark: var(--card-well);
+    --glass-fill: var(--card-well); --glass-overlay: var(--card-solid); --glass-control: var(--card-well); --glass-edge: var(--on-card-line);
+    --success: color-mix(in srgb, green 42%, var(--card-ink)); --danger: color-mix(in srgb, crimson 42%, var(--card-ink)); --warning: color-mix(in srgb, darkorange 38%, var(--card-ink));
+    --tma-section: var(--card-solid); --tma-text: var(--card-ink); --tma-hint: var(--on-card-soft); --tma-header: var(--on-card-soft); --tma-link: var(--card-ink); --tma-separator: var(--on-card-line); --tma-soft: var(--card-well); --tma-accent-text-soft: var(--card-ink); --tma-bg: var(--card-well);
+    color: var(--card-ink); scrollbar-color: var(--on-card-soft) transparent;
+  }
+  /* Panels take the whole style; rows and tiles keep its shape and edge without the heavy shadow. */
+  & :is(.panel-card, .admin-nav, .cab-side, .cab-id-card, .cab-head, .cab-cert-card, .cab-cert-next, .crm-column, .tma-section, .tma-card):not(.panel-card *) {
+    border: var(--card-border); border-radius: min(var(--card-radius), 24px); background: var(--card); box-shadow: var(--card-shadow); -webkit-backdrop-filter: var(--card-filter); backdrop-filter: var(--card-filter);
+  }
+  & :is(.admin-product-row, .admin-request-card, .order-card, .list-row, .metric, .request-status-tile, .admin-tile, .admin-empty, .admin-editor-accordion, .admin-records-accordion, .crm-tile, .cab-tile, .cab-group, .cab-order-row, .cab-attention-row, .cab-news-line, .cab-notice, .tma-stat, .tma-empty):not(.panel-card *, .order-card *, .cab-side *, .crm-column *) {
+    border: var(--card-border); border-radius: min(var(--card-radius), 18px); background: var(--card-solid); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  & :is(.panel-card, .order-card, .cab-side, .crm-column) :is(.admin-product-row, .admin-request-card, .order-card, .list-row, .metric, .request-status-tile, .admin-tile, .admin-empty, .admin-editor-accordion, .admin-records-accordion, .crm-tile, .cab-tile, .cab-group, .cab-notice) { border-radius: min(var(--card-radius), 16px); }
+  & :is(.panel-card, .admin-nav, .cab-side, .cab-id-card, .cab-head, .cab-tile, .admin-tile, .order-card, .list-row, .metric, .admin-request-card)::before, & :is(.panel-card, .admin-nav, .cab-side, .cab-id-card, .cab-head, .cab-tile, .admin-tile, .order-card, .metric, .admin-request-card)::after { background: none; box-shadow: none; }
+  & :is(.panel-card, .order-card, .admin-request-card, .list-row, .admin-product-row, .crm-column, .cab-side, .cab-order-row, .admin-editor-accordion, .admin-records-accordion) :is(.button.secondary, .button.ghost) { border-color: var(--on-card-soft); color: var(--card-ink); }
+
+  /* Fields: a clear edge on the page and on cards */
+  & :is(.admin-area, .cab-portal, .tma-shell) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):not(.chat-composer *) { border: 1px solid color-mix(in srgb, var(--text) 42%, var(--surface)); border-radius: min(var(--button-radius), 12px); background: var(--surface); color: var(--text); box-shadow: none; }
+  & :is(.admin-area, .cab-portal, .tma-shell) :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--l10); }
+  & :is(.admin-area, .cab-portal) ::placeholder { color: var(--muted); opacity: 1; }
+
+  /* Menus: one colour for every icon, the button colour for the open page */
+  & :is(.cab-tone, .admin-nav-icon, .admin-sidebar-marker[class*="tone-"]) { background: var(--text); color: var(--surface); }
+  & :is(.cab-tile-icon, .admin-tile-icon, .admin-empty-icon) { border: 0; background: var(--surface-2); color: var(--text); }
+  & :is(.admin-nav-item, .cab-group-row, .cab-nav-item) { border-radius: min(var(--button-radius), 12px); }
+  & .cab-side .cab-group-row { gap: 8px; padding-inline: 8px; font-size: .92rem; }
+  & :is(.admin-nav-item, .cab-nav-item, .cab-group-row):not([aria-current="page"]):hover { background: var(--surface-2); }
+  & :is(.admin-nav-item, .cab-nav-item, .cab-group-row)[aria-current="page"], & .admin-management-category.active { background: var(--l10); color: var(--ink10); border-color: transparent; }
+  & :is(.admin-nav-item, .cab-nav-item, .cab-group-row)[aria-current="page"] :is(.admin-nav-icon, .cab-tone) { background: var(--ink10); color: var(--l10); }
+  & :is(.admin-nav-item, .cab-nav-item, .cab-group-row)[aria-current="page"] .cab-group-chevron { color: var(--ink10); }
+  & :is(.admin-nav-count, .cab-nav-count, .cab-bell-count, .chat-unread, .help-fab-count, .admin-tabbar-count, .tma-badge) { background: var(--l10); color: var(--ink10); }
+  & [aria-current="page"] > :is(.admin-nav-count, .cab-nav-count) { background: var(--ink10); color: var(--l10); }
+  & .admin-nav-sign-out { color: var(--danger); }
+  & .admin-menu-button { background: var(--raised); border: 1px solid var(--on-page-line); border-radius: var(--button-radius); }
+  & .cab-avatar { border: 0; background: var(--l10); color: var(--ink10); }
+  & .cab-bell { background: var(--surface-2); color: var(--text); border: 0; box-shadow: none; }
+  & :is(.admin-tabbar, .tma-tabs) { background: var(--card-solid); border: 0; border-top: 1px solid var(--on-card-line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  & :is(.admin-tabbar a, .tma-tabs button) { color: var(--on-card-soft); }
+  & :is(.admin-tabbar a, .tma-tabs button)[aria-current="page"] { color: var(--card-ink); }
+  & .admin-tabbar a[aria-current="page"] svg, & .tma-tabs button[aria-current="page"] .tma-tab-icon { padding: 4px 14px; width: 54px; height: 34px; margin-block: -4px; border-radius: min(var(--button-radius), 17px); background: var(--l10); color: var(--ink10); }
+
+  /* States keep their meaning (green, red, amber), mixed with the ink of the surface they stand on */
+  & :is(.status, .order-status, .pay-badge, .admin-status-pill, .admin-product-gaps i, .admin-review-chip) { --chip: var(--text); border: 1px solid color-mix(in srgb, var(--chip) 34%, transparent); background: var(--surface-2); color: var(--chip); box-shadow: none; }
+  & :is(.status:is(.NEW, .UNDER_REVIEW), .order-status.is-review, .pay-badge.is-review, .admin-product-gaps i, .admin-review-chip:is(.is-warning, .is-conflict)) { --chip: var(--warning); }
+  & :is(.status:is(.REJECTED, .CANCELLED), .order-status.is-cancelled, .pay-badge.is-refund, .admin-status-pill.is-archived, .admin-review-chip.is-danger) { --chip: var(--danger); }
+  & :is(.status:is(.COMPLETED, .PAID, .ACTIVE), .order-status.is-done, .pay-badge.is-paid, .admin-status-pill.is-published, .admin-review-chip.is-verified) { --chip: var(--success); }
+  & :is(.cab-attention-icon, .cab-warn-text, .cab-tile-line.is-warn, .status-value.degraded, .shop-stock-left, .order-shipment-dispute) { color: var(--warning); }
+  & .cab-warn-dot { background: var(--warning); }
+  & main .notice { border: 1px solid var(--line); background: var(--surface-2); color: var(--text); }
+  & main .notice.error { border-color: var(--danger); color: var(--danger); }
+  & main .button.danger { border: 1px solid var(--danger); border-radius: var(--button-radius); background: transparent; color: var(--danger); box-shadow: none; }
+  & :is(.admin-alert, .cab-attention-row) { border-color: var(--warning); }
+  & .admin-alert { background: var(--surface-2); }
+  & .admin-errors { border-color: var(--danger); }
+
+  /* Progress, charts, balances, chat */
+  & .activity-bar:not([data-empty]), & .cab-track li.is-done .cab-track-bar, & .cab-money-chip { background: var(--l10); }
+  & .cab-track-bar { background: var(--line); }
+  & .cab-money-coin { background: var(--l10); color: var(--ink10); }
+  & .cab-steps li.is-reached .cab-step-dot { color: var(--surface); }
+  & .shop-steps li.is-active::before { background: var(--l10); color: var(--ink10); }
+  & .shop-steps li.is-done::before { color: var(--l60); }
+  & .chat-composer { background: var(--surface); box-shadow: none; border: 1px solid var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  & .admin-thread li.is-staff { background: var(--surface-2); }
+  & .admin-area thead th { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  & .admin-area tbody tr:hover td { background: var(--surface-2); }
+  & .admin-area .shop-cats { border: 0; background: none; padding: 0; }
+  & :is(dialog.admin-product-dialog, dialog.cab-dialog) { border: 1px solid var(--line); border-radius: min(var(--card-radius), 24px); background: var(--surface); color: var(--text); box-shadow: 0 30px 60px -20px var(--dark); }
+  & :is(.admin-page-title, .cab-title, .tma-title, .tma-hello h1) { color: var(--on-page); font-weight: var(--heading-weight); letter-spacing: var(--heading-space); }
+  & .cab-id-card .cab-title { color: var(--card-ink); }
+
+  /* Telegram apps and the seller desk: these colours instead of Telegram's own */
+  & .tma-shell {
+    --tma-bg: var(--l60); --tma-section: var(--raised); --tma-text: var(--on-page); --tma-hint: var(--on-page-soft); --tma-header: var(--on-page-soft); --tma-link: var(--on-page); --tma-separator: var(--on-page-line); --tma-soft: var(--surface-2);
+    --tma-accent: var(--l10); --tma-accent-text: var(--ink10); --tma-accent-text-soft: var(--on-page); --tma-bar: var(--card-solid); --tma-danger: var(--danger);
+    background: none; font-family: var(--theme-font);
+  }
+  & .tma-shell :is(.tma-section, .tma-stat, .tma-empty, .tma-card, .tma-tabs, .tma-bottom-actions) { --tma-danger: var(--danger); }
+  & :is(.tma-stat, .tma-item, .tma-line, .tma-product-row, .tma-money) { color: var(--tma-text); }
+  & .tma-button:not(.secondary, .danger) { border: var(--button-border); border-radius: var(--button-radius); background: var(--button); box-shadow: var(--button-shadow); font-weight: var(--button-weight); }
+  & .tma-button.secondary { border: 1px solid var(--tma-hint); border-radius: var(--button-radius); background: transparent; }
+  & .tma-button.danger { border-radius: var(--button-radius); background: firebrick; }
+  & :is(.tma-chip, .tma-segmented, .tma-segmented button) { border-radius: min(var(--button-radius), 12px); }
+  & .tma-segmented button[aria-selected="true"] { background: var(--l10); color: var(--ink10); box-shadow: none; }
+  & .tma-pill:is(.is-completed, .is-delivered, .is-approved), & .tma-plus { color: var(--success); }
+  & .tma-pill.is-ad { background: var(--l10); color: var(--ink10); }
+  & .tma-bottom-actions { border: var(--card-border); border-radius: min(var(--card-radius), 20px); }
+}
+html[data-skin][data-skin][data-tma] body, html[data-skin][data-skin] body:has(.tma-shell) { background: var(--l60) !important; }
 
 /* Three styles need more than values. */
 /* A photo cannot blend into a see-through card, so on glass it gets a solid tile. */

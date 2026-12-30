@@ -11,9 +11,9 @@ function boot(saved: string, path = "/", query = "", session: Record<string, str
   const values: Record<string, string> = {};
   const root = { dataset: { theme: "light" } as Record<string, string>, style };
   const sessionStorage = { getItem: (key: string) => session[key] ?? null, setItem: (key: string, value: string) => { session[key] = value; }, removeItem: (key: string) => { delete session[key]; } };
-  const window = {} as { tsTheme?: () => { code: string; preview: boolean } };
+  const window = {} as { tsTheme?: (saved?: string) => { code: string; preview: boolean } };
   new Function("document", "sessionStorage", "window", "location", themeBootstrapScript(saved))({ documentElement: root }, sessionStorage, window, { pathname: path, search: query });
-  return { skin: root.dataset.skin, theme: root.dataset.theme, values, again: window.tsTheme!() };
+  return { skin: root.dataset.skin, theme: root.dataset.theme, values, root, again: window.tsTheme!(), apply: window.tsTheme! };
 }
 const clay = themeCode({ style: "clay", colors: themePalettes[0].colors });
 
@@ -46,9 +46,17 @@ test("the head script applies the saved theme, and leaves the site alone without
   assert.equal(boot("").theme, "light");
 });
 
-test("the staff desk, Telegram apps and printed pages keep the original look", () => {
-  for (const path of ["/admin", "/admin/orders", "/staff/login", "/tg/shop", "/shop", "/portal/orders/1/invoice"]) assert.equal(boot(clay, path).skin, undefined, path);
-  for (const path of ["/", "/products", "/services", "/portal/orders", "/administration"]) assert.equal(boot(clay, path).skin, "clay", path);
+test("the theme covers the whole system; only printed pages keep the original look", () => {
+  for (const path of ["/", "/products", "/services", "/portal/orders", "/admin", "/admin/orders", "/tg/shop", "/tg/staff", "/shop"]) assert.equal(boot(clay, path).skin, "clay", path);
+  for (const path of ["/portal/orders/1/invoice", "/shops/a/card"]) assert.equal(boot(clay, path).skin, undefined, path);
+});
+
+test("a theme saved in the admin takes over at once, and can be taken off again", () => {
+  const page = boot("", "/admin");
+  assert.equal(page.apply(clay).code, clay);
+  assert.equal(page.root.dataset.skin, "clay");
+  assert.equal(page.apply("").code, "");
+  assert.equal(page.root.dataset.skin, undefined);
 });
 
 test("a preview lasts in its tab until it is ended, and never accepts anything but a theme code", () => {

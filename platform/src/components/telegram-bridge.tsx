@@ -37,7 +37,8 @@ export function TelegramBridge() {
     if (entry || !telegram?.initData) return;
     document.documentElement.dataset.tma = pathname.startsWith("/admin") ? "staff" : "customer";
     // The staff app follows Telegram's light or dark look (not saved as the site choice) and uses the full height.
-    if (pathname.startsWith("/admin") && (telegram.colorScheme === "light" || telegram.colorScheme === "dark")) {
+    // A site theme brings its own colours, so then Telegram's choice is left aside.
+    if (!document.documentElement.dataset.skin && pathname.startsWith("/admin") && (telegram.colorScheme === "light" || telegram.colorScheme === "dark")) {
       document.documentElement.dataset.theme = telegram.colorScheme;
       document.documentElement.style.colorScheme = telegram.colorScheme;
     }

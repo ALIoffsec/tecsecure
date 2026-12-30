@@ -161,7 +161,7 @@ body:has(.tma-shell) .cookie-consent { display: none !important; }
 .tma-bottom-actions { position: sticky; bottom: calc(var(--tma-bottom) + 8px); display: flex; gap: 10px; margin-top: 18px; padding: 10px; border-radius: 16px; background: var(--tma-bar); box-shadow: 0 6px 24px rgba(0, 0, 0, .18); z-index: 20; }
 .tma-bottom-actions .tma-button { flex: 1; }
 
-.tma-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px max(6px, var(--tg-safe-area-inset-left, 0px)) calc(var(--tma-bottom) + 6px); background: var(--tma-bar); border-top: 1px solid var(--tma-separator); }
+.tma-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 6px max(6px, var(--tg-safe-area-inset-left, 0px)) calc(var(--tma-bottom) + 6px); background: var(--tma-bar); border-top: 1px solid var(--tma-separator); }
 .tma-tabs button { display: grid; justify-items: center; gap: 2px; padding: 6px 2px; border: 0; background: transparent; color: var(--tma-hint); font-size: .72rem; font-weight: 600; cursor: pointer; min-width: 0; }
 .tma-tabs button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tma-tabs button[aria-current="page"] { color: var(--tma-accent-text-soft); }

@@ -30,6 +30,8 @@ import type { AdminModule } from "@/lib/auth";
 import type { MessageKey } from "@/lib/messages";
 import { isSiteDesign, type SiteDesign } from "@/lib/site-designs";
 import { AdminThemePicker } from "@/components/site-theme/admin-theme-picker";
+import { announceSavedTheme } from "@/components/site-theme/site-theme-sync";
+import { parseSiteTheme, themeCode } from "@/lib/site-theme";
 import { canTransitionRequest } from "@/lib/request-status";
 import { shortReference } from "@/lib/crm";
 import { AssignControl, DesktopOnlyNote, RequestNotes } from "./staff-work-tools";
@@ -360,6 +362,10 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? t("requestFailed"));
       if (isSiteDesign(result.settings?.siteDesign)) document.documentElement.dataset.design = result.settings.siteDesign;
+      if (typeof data.siteTheme === "string") {
+        const theme = parseSiteTheme(data.siteTheme);
+        announceSavedTheme(theme ? themeCode(theme) : "");
+      }
       setNotice(t("saveSettings"));
     } catch (issue) { setError(issue instanceof Error ? issue.message : t("requestFailed")); }
     finally { setBusy(false); }

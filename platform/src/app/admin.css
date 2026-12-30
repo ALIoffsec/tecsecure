@@ -308,7 +308,7 @@ html[data-motion="off"] #app-shell .admin-area :is(.admin-sidebar-item, .button,
 #app-shell .admin-request-card .admin-request-details[open] > .admin-request-description { margin-top: 10px; }
 
 /* CRM pipeline: the columns scroll sideways inside their own box, never the page. */
-#app-shell .admin-crm { min-width: 0; }
+#app-shell .admin-crm { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 #app-shell .crm-board-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 6px; border-radius: 18px; }
 #app-shell .crm-board-scroll .crm-board { grid-auto-columns: minmax(220px, 240px); width: max-content; overflow: visible; }
 #app-shell .crm-card strong { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }

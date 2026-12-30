@@ -73,15 +73,15 @@ export function weakPairs({ colors: [c60, c30, c10] }: SiteTheme) {
   return { cards: contrast(c60, c30) < 3, buttons: apart(c10, c60) < 90 || apart(c10, c30) < 90 };
 }
 
-/** The staff desk, the Telegram apps and printed pages keep the original look. */
-const EXCLUDED = /^\/(admin|staff|tg|shop)(\/|$)|\/invoice$|\/card$/;
+/** The theme covers the whole system: site, cabinet, staff desk and Telegram apps. Only printed pages keep the original look. */
+const EXCLUDED = /\/invoice$|\/card$/;
 
 /**
  * Runs in <head> after the light/dark script: `?theme=<code>` previews a theme in this tab only
  * (`?theme=off` ends it), otherwise the saved theme is used. Available as window.tsTheme() so moving
- * between pages (site-theme-sync.tsx) gives the same answer.
+ * between pages (site-theme-sync.tsx) gives the same answer; given a code, it takes that as the saved theme.
  */
-export const themeBootstrapScript = (saved: string) => `(()=>{const r=document.documentElement,S=${JSON.stringify(saved)},K="${THEME_PREVIEW_KEY}",ok=${THEME_CODE};window.tsTheme=()=>{let c=S,p=false;try{const q=new URLSearchParams(location.search).get("theme");if(q==="off")sessionStorage.removeItem(K);else if(q&&(ok.test(q)||q==="classic"))sessionStorage.setItem(K,q);const v=sessionStorage.getItem(K);if(v){p=true;c=v==="classic"?"":v}}catch{}const v=["--l60","--l30","--l10","--ink60","--ink30","--ink10"];if(${EXCLUDED}.test(location.pathname)||!ok.test(c)){delete r.dataset.skin;delete r.dataset.skinTone;delete r.dataset.cardTone;v.forEach(n=>r.style.removeProperty(n));return{code:"",preview:p}}const a=c.split("_");r.dataset.skin=a[0];r.dataset.skinTone=a[7];r.dataset.cardTone=a[8];v.forEach((n,i)=>r.style.setProperty(n,"#"+a[i+1]));r.dataset.theme=a[7];r.style.colorScheme=a[7];return{code:c,preview:p}};window.tsTheme()})()`;
+export const themeBootstrapScript = (saved: string) => `(()=>{let S=${JSON.stringify(saved)};const r=document.documentElement,K="${THEME_PREVIEW_KEY}",ok=${THEME_CODE};window.tsTheme=n=>{if(n!==undefined)S=n;let c=S,p=false;try{const q=new URLSearchParams(location.search).get("theme");if(q==="off")sessionStorage.removeItem(K);else if(q&&(ok.test(q)||q==="classic"))sessionStorage.setItem(K,q);const v=sessionStorage.getItem(K);if(v){p=true;c=v==="classic"?"":v}}catch{}const v=["--l60","--l30","--l10","--ink60","--ink30","--ink10"];if(${EXCLUDED}.test(location.pathname)||!ok.test(c)){delete r.dataset.skin;delete r.dataset.skinTone;delete r.dataset.cardTone;v.forEach(n=>r.style.removeProperty(n));return{code:"",preview:p}}const a=c.split("_");r.dataset.skin=a[0];r.dataset.skinTone=a[7];r.dataset.cardTone=a[8];v.forEach((n,i)=>r.style.setProperty(n,"#"+a[i+1]));r.dataset.theme=a[7];r.style.colorScheme=a[7];return{code:c,preview:p}};window.tsTheme()})()`;
 
 /** Google Fonts of each style; all of them have Uzbek Latin and Cyrillic. Styles not listed use system fonts. */
 export const themeFonts: Partial<Record<ThemeStyle, string>> = {
