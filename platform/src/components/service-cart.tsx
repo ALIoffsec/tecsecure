@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { useSitePreferences } from "./site-preferences";
 import { formatMinor } from "@/lib/format";
-import { MAX_SERVICE_LINES, MAX_SERVICE_QUANTITY, serviceCartTotals } from "@/lib/service-order-rules";
+import { MAX_SERVICE_LINES, MAX_SERVICE_QUANTITY, serviceCartTotals, serviceTotalText } from "@/lib/service-order-rules";
 
 /** A line of the services cart. It is kept apart from the products cart (another key, another page). */
 export type ServiceCartLine = { serviceId: string; name: string; slug: string; priceMinor: number | null; quantity: number };
@@ -90,9 +90,9 @@ export function clearServiceCart() {
 export { serviceCartTotals };
 
 export const serviceCartWords = {
-  uz: { add: "Savatga qo‘shish", inCart: "Savatda", goToCart: "Xizmatlar savati", decrease: "Kamaytirish", increase: "Ko‘paytirish", from: "dan", priceAfterVisit: "Narx kelishiladi", items: (n: number) => `${n} ta xizmat`, total: "Jami", checkout: "Rasmiylashtirish" },
-  ru: { add: "В корзину", inCart: "В корзине", goToCart: "Корзина услуг", decrease: "Уменьшить", increase: "Увеличить", from: "от", priceAfterVisit: "Цена договорная", items: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "услуга" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "услуги" : "услуг"}`, total: "Итого", checkout: "Оформить" },
-  en: { add: "Add to cart", inCart: "In cart", goToCart: "Services cart", decrease: "Decrease", increase: "Increase", from: "from", priceAfterVisit: "Price agreed", items: (n: number) => `${n} service${n === 1 ? "" : "s"}`, total: "Total", checkout: "Check out" }
+  uz: { notSure: "Bilmasangiz — mutaxassis chaqiring", call: "Chaqirish", add: "Savatga qo‘shish", inCart: "Savatda", goToCart: "Xizmatlar savati", decrease: "Kamaytirish", increase: "Ko‘paytirish", from: "dan", priceAfterVisit: "Narx kelishiladi", items: (n: number) => `${n} ta xizmat`, total: "Jami", checkout: "Rasmiylashtirish" },
+  ru: { notSure: "Не знаете, что нужно? Вызовите специалиста", call: "Вызвать", add: "В корзину", inCart: "В корзине", goToCart: "Корзина услуг", decrease: "Уменьшить", increase: "Увеличить", from: "от", priceAfterVisit: "Цена договорная", items: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "услуга" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "услуги" : "услуг"}`, total: "Итого", checkout: "Оформить" },
+  en: { notSure: "Not sure? Call a specialist", call: "Call", add: "Add to cart", inCart: "In cart", goToCart: "Services cart", decrease: "Decrease", increase: "Increase", from: "from", priceAfterVisit: "Price agreed", items: (n: number) => `${n} service${n === 1 ? "" : "s"}`, total: "Total", checkout: "Check out" }
 } as const;
 
 /** "From 100 000 so'm", or "price after the visit" when the service has no starting price. */
@@ -127,17 +127,41 @@ export function AddServiceButton({ service, compact = false }: { service: Omit<S
   </div>;
 }
 
-/** The bar at the bottom of the services pages: n services, total, "Check out". Hidden while the cart is empty. */
-export function ServiceCartBar() {
+/** On a card: "+" puts the service in the cart (nothing else opens); once there, a small − n + stepper. */
+export function ServiceStepper({ service }: { service: Omit<ServiceCartLine, "quantity"> }) {
+  const { locale } = useSitePreferences();
+  const w = serviceCartWords[locale];
+  const quantity = useServiceCart().find((line) => line.serviceId === service.serviceId)?.quantity ?? 0;
+  if (quantity === 0) {
+    return <button type="button" className="service-add-compact" aria-label={`${w.add}: ${service.name}`} onClick={() => addServiceToCart(service)}><span aria-hidden="true">+</span></button>;
+  }
+  return <div className="service-stepper" role="group" aria-label={`${w.inCart}: ${service.name}`}>
+    <button type="button" aria-label={w.decrease} onClick={() => setServiceQuantity(service.serviceId, quantity - 1)}>−</button>
+    <span aria-live="polite">{quantity}</span>
+    <button type="button" aria-label={w.increase} disabled={quantity >= MAX_SERVICE_QUANTITY} onClick={() => addServiceToCart(service)}>+</button>
+  </div>;
+}
+
+/**
+ * The bar at the bottom of the services pages: n services, total, "Check out". With an empty cart it is hidden, or,
+ * when the specialist call is given, it offers that call for people who do not know what they need.
+ */
+export function ServiceCartBar({ emptyCall }: { emptyCall?: Omit<ServiceCartLine, "quantity"> | null } = {}) {
   const { locale } = useSitePreferences();
   const w = serviceCartWords[locale];
   const lines = useServiceCart();
   const { totalMinor, count, unpriced } = serviceCartTotals(lines);
+  if (count === 0 && emptyCall) {
+    return <div className="service-cart-bar is-empty" role="region" aria-label={w.goToCart}>
+      <span>{w.notSure}</span>
+      <button type="button" className="button secondary" onClick={() => addServiceToCart(emptyCall)}>{w.call}</button>
+    </div>;
+  }
   if (count === 0) return null;
   return <div className="service-cart-bar" role="region" aria-label={w.goToCart}>
     <div>
       <strong>{w.items(count)}</strong>
-      <span>{w.total}: {formatMinor(totalMinor, "UZS", locale)}{unpriced ? " +" : ""}</span>
+      <span>{w.total}: {serviceTotalText(totalMinor, unpriced, locale)}</span>
     </div>
     <Link className="button" href="/services/cart">{w.checkout}</Link>
   </div>;

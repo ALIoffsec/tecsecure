@@ -407,10 +407,6 @@ html[data-motion="off"] #app-shell .skel { animation: none; }
 /* Pressed controls give way a little, with the same spring as the profile. */
 #app-shell :is(.button, .shop-chip, .shop-add-to-cart):not(.original-order):not(.original-logout):not(:disabled):active { transform: scale(.97); transition: transform 120ms var(--ios-spring, ease); }
 /* Services: the problem cards as calm grouped lists. */
-#app-shell .need-card { border-width: var(--ios-hair, .5px); border-radius: 20px; }
-#app-shell .need-body ul { margin: 0; padding: 0; overflow: hidden; list-style: none; border: var(--ios-hair, .5px) solid var(--glass-edge); border-radius: 14px; background: var(--glass-control); }
-#app-shell .need-body ul > li { padding: 10px 14px; }
-#app-shell .need-body ul > li + li { border-top: var(--ios-hair, .5px) solid var(--glass-edge); }
 #app-shell .journey-steps li { border-left-width: 2px; }
 #app-shell .journey-steps span { font-variant-numeric: tabular-nums; }
 /* Checkout and product: the deciding block is the strong glass card; money in even columns. */

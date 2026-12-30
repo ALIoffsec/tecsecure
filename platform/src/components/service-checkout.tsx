@@ -8,7 +8,7 @@ import { DeliveryMap } from "@/components/delivery-map";
 import { useSitePreferences } from "@/components/site-preferences";
 import { UiIcon } from "@/components/ui-icon";
 import { formatMinor } from "@/lib/format";
-import { SERVICE_VISIT_SLOTS, serviceSlotLabel, servicePriceWarning, tashkentDay, type ServicePaymentMethod, type ServiceVisitSlot } from "@/lib/service-order-rules";
+import { SERVICE_VISIT_SLOTS, serviceSlotLabel, servicePriceWarning, serviceTotalText, tashkentDay, type ServicePaymentMethod, type ServiceVisitSlot } from "@/lib/service-order-rules";
 import { PromoCodeField, previewDiscountMinor, usePromoOffer } from "./first-purchase-promo";
 import { clearServiceCart, refreshServiceCart, serviceCartTotals, ServiceStartingPrice, setServiceQuantity, useServiceCart } from "./service-cart";
 
@@ -215,8 +215,8 @@ export function ServiceCheckout({ services, canOrder, signedIn, defaultPhone, pa
     <section className="panel-card stack service-checkout-total">
       {canOrder && <PromoCodeField scope="SERVICE" totalMinor={totalMinor} value={promoCode} onChange={setPromoCode} />}
       {discountMinor > 0 && <p>{promoCode}: −{formatMinor(discountMinor, "UZS", locale)}</p>}
-      <p><strong>{w.total}:</strong> {formatMinor(totalMinor - discountMinor, "UZS", locale)}</p>
-      {unpriced && <p className="small muted">{w.plusQuote}</p>}
+      <p><strong>{w.total}:</strong> {serviceTotalText(totalMinor - discountMinor, unpriced, locale)}</p>
+      {unpriced && totalMinor > 0 && <p className="small muted">{w.plusQuote}</p>}
       <label className="checkline service-consent"><input type="checkbox" required checked={agreed} onChange={(event) => setAgreed(event.target.checked)} /> {w.consent}</label>
       {error && <p className="form-error" role="alert">{error}</p>}
       <ServiceOrderButton ref={orderButton} busy={busy} disabled={busy || !canOrder || !agreed || !key} label={w.submit} pending={w.sending} success={w.done} />

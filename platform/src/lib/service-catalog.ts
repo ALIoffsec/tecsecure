@@ -54,8 +54,11 @@ export function serviceDetailsHref(service: Pick<ServiceCard, "slug" | "seoPath"
 
 export const serviceCategoryLabels: Record<string, Record<ServiceLocale, string>> = {
   chaqiruv: { uz: "Mutaxassis chaqiruvi", ru: "Вызов специалиста", en: "Specialist call" },
-  xavfsizlik: { uz: "Videokuzatuv va xavfsizlik", ru: "Видеонаблюдение и безопасность", en: "Surveillance and security" },
-  tarmoq: { uz: "Tarmoq va IT yordam", ru: "Сеть и IT-поддержка", en: "Network and IT support" }
+  xavfsizlik: { uz: "Videokuzatuv", ru: "Видеонаблюдение", en: "Surveillance" },
+  tarmoq: { uz: "Tarmoq va internet", ru: "Сеть и интернет", en: "Network and internet" },
+  kompyuter: { uz: "Kompyuter va ofis", ru: "Компьютеры и офис", en: "Computers and office" },
+  server: { uz: "Serverlar", ru: "Серверы", en: "Servers" },
+  audit: { uz: "Audit va loyiha", ru: "Аудит и проект", en: "Audit and planning" }
 };
 
 /** Categories that have services, in the order their first service appears. */

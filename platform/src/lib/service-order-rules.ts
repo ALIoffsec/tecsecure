@@ -1,7 +1,26 @@
 // Rules for orders from the services cart: what the customer may send and how the total is counted.
 // Pure (no database) so it can be tested; the route loads prices from the database and passes them in.
 
+import { formatMinor } from "./format";
+
 export type ServiceOrderLocale = "uz" | "ru" | "en";
+
+const agreedPrice = {
+  uz: { only: "Narx kelishiladi", plus: "kelishiladigan narx" },
+  ru: { only: "Цена договорная", plus: "договорная цена" },
+  en: { only: "Price agreed", plus: "agreed price" }
+} as const;
+
+/**
+ * The cart total in words: the sum of the priced services; "Price agreed" when none has a price; with both,
+ * "500 000 so'm + agreed price". The same text in the cart bar, the cart page and checkout.
+ */
+export function serviceTotalText(totalMinor: number, unpriced: boolean, locale: ServiceOrderLocale): string {
+  const words = agreedPrice[locale];
+  if (unpriced && totalMinor <= 0) return words.only;
+  const amount = formatMinor(Math.max(0, totalMinor), "UZS", locale);
+  return unpriced ? `${amount} + ${words.plus}` : amount;
+}
 
 /** The warning shown on service cards, in the cart and at checkout; checkout needs the customer's consent to it. */
 export const servicePriceWarning: Record<ServiceOrderLocale, string> = {

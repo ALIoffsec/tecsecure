@@ -96,28 +96,9 @@
 .hub-brands li { padding: 14px 24px; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 1.1rem; font-weight: 700; }
 .footer-paths { display: flex; flex-wrap: wrap; gap: 10px 28px; padding-block: 20px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
 .footer-paths a { display: flex; align-items: center; min-height: 44px; }
-.service-journeys { padding-block: 16px 40px; scroll-margin-top: 125px; }
-.need-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
-.need-card { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; scroll-margin-top: 130px; }
-.need-card summary { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 22px; cursor: pointer; list-style: none; }
-.need-card summary::-webkit-details-marker { display: none; }
-.need-card summary strong { display: block; font-size: 1.06rem; }
-.need-card summary span span { display: block; color: var(--muted); font-size: .9rem; margin-top: 8px; }
-.need-plus { color: var(--accent); font-size: 1.5rem; }
-.need-card[open] { border-color: var(--accent); }
-.need-card[open] .need-plus { transform: rotate(45deg); }
-.need-body { padding: 0 22px 22px; }
-.need-body dl { margin: 0; }
-.need-body dl > div { padding: 12px 0; border-top: 1px solid var(--line); }
-.need-body dt { font-weight: 700; font-size: .9rem; }
-.need-body dd { margin: 6px 0 0; color: var(--muted); font-size: .92rem; }
 .journey-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); list-style: none; gap: 16px; padding: 0; margin: 32px 0 20px; }
 .journey-steps li { padding: 16px; border-left: 2px solid var(--accent); }
 .journey-steps span { display: block; color: var(--muted); font-size: .8rem; margin-bottom: 8px; }
-.journey-faq { margin-block: 28px; }
-.journey-faq details { border-bottom: 1px solid var(--line); padding-block: 14px; }
-.journey-faq summary { cursor: pointer; padding: 8px 0; font-weight: 600; min-height: 44px; }
-.journey-faq p { color: var(--muted); max-width: 800px; }
 .request-details-fields { border: 0; padding: 0; margin: 0; display: grid; gap: 16px; min-width: 0; }
 .request-details-fields[hidden] { display: none; }
 .request-confirmation { padding: 16px; border: 1px solid var(--success); border-radius: 12px; }
@@ -191,8 +172,6 @@
 .shop-filters .field input, .shop-filters .field select { min-width: 0; width: 100%; min-height: 44px; }
 .shop-search { width: 100%; }
 .shop-search input { min-width: 0; font-size: 16px; }
-.technical-services { border-top: 1px solid var(--line); padding-block: 20px; }
-.technical-services > summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 700; }
 .shop-line .product-media-card { border-radius: 12px; }
 .cart-remove { min-height: 44px; background: none; border: 0; padding: 8px 0; color: var(--danger); cursor: pointer; }
 .shop-qty button { min-width: 44px; min-height: 44px; }
@@ -255,7 +234,6 @@
   .hub-search input { width: 0; padding-inline: 10px; font-size: 16px; }
   .journey-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .journey-steps li { padding: 10px; font-size: .88rem; }
-  .need-card summary { padding: 18px; }
   .hub-brands li { padding: 10px 16px; font-size: .95rem; }
   .gallery-scroll { --slide-width: 90%; gap: 16px; }
   .gallery-toolbar { gap: 12px; }
@@ -311,9 +289,7 @@
   .home-trust-card.hub-path { display: block; }
   .home-trust-card p { margin: 4px 0 0; }
 }
-.services-calculator { margin: 28px 0 8px; }
 .brand-hero-copy > .journey-actions { margin-top: 20px; }
-.services-unified .hub-paths-four { margin-top: 28px; }
 
 /* Showcase carousels on the home page (services, courses, products). The cards keep their own look. */
 .showcase-carousel { --per: 3; --gap: 20px; position: relative; }

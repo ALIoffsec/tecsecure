@@ -99,17 +99,26 @@
 #app-shell .promo-terms { display: grid; gap: 8px; margin: 0 0 16px; padding-left: 20px; line-height: 1.45; }
 #app-shell .admin-promo-scopes { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 
-/* /services catalogue: the specialist call first, category chips, then a card per service. */
-#app-shell .service-catalog { display: grid; gap: 14px; margin: 8px 0 32px; }
+/* /services: one plain sentence and search, the offer and the specialist call side by side, chips, then
+   horizontal service cards (one column on phones, two on tablets, three on computers). */
+#app-shell .service-catalog { display: grid; gap: 16px; margin: 4px 0 32px; }
+#app-shell .svc-intro { display: grid; gap: 14px; }
+/* Two parts, each on its own line: the question, then the answer; each wraps evenly on narrow screens. */
+#app-shell .svc-intro .page-title { margin: 0; font-size: clamp(1.45rem, 4.6vw, 2rem); line-height: 1.2; }
+#app-shell .svc-intro .page-title > span { display: block; text-wrap: balance; }
+/* The search field keeps the site's own field look; only the magnifier sits inside it. */
+#app-shell .svc-search { position: relative; display: block; max-width: 560px; color: var(--muted); }
+#app-shell .svc-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+#app-shell .svc-search input { width: 100%; min-height: 48px; padding: 0 14px 0 42px; border-radius: 14px; color: var(--text); font: inherit; font-size: 16px; }
+#app-shell .svc-top-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: stretch; }
+#app-shell .svc-top-row .promo-card { margin: 0; }
 #app-shell .service-call-card {
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px 18px; padding: 18px;
-  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 22px; background: var(--surface);
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: color-mix(in srgb, var(--accent) 7%, var(--surface));
 }
-#app-shell .service-call-text { display: grid; gap: 4px; min-width: 0; }
-#app-shell .service-call-text h2 { margin: 0; font-size: 1.25rem; }
-#app-shell .service-call-text p { margin: 0; color: var(--muted); }
-#app-shell .service-call-card .service-price { font-size: 1.1rem; color: var(--accent); }
-#app-shell .service-catalog-title { margin: 10px 0 0; font-size: 1.2rem; }
+#app-shell .service-call-card .service-price { color: var(--accent); }
+#app-shell .svc-list-head { display: grid; gap: 10px; scroll-margin-top: 110px; }
+#app-shell .service-catalog-title { margin: 6px 0 0; font-size: 1.2rem; }
 #app-shell .service-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
 #app-shell .service-chips::-webkit-scrollbar { display: none; }
 #app-shell .service-chip {
@@ -118,26 +127,91 @@
 }
 #app-shell .service-chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
 #app-shell .service-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-#app-shell .service-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
-#app-shell .service-tile {
-  display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface);
+#app-shell .svc-list { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { #app-shell .svc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { #app-shell .svc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+#app-shell .svc-row {
+  display: flex; align-items: flex-end; gap: 8px; min-height: 96px; max-height: 112px; padding: 10px 12px 10px 10px;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--surface);
 }
-#app-shell .service-tile h3 { margin: 4px 0 0; font-size: 1.05rem; line-height: 1.3; }
-#app-shell .service-tile p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.45; flex: 1; }
-#app-shell .service-tile-price small { color: var(--muted); font-weight: 500; }
-#app-shell .service-tile-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
-#app-shell .service-tile-icon {
-  display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 14px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);
+#app-shell .svc-row:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+#app-shell .svc-row-open {
+  display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; align-self: stretch;
+  padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
-#app-shell .service-tile-image { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 14px; background: #fff; }
-#app-shell .service-call-card .service-tile-image { width: 72px; height: 72px; aspect-ratio: auto; }
+#app-shell .svc-row-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+#app-shell .svc-media { flex: none; width: 60px; height: 60px; border-radius: 14px; object-fit: contain; background: #fff; }
+#app-shell .service-call-card .svc-media { width: 56px; height: 56px; }
+#app-shell .svc-media.is-icon { display: inline-grid; place-items: center; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
+#app-shell .svc-row-text { display: grid; gap: 3px; min-width: 0; }
+#app-shell .svc-row-text strong {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  font-size: .95rem; line-height: 1.25; overflow-wrap: anywhere;
+}
+#app-shell .svc-row-note { overflow: hidden; color: var(--muted); font-size: .82rem; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; }
+#app-shell .svc-price { font-size: .86rem; }
+#app-shell .svc-price small { color: var(--muted); font-weight: 500; }
+#app-shell .svc-row .service-add-compact, #app-shell .service-call-card .service-add-compact { flex: none; width: 36px; height: 36px; }
+#app-shell .service-stepper {
+  display: inline-flex; flex: none; align-items: center; gap: 2px; padding: 2px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--text);
+}
+#app-shell .service-stepper button {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 999px;
+  background: var(--surface); color: var(--accent); font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+}
+#app-shell .service-stepper button:disabled { opacity: .45; cursor: not-allowed; }
+#app-shell .service-stepper span { min-width: 20px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* Details: a dialog on computers, a sheet from the bottom on phones. */
+#app-shell dialog.service-sheet {
+  width: min(560px, calc(100vw - 32px)); max-height: 88dvh; overflow-y: auto; padding: 22px;
+  border: 1px solid var(--glass-edge, var(--line)); border-radius: 24px; color: var(--text); background: var(--glass-overlay, var(--surface));
+}
+#app-shell .service-sheet-body { display: grid; gap: 12px; }
+#app-shell .service-sheet-body p { margin: 0; line-height: 1.5; }
+#app-shell .service-sheet-body h3 { margin: 4px 0 0; font-size: 1rem; }
+#app-shell .service-sheet-body ul { display: grid; gap: 6px; margin: 0; padding-left: 20px; line-height: 1.45; }
+#app-shell .service-sheet-image { width: 100%; max-height: 240px; object-fit: contain; border-radius: 16px; background: #fff; }
+#app-shell .service-sheet-price { font-size: 1.1rem; }
+#app-shell .service-sheet .service-warning { margin: 0; }
+#app-shell .service-sheet-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 @media (max-width: 640px) {
-  #app-shell .service-call-card { grid-template-columns: auto 1fr; }
-  #app-shell .service-call-card > :last-child { grid-column: 1 / -1; }
-  #app-shell .service-call-card .service-add { width: 100%; justify-content: center; }
-  #app-shell .service-tiles { grid-template-columns: 1fr; }
+  #app-shell dialog.service-sheet {
+    width: 100%; max-width: 100%; margin: auto 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+    border-radius: 24px 24px 0 0; border-bottom: 0;
+  }
+  #app-shell .service-sheet-actions > :first-child, #app-shell .service-sheet-actions .service-add { width: 100%; justify-content: center; }
 }
+
+/* What we solve, questions, tools. */
+#app-shell :is(.svc-solve, .svc-faq, .svc-tools) { display: grid; gap: 10px; margin-top: 18px; scroll-margin-top: 110px; }
+#app-shell :is(.svc-solve, .svc-faq, .svc-tools) h2 { margin: 0; font-size: 1.2rem; }
+#app-shell .svc-solve > p { margin: 0; }
+#app-shell .svc-solve ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+#app-shell .svc-solve li { scroll-margin-top: 110px; }
+#app-shell .svc-solve li button {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 10px 14px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+#app-shell .svc-solve li button svg { flex: none; color: var(--accent); }
+#app-shell .svc-solve li button:hover, #app-shell .svc-solve li:target button { border-color: var(--accent); }
+#app-shell .svc-solved { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0; color: var(--success); font-weight: 600; }
+#app-shell .svc-solved .text-link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+#app-shell .svc-faq details { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+#app-shell .svc-faq summary { min-height: 48px; padding: 13px 16px; font-weight: 600; cursor: pointer; }
+#app-shell .svc-faq details p { margin: 0; padding: 0 16px 14px; color: var(--muted); line-height: 1.5; }
+#app-shell .svc-tools > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+#app-shell .svc-tool {
+  display: flex; align-items: center; gap: 14px; min-height: 96px; padding: 16px; border: 1px solid var(--line); border-radius: 20px;
+  background: var(--surface); color: var(--text); text-decoration: none;
+}
+#app-shell .svc-tool:hover { border-color: var(--accent); }
+#app-shell .svc-tool > span:nth-child(2) { display: grid; flex: 1; gap: 4px; min-width: 0; }
+#app-shell .svc-tool > span:nth-child(2) span { color: var(--muted); font-size: .88rem; line-height: 1.4; }
+#app-shell .svc-tool > svg { flex: none; color: var(--muted); }
+#app-shell .service-cart-bar.is-empty { padding: 10px 10px 10px 18px; }
+#app-shell .service-cart-bar.is-empty > span { color: var(--text); font-size: .92rem; }
 
 /* Home: service cards. Phone: one swipeable row, about 2.8 cards in view; the width follows
    (row width − gaps) / 2.8, so 320, 375 and 414px keep the same proportion. Computer: six or seven in a row. */
@@ -262,3 +336,8 @@
 /* Motion off: nothing moves; the success text and tick simply appear. */
 html[data-motion="off"] #app-shell .service-order *, html[data-motion="off"] #app-shell .service-order { transition: none !important; animation: none !important; }
 html[data-motion="off"] #app-shell .service-runner, html[data-motion="off"] #app-shell .service-street { display: none; }
+
+/* Night mode: the accent is light there, so text on it is dark (as on .button), not white. */
+:root[data-theme="dark"] #app-shell :is(.service-add-compact, .service-chip[aria-pressed="true"], .promo-card, .promo-code, .promo-details) { color: #04121b; }
+:root[data-theme="dark"] #app-shell .promo-code { border-color: #04121b66; background: #04121b14; }
+:root[data-theme="dark"] #app-shell :is(.promo-code, .promo-details):focus-visible { outline-color: #04121b; }

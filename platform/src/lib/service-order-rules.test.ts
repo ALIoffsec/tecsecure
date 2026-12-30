@@ -114,3 +114,15 @@ test("the services order button moves only by the site's motion switch, never th
   assert.match(motion, /export function startServiceOrderMotion/);
   assert.match(motion, /motion\.wait\(3850\)/);
 });
+
+test("the cart total says when a price is agreed instead of showing 0", async () => {
+  const { serviceTotalText } = await import("./service-order-rules");
+  const { formatMinor } = await import("./format");
+  assert.equal(serviceTotalText(0, true, "uz"), "Narx kelishiladi");
+  assert.equal(serviceTotalText(0, true, "ru"), "Цена договорная");
+  assert.equal(serviceTotalText(0, true, "en"), "Price agreed");
+  assert.equal(serviceTotalText(50_000_000, true, "uz"), `${formatMinor(50_000_000, "UZS", "uz")} + kelishiladigan narx`);
+  assert.equal(serviceTotalText(50_000_000, true, "en"), `${formatMinor(50_000_000, "UZS", "en")} + agreed price`);
+  assert.equal(serviceTotalText(50_000_000, false, "uz"), formatMinor(50_000_000, "UZS", "uz"));
+  assert.equal(serviceTotalText(0, false, "uz"), formatMinor(0, "UZS", "uz"), "an empty priced total stays a number");
+});
