@@ -70,6 +70,8 @@ const dictionary: Record<string, { ru: string; en: string }> = {
   "Bu so‘rov allaqachon ko‘rib chiqilgan.": { ru: "Эта заявка уже рассмотрена.", en: "This request was already reviewed." },
   "Hamyon so‘rovi topilmadi.": { ru: "Заявка кошелька не найдена.", en: "Wallet request not found." },
   "Hisobni tekshirish kerak. Biz bilan bog‘laning.": { ru: "Аккаунт нужно проверить. Свяжитесь с нами.", en: "This account needs a check. Please contact us." },
+  "Telefon raqamini kiriting.": { ru: "Введите номер телефона.", en: "Enter a phone number." },
+  "Telefon raqami kod bilan tasdiqlanib ulanadi.": { ru: "Номер телефона привязывается только после подтверждения кодом.", en: "A phone number is added only after it is confirmed with a code." },
   "Avval profilga telefon raqamini kiriting.": { ru: "Сначала укажите номер телефона в профиле.", en: "Add a phone number to your profile first." },
   "Faqat O‘zbekiston raqamini tasdiqlash mumkin.": { ru: "Подтвердить можно только номер Узбекистана.", en: "Only Uzbek numbers can be confirmed." },
   "Raqam o‘zgargan. Kodni qaytadan oling.": { ru: "Номер изменился. Запросите код заново.", en: "The number has changed. Request a new code." },

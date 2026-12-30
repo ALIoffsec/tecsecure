@@ -1,4 +1,5 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
+import { phoneVerifyTarget } from "@/lib/phone-change";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { normalizePhone, phoneOwner, phoneSearchSuffix } from "@/lib/phone";
@@ -83,8 +84,7 @@ export async function lockPhone(tx: Prisma.TransactionClient, phone: string): Pr
   await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`phone:${phone}`}))`;
 }
 
-/** Target of a profile check code: bound to the account and the number, so it proves nothing anywhere else. */
-export const phoneVerifyTarget = (userId: string, phone: string) => `verify:${userId}:${phone}`;
+export { phoneVerifyTarget };
 
 /**
  * A code that proves the account's number, sent to the number itself (Gateway, then SMS with the approved

@@ -10,7 +10,7 @@ import { SignOutRow } from "./sign-out-row";
 import { PushSettings } from "./push-settings";
 import { PasswordChangeForm } from "@/components/password-change-form";
 import { TelegramLinkCard } from "@/components/code-sign-in";
-import { PhoneVerify } from "@/components/phone-verify";
+import { PhoneDialog } from "@/components/phone-verify";
 import { TwoFactorSettings } from "@/components/two-factor";
 import { useReauth } from "@/components/reauth-dialog";
 import { deletionBlockerText, type DeletionBlocker } from "@/lib/account-rules";
@@ -34,7 +34,7 @@ const words = {
     title: "Sozlamalar", profile: "Shaxsiy ma’lumotlar", security: "Kirish va xavfsizlik", notifications: "Bildirishnomalar", account: "Hisob",
     accountLine: "Chiqish, hisobni o‘chirish", twoFactorOn: "Ikki bosqichli kirish: yoqilgan", twoFactorOff: "Ikki bosqichli kirish: o‘chirilgan",
     telegramOn: "Telegram: ulangan", telegramOff: "Telegram: ulanmagan",
-    verified: "Tasdiqlangan", unverified: "Tasdiqlanmagan", missing: "Kiritilmagan", add: "Kiritish", change: "O‘zgartirish",
+    verified: "Tasdiqlangan", unverified: "Tasdiqlanmagan", missing: "Kiritilmagan", add: "Kiritish", change: "O‘zgartirish", confirm: "Tasdiqlash",
     name: "Ism", email: "Email", phone: "Telefon", editTitle: "Ma’lumotni o‘zgartirish", save: "Saqlash", saving: "Saqlanmoqda…", close: "Yopish", saved: "Saqlandi.",
     methods: "Kirish usullari", protection: "Himoya", password: "Parol", passwordLine: "Parol bilan kirish", phoneCode: "Telefon kodi", telegram: "Telegram",
     providers: "Boshqa xizmatlar orqali kirish", linked: "ulangan",
@@ -48,7 +48,7 @@ const words = {
     title: "Настройки", profile: "Личные данные", security: "Вход и безопасность", notifications: "Уведомления", account: "Аккаунт",
     accountLine: "Выход, удаление аккаунта", twoFactorOn: "Двухэтапный вход: включён", twoFactorOff: "Двухэтапный вход: выключен",
     telegramOn: "Telegram: подключён", telegramOff: "Telegram: не подключён",
-    verified: "Подтверждён", unverified: "Не подтверждён", missing: "Не указан", add: "Указать", change: "Изменить",
+    verified: "Подтверждён", unverified: "Не подтверждён", missing: "Не указан", add: "Указать", change: "Изменить", confirm: "Подтвердить",
     name: "Имя", email: "Email", phone: "Телефон", editTitle: "Изменить данные", save: "Сохранить", saving: "Сохраняется…", close: "Закрыть", saved: "Сохранено.",
     methods: "Способы входа", protection: "Защита", password: "Пароль", passwordLine: "Вход по паролю", phoneCode: "Код по телефону", telegram: "Telegram",
     providers: "Вход через другие сервисы", linked: "подключён",
@@ -62,7 +62,7 @@ const words = {
     title: "Settings", profile: "Personal details", security: "Sign-in and security", notifications: "Notifications", account: "Account",
     accountLine: "Sign out, delete the account", twoFactorOn: "Two-step sign-in: on", twoFactorOff: "Two-step sign-in: off",
     telegramOn: "Telegram: connected", telegramOff: "Telegram: not connected",
-    verified: "Verified", unverified: "Not verified", missing: "Not added", add: "Add", change: "Change",
+    verified: "Verified", unverified: "Not verified", missing: "Not added", add: "Add", change: "Change", confirm: "Confirm",
     name: "Name", email: "Email", phone: "Phone", editTitle: "Change details", save: "Save", saving: "Saving…", close: "Close", saved: "Saved.",
     methods: "Ways to sign in", protection: "Protection", password: "Password", passwordLine: "Sign in with a password", phoneCode: "Phone code", telegram: "Telegram",
     providers: "Sign in with other services", linked: "connected",
@@ -115,6 +115,7 @@ export function ProfileSettings({ state }: { state: SettingsState }) {
   const { locale } = useSitePreferences();
   const w = words[locale];
   const [editing, setEditing] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const [notice, setNotice] = useState("");
   return <>
     <SettingsTitle text={w.profile} />
@@ -124,14 +125,20 @@ export function ProfileSettings({ state }: { state: SettingsState }) {
       <ul className="cab-group">
         <Row title={w.name} state={state.name}><button type="button" className="button secondary" onClick={() => setEditing(true)}>{w.change}<span className="sr-only"> · {w.name}</span></button></Row>
         <Row title={w.email} state={state.email ?? w.missing}><button type="button" className="button secondary" onClick={() => setEditing(true)}>{state.email ? w.change : w.add}<span className="sr-only"> · {w.email}</span></button></Row>
-        <Row title={w.phone} state={state.phone ? `${state.phone} · ${state.phoneVerified ? w.verified : w.unverified}` : w.missing}><button type="button" className="button secondary" onClick={() => setEditing(true)}>{state.phone ? w.change : w.add}<span className="sr-only"> · {w.phone}</span></button></Row>
+        <Row title={w.phone} state={phoneState(state, w)}><button type="button" className="button secondary" onClick={() => setPhoneOpen(true)}>{phoneAction(state, w)}<span className="sr-only"> · {w.phone}</span></button></Row>
       </ul>
-      {!state.staff && state.phone && !state.phoneVerified && <PhoneVerify />}
     </section>
     {editing && <ProfileDialog state={state} onClose={done => { setEditing(false); if (done) setNotice(w.saved); }} />}
+    {phoneOpen && <PhoneDialog current={state.phone} verified={state.phoneVerified} onClose={text => { setPhoneOpen(false); if (text) setNotice(text); }} />}
   </>;
 }
 
+type Words = (typeof words)[keyof typeof words];
+/** An old number that was never proved is shown as such and counts for nothing until it is. */
+const phoneState = (state: SettingsState, w: Words) => state.phone ? `${state.phone} · ${state.phoneVerified ? w.verified : w.unverified}` : w.missing;
+const phoneAction = (state: SettingsState, w: Words) => !state.phone ? w.add : state.phoneVerified ? w.change : w.confirm;
+
+/** Name and email. The number has its own dialog (PhoneDialog): it is attached only once a code proves it. */
 function ProfileDialog({ state, onClose }: { state: SettingsState; onClose: (done: boolean) => void }) {
   const { locale } = useSitePreferences();
   const w = words[locale];
@@ -139,13 +146,12 @@ function ProfileDialog({ state, onClose }: { state: SettingsState; onClose: (don
   const { guarded, dialog } = useReauth();
   const [name, setName] = useState(state.name);
   const [email, setEmail] = useState(state.email ?? "");
-  const [phone, setPhone] = useState(state.phone ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function save() {
     setBusy(true); setError("");
     try {
-      const response = await guarded(() => fetch("/api/auth/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email: email.trim() || state.storedEmail, phone }) }));
+      const response = await guarded(() => fetch("/api/auth/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email: email.trim() || state.storedEmail }) }));
       const data = await response.json().catch(() => ({}));
       if (!response.ok) { setError(typeof data.error === "string" ? translateMessage(data.error, locale) : w.failed); return; }
       router.refresh();
@@ -160,7 +166,6 @@ function ProfileDialog({ state, onClose }: { state: SettingsState; onClose: (don
     <form className="form" onSubmit={event => { event.preventDefault(); void save(); }}>
       <div className="field"><label htmlFor="settings-name">{w.name}</label><input id="settings-name" autoComplete="name" required minLength={2} maxLength={100} value={name} onChange={event => setName(event.target.value)} /></div>
       <div className="field"><label htmlFor="settings-email">{w.email}</label><input id="settings-email" type="email" autoComplete="email" maxLength={254} value={email} required={Boolean(state.email)} onChange={event => setEmail(event.target.value)} /></div>
-      <div className="field"><label htmlFor="settings-phone">{w.phone}</label><input id="settings-phone" type="tel" autoComplete="tel" maxLength={40} value={phone} onChange={event => setPhone(event.target.value)} /></div>
       {error && <p className="notice error" role="alert">{error}</p>}
       <div className="hero-actions">
         <button type="submit" className="button" disabled={busy}>{busy ? w.saving : w.save}</button>
@@ -178,6 +183,9 @@ export function SecuritySettings({ state, oauthReturn = "/portal/settings/securi
   const pw = passwordWords[locale];
   const router = useRouter();
   const [passwordOpen, setPasswordOpen] = useState(false);
+  // Both open here, so a staff member in /admin/account never lands on the customer cabinet.
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const [others, setOthers] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -207,11 +215,11 @@ export function SecuritySettings({ state, oauthReturn = "/portal/settings/securi
           ? <Row title={w.password} state={w.passwordLine}><button type="button" className="button secondary" onClick={() => setPasswordOpen(true)}>{w.change}<span className="sr-only"> · {w.password}</span></button></Row>
           : <Row title={w.password} state={pw[state.password]}>
             {state.password === "needsEmail"
-              ? <Link className="button secondary" href="/portal/settings/profile">{pw.addEmail}</Link>
+              ? <button type="button" className="button secondary" onClick={() => setProfileOpen(true)}>{pw.addEmail}</button>
               : <button type="button" className="button secondary" onClick={() => setPasswordOpen(true)}>{state.password === "set" ? pw.setPassword : pw.checkEmail}</button>}
           </Row>}
-        <Row title={w.phoneCode} state={state.phone ? `${state.phone} · ${state.phoneVerified ? w.verified : w.unverified}` : w.missing}>
-          <Link className="button secondary" href="/portal/settings/profile">{state.phone ? w.change : w.add}<span className="sr-only"> · {w.phone}</span></Link>
+        <Row title={w.phoneCode} state={phoneState(state, w)}>
+          <button type="button" className="button secondary" onClick={() => setPhoneOpen(true)}>{phoneAction(state, w)}<span className="sr-only"> · {w.phone}</span></button>
         </Row>
       </ul>
       {state.oauthAvailable.length > 0 && <><h3 className="cab-subhead">{w.providers}</h3><Suspense fallback={null}><OAuthConnections available={state.oauthAvailable} linked={state.oauthLinked} returnTo={oauthReturn} /></Suspense></>}
@@ -226,6 +234,8 @@ export function SecuritySettings({ state, oauthReturn = "/portal/settings/securi
         </Row>
       </ul>
     </section>
+    {profileOpen && <ProfileDialog state={state} onClose={done => { setProfileOpen(false); if (done) setNotice(w.saved); }} />}
+    {phoneOpen && <PhoneDialog current={state.phone} verified={state.phoneVerified} onClose={text => { setPhoneOpen(false); if (text) setNotice(text); }} />}
     {passwordOpen && <SiteDialog className="site-dialog cab-dialog" title={state.password === "set" ? pw.setPassword : state.password === "needsEmailCheck" ? pw.checkEmail : w.password} onClose={() => setPasswordOpen(false)}>
       {state.password === "change" ? <PasswordChangeForm /> : state.password === "needsEmailCheck" ? <EmailVerifyForm onDone={() => router.refresh()} /> : <PasswordSetForm onDone={() => { setPasswordOpen(false); setNotice(pw.done); router.refresh(); }} />}
     </SiteDialog>}
