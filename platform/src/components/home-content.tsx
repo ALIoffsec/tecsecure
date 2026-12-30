@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Fragment } from "react";
 import { useSitePreferences } from "./site-preferences";
@@ -21,6 +22,14 @@ import { FirstPurchasePromo } from "@/components/first-purchase-promo";
 import { HomeServices } from "@/components/home-services";
 import type { ServiceCard } from "@/lib/service-catalog";
 import { blockText, pickInOrder, type HomeBlockId, type HomeLayout } from "@/lib/home-layout";
+import type { ThemePictures } from "@/lib/theme-pictures";
+import { useThemed } from "@/components/site-theme/site-theme-sync";
+
+// Shown only with a site theme (admin → Site appearance); the original home page does not download it.
+const ThemeHero = dynamic(() => import("./site-theme/theme-hero"));
+const ThemeServices = dynamic(() => import("./site-theme/theme-tiles").then(module => module.ThemeServices));
+const ThemeCategories = dynamic(() => import("./site-theme/theme-tiles").then(module => module.ThemeCategories));
+const noPictures: ThemePictures = { categories: [], services: {} };
 
 const serviceIcons = ["camera", "network", "shield", "toolbox"] as const;
 
@@ -53,7 +62,7 @@ export function MainServiceCards({ facts, carousel = false, ids }: { facts: Home
     : <nav className="hub-paths hub-paths-four" aria-label={h.servicesTitle}>{cards}</nav>;
 }
 
-export function HomeContent({ contact, work, products, facts, brands, layout, services = [] }: {
+export function HomeContent({ contact, work, products, facts, brands, layout, services = [], themed = false, pictures = noPictures }: {
   contact: Record<string, string>;
   work: { id: string; title: string; description: string; media: unknown }[];
   products: ProductCardData[];
@@ -62,7 +71,12 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
   layout: HomeLayout;
   /** Services from the database for the small cards; empty keeps the four large cards. */
   services?: ServiceCard[];
+  /** A site theme is saved: the page opens with the large first screen. */
+  themed?: boolean;
+  /** Photos for a theme's service and category tiles. */
+  pictures?: ThemePictures;
 }) {
+  const withTheme = useThemed(themed);
   const { locale, t } = useSitePreferences();
   const c = journeyCopy[locale];
   const h = homeCopy[locale];
@@ -79,6 +93,13 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
     const image = product.assets.find(asset => asset.mimeType.startsWith("image/"));
     return image ? [{ id: product.id, name: product.name, imageId: image.id }] : [];
   });
+  const heroTexts = {
+    title: text("hero", "title", h.title),
+    highlight: layout.texts.hero?.title?.[locale] ? "" : h.highlight,
+    lead: text("hero", "lead", h.lead),
+    primary: text("hero", "primary", h.inspect),
+    secondary: text("hero", "secondary", h.calculate)
+  };
   const trust = splitTrustFigures([[facts.trust.projects, h.projects], [facts.trust.clients, h.clients], [facts.trust.years, h.years], [facts.trust.warranty, h.warrantyLabel]]);
   // Section heads: the title on the left, "See all" on the right; a note shows only when staff wrote one.
   const head = (block: HomeBlockId, title: string, href?: string) => {
@@ -88,17 +109,11 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
 
   // Each block of the home page; staff choose which show and in what order (lib/home-layout.ts).
   const blocks: Record<HomeBlockId, () => React.ReactNode> = {
-    hero: () => <HomeHero products={heroProducts} texts={{
-      title: text("hero", "title", h.title),
-      highlight: layout.texts.hero?.title?.[locale] ? "" : h.highlight,
-      lead: text("hero", "lead", h.lead),
-      primary: text("hero", "primary", h.inspect),
-      secondary: text("hero", "secondary", h.calculate)
-    }} />,
+    hero: () => <HomeHero products={heroProducts} texts={heroTexts} />,
     services: () => <section className="section home-main-services"><div className="container">
       {head("services", text("services", "title", h.servicesTitle), "/services")}
       {services.length > 0
-        ? <HomeServices services={services} label={h.servicesTitle} />
+        ? withTheme ? <ThemeServices services={services} label={h.servicesTitle} pictures={pictures} /> : <HomeServices services={services} label={h.servicesTitle} />
         : <MainServiceCards facts={facts} carousel ids={layout.services} />}
     </div></section>,
     learning: () => featuredCourses.length > 0 && <section className="section home-academy"><div className="container">
@@ -108,6 +123,7 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
     </div></section>,
     shop: () => products.length > 0 && <section className="section home-shop"><div className="container">
       {head("shop", text("shop", "title", h.shopTitle), "/products")}
+      {withTheme && <ThemeCategories categories={pictures.categories} label={h.shopTitle} />}
       <ShowcaseCarousel kind="products" label={h.shopTitle}>{products.map(({ assets, ...product }) => <ProductCard key={product.id} product={product} assets={assets} />)}</ShowcaseCarousel>
     </div></section>,
     how: () => <section className="section home-how"><div className="container home-how-grid">
@@ -133,6 +149,13 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
       </div>
     </div></div></section>
   };
+
+  // A theme always opens with its own first screen, also when staff switched the original hero off.
+  if (withTheme) return <div className="home-page">
+    <ThemeHero texts={heroTexts} products={heroProducts} />
+    <FirstPurchasePromo picture={pictures.services.camera} />
+    {layout.blocks.filter(block => block.enabled && block.id !== "hero").map(block => <Fragment key={block.id}>{blocks[block.id]()}</Fragment>)}
+  </div>;
 
   return <div className="home-page">
     <FirstPurchasePromo />

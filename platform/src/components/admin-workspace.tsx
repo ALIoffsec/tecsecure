@@ -29,6 +29,7 @@ import { ServiceOrderPanel, type ServiceOrderSummary } from "@/components/servic
 import type { AdminModule } from "@/lib/auth";
 import type { MessageKey } from "@/lib/messages";
 import { isSiteDesign, type SiteDesign } from "@/lib/site-designs";
+import { AdminThemePicker } from "@/components/site-theme/admin-theme-picker";
 import { canTransitionRequest } from "@/lib/request-status";
 import { shortReference } from "@/lib/crm";
 import { AssignControl, DesktopOnlyNote, RequestNotes } from "./staff-work-tools";
@@ -125,6 +126,8 @@ const notificationEventLabels: Record<string, string> = {
   ORDER_RECEIVED: "Yangi buyurtma", ORDER_STATUS_CHANGED: "Buyurtma holati o‘zgardi", SUPPORT_MESSAGE_RECEIVED: "Yangi xabar",
   REQUEST_RECEIVED: "Yangi ariza", QUOTE_ISSUED: "Taklif yuborildi", PAYMENT_SUBMITTED: "To‘lov yuborildi"
 };
+/** The older backgrounds and fonts: they show while the original look is chosen above. */
+const designGridTitle = { uz: "Asl ko‘rinish uchun fon va shrift", ru: "Фон и шрифт для исходного вида", en: "Background and font for the original look" };
 const designOptions: { id: SiteDesign; name: string; font: string }[] = [
   { id: "liquid", name: "Liquid Glass", font: "System UI" },
   { id: "midnight", name: "Midnight", font: "DM Sans · Manrope" },
@@ -596,8 +599,9 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
           <AdminPromoSettings />
           <details className="admin-records-accordion">
             <summary>{t("siteAppearance")}</summary>
+            <section className="site-appearance"><AdminThemePicker saved={settings.siteTheme} busy={busy} onSubmit={updateSettings} /></section>
             <section className="site-appearance">
-            <h3>{t("siteAppearance")}</h3>
+            <h3>{designGridTitle[locale]}</h3>
             <p className="small muted">{t("siteAppearanceHint")}</p>
             <form className="site-design-grid" onSubmit={updateSettings}>
               {designOptions.map(({ id, name, font }) => (

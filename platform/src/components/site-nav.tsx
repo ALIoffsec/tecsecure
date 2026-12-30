@@ -187,7 +187,7 @@ export function SiteNav() {
         {/* Language, appearance and motion in one row: short labels, icons for the appearance. */}
         <div className="portal-sheet-prefs menu-prefs">
           <div className="segmented" role="group" aria-label={c.nav.language}>{languages.map(item => <button type="button" key={item.id} aria-pressed={locale === item.id} aria-label={item.label} title={item.label} onClick={() => setLocale(item.id)}>{item.id.toUpperCase()}</button>)}</div>
-          <div className="segmented" role="group" aria-label={c.nav.theme}>
+          <div className="segmented theme-choice" role="group" aria-label={c.nav.theme}>
             {([["dark", "moon"], ["light", "sun"], ["system", "monitor"]] as const).map(([mode, icon]) => <button type="button" key={mode} aria-pressed={theme === mode} aria-label={c.nav[mode]} title={c.nav[mode]} onClick={() => setTheme(mode)}><UiIcon name={icon} size={16} /></button>)}
           </div>
           <label className="menu-motion"><span>{c.nav.motion}</span><input className="switch" type="checkbox" role="switch" checked={motion} onChange={event => { setMotionOff(!event.target.checked); setMotion(event.target.checked); }} /></label>

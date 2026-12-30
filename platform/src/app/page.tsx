@@ -14,6 +14,9 @@ import { catalogMedia } from "@/lib/catalog-media";
 import { coverMedia } from "@/lib/catalog-utils";
 import { mainServices } from "@/lib/home-facts";
 import { homeServices } from "@/lib/service-catalog";
+import { mediaIds } from "@/lib/catalog-utils";
+import { themePictures } from "@/lib/theme-pictures";
+import { SITE_THEME_KEY, parseSiteTheme } from "@/lib/site-theme";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +29,7 @@ export const metadata = pageMetadata({
 
 export default async function HomePage() {
   if (isPreviewMode) return <HomeContent contact={{}} work={[]} products={[]} facts={parseHomeFacts(null)} brands={parsePartnerBrands(null)} layout={parseHomeLayout(null)} />;
-  const [settings, work, candidates, factsRecord, brandsRecord, layoutRecord, serviceRows] = await Promise.all([
+  const [settings, work, candidates, factsRecord, brandsRecord, layoutRecord, themeRecord, pictured, serviceRows] = await Promise.all([
     prisma.siteSetting.findMany({ where: { key: { in: ["phone", "email", "telegram", "instagram"] } } }),
     prisma.portfolioPost.findMany({ where: { published: true }, orderBy: { updatedAt: "desc" }, take: 6 }),
     prisma.product.findMany({
@@ -37,6 +40,11 @@ export default async function HomePage() {
     prisma.siteSetting.findUnique({ where: { key: HOME_FACTS_KEY }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: PARTNER_BRANDS_KEY }, select: { value: true } }),
     prisma.siteSetting.findUnique({ where: { key: HOME_LAYOUT_KEY }, select: { value: true } }),
+    prisma.siteSetting.findUnique({ where: { key: SITE_THEME_KEY }, select: { value: true } }),
+    prisma.product.findMany({
+      where: { status: "PUBLISHED", priceMinor: { not: null } }, select: { name: true, media: true, category: { select: { name: true, slug: true } } },
+      orderBy: [{ currency: "asc" }, { priceMinor: "desc" }], take: 1000
+    }),
     prisma.service.findMany({ where: { status: "PUBLISHED", availability: true }, orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 16 })
   ]);
   const layout = parseHomeLayout(layoutRecord?.value);
@@ -58,6 +66,11 @@ export default async function HomePage() {
       imageId: cover?.mimeType.startsWith("image/") ? cover.id : null, category: null
     };
   });
+  // Tiles of a site theme: only the photos that end up on the page are looked up.
+  const tiles = themePictures(pictured.flatMap(({ media, ...product }) => { const imageId = mediaIds(media)[0]; return imageId ? [{ ...product, imageId }] : []; }));
+  const tileIds = [...tiles.categories.map(item => item.imageId), ...Object.values(tiles.services)];
+  const images = new Set((tileIds.length ? await prisma.mediaAsset.findMany({ where: { id: { in: tileIds }, mimeType: { startsWith: "image/" } }, select: { id: true } }) : []).map(item => item.id));
+  const pictures = { categories: tiles.categories.filter(item => images.has(item.imageId)), services: Object.fromEntries(Object.entries(tiles.services).filter(([, id]) => images.has(id))) };
   const contact: Record<string, string> = Object.fromEntries(settings.map(({ key, value }) => [key, value]));
   // Who we are for search engines: the numbers, mailbox and profiles saved in admin (the phone falls back
   // to the one the service pages already show).
@@ -76,6 +89,8 @@ export default async function HomePage() {
       facts={parseHomeFacts(factsRecord?.value)}
       brands={parsePartnerBrands(brandsRecord?.value)}
       layout={layout}
+      themed={parseSiteTheme(themeRecord?.value) !== null}
+      pictures={pictures}
       services={serviceCards} />
   </>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { SiteDialog } from "./site-dialog";
@@ -93,7 +94,7 @@ export function PromoTerms({ offer, onClose }: { offer: Pick<PromoOffer, "percen
  * The coupon at the top of the home and services pages: the paper part with the percent and the terms link,
  * and the yellow stub with the code. The whole stub copies the code. Hidden for buyers, staff and when off.
  */
-export function FirstPurchasePromo() {
+export function FirstPurchasePromo({ picture }: { picture?: string } = {}) {
   const { locale } = useSitePreferences();
   const w = words[locale];
   const offer = usePromoOffer();
@@ -110,6 +111,7 @@ export function FirstPurchasePromo() {
     <button type="button" className="promo-coupon-stub" aria-label={`${w.copy}: ${offer.code}`} onClick={() => { void navigator.clipboard?.writeText(offer.code).then(() => setCopied(true)).catch(() => null); }}>
       <b>{offer.code}</b><small aria-live="polite">{copied ? w.copied : w.copy}</small>
     </button>
+    {picture && <span className="promo-coupon-picture" aria-hidden="true"><Image src={`/api/media/${picture}`} alt="" width={256} height={256} sizes="260px" /></span>}
     {terms && <PromoTerms offer={offer} onClose={() => setTerms(false)} />}
   </section>;
 }

@@ -93,11 +93,12 @@ export function SitePreferencesProvider({ children, overrides = {} }: { children
     if (!ready) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const applyTheme = () => {
-      const resolved = theme === "system" ? (media.matches ? "dark" : "light") : theme;
+      // A site theme brings its own light or dark; the visitor's choice counts on the original look.
+      const resolved = document.documentElement.dataset.skinTone || (theme === "system" ? (media.matches ? "dark" : "light") : theme);
       document.documentElement.dataset.theme = resolved;
       document.documentElement.style.colorScheme = resolved;
       // The browser bar follows the page, so nothing flashes dark above a light page.
-      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#07111f" : "#f4f7fb");
+      document.querySelector('meta[name="theme-color"]')?.setAttribute("content", document.documentElement.style.getPropertyValue("--l60") || (resolved === "dark" ? "#07111f" : "#f4f7fb"));
     };
     applyTheme();
     media.addEventListener("change", applyTheme);
