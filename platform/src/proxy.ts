@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
   if (request.headers.has("next-action")) {
     return new Response("Bad request.", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
-  if (request.cookies.has(STAFF_HINT_COOKIE) && !staffAllowedPath(request.nextUrl.pathname)) {
+  if (request.cookies.has(STAFF_HINT_COOKIE) && !staffAllowedPath(request.nextUrl.pathname, { dest: request.headers.get("sec-fetch-dest"), site: request.headers.get("sec-fetch-site") })) {
     return NextResponse.redirect(new URL("/admin", request.nextUrl), 307);
   }
   return NextResponse.next();
@@ -26,6 +26,8 @@ export const config = {
     // Any request with the header; ordinary traffic never reaches this part.
     { source: "/:path*", has: [{ type: "header", key: "next-action" }] },
     // Pages (not the API, the admin panel, the staff app, Next's files or static files) for a staff browser only.
-    { source: "/((?!api/|admin|tg/staff|_next/|.*\.[a-zA-Z0-9]+$).*)", has: [{ type: "cookie", key: "tecsecure_staff" }] } // = STAFF_HINT_COOKIE (the matcher must be a literal)
+    // "\\." in the string is the regex's literal dot; a single "\." would become "." (any character) and let every
+    // path of two or more characters through unmatched. staff-area.test.ts checks the compiled matcher.
+    { source: "/((?!api/|admin(?:/|$)|tg/staff(?:/|$)|_next/|.*\\.[a-zA-Z0-9]+$).*)", has: [{ type: "cookie", key: "tecsecure_staff" }] } // = STAFF_HINT_COOKIE (the matcher must be a literal)
   ]
 };

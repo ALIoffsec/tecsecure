@@ -4,7 +4,7 @@ import { oauthSignIn, staffAllowedPath, staffNextPath } from "./staff-area";
 import { landingFor } from "./safe-next";
 
 test("a staff session opens only the admin panel; site pages send it to /admin", () => {
-  for (const path of ["/", "/portal", "/portal/settings", "/learning", "/products/x", "/login", "/staff/login", "/admins", "/tg/shop"]) assert.equal(staffAllowedPath(path), false, path);
+  for (const path of ["/", "/portal", "/portal/settings", "/learning", "/products", "/products/compare", "/cart", "/login", "/staff/login", "/admins", "/tg/shop"]) assert.equal(staffAllowedPath(path), false, path);
   for (const path of ["/admin", "/admin/crm", "/api/auth/logout", "/api/media/abc", "/tg/staff", "/_next/static/x.js", "/icon.svg", "/manifest.webmanifest"]) assert.equal(staffAllowedPath(path), true, path);
 });
 
@@ -39,4 +39,29 @@ test("the proxy matcher names the same cookie as the staff hint", async () => {
   const source = readFileSync(new URL("../proxy.ts", import.meta.url), "utf8");
   const { STAFF_HINT_COOKIE } = await import("./staff-area");
   assert.ok(source.includes(`key: "${STAFF_HINT_COOKIE}"`));
+});
+
+test("the staff matcher, compiled the way Next compiles it, catches every site page and skips files, API, admin and the staff app", async () => {
+  const { config } = await import("../proxy");
+  // Next's own compiler for matchers (not in its public types).
+  type Compiled = { regexp: string; has?: { type: string }[] };
+  const { getMiddlewareMatchers } = (await import("next/dist/build/analysis/get-page-static-info.js")) as unknown as { getMiddlewareMatchers: (matcher: unknown, nextConfig: object) => Compiled[] };
+  const staff = getMiddlewareMatchers(config.matcher, {}).find(m => m.has?.some(h => h.type === "cookie"));
+  assert.ok(staff, "staff matcher");
+  const re = new RegExp(staff.regexp);
+  for (const path of ["/", "/learning", "/cart", "/products/abc", "/portal/settings", "/login", "/admins", "/tg/shop"]) assert.equal(re.test(path), true, path);
+  for (const path of ["/icon.svg", "/manifest.webmanifest", "/_next/static/chunks/x.js", "/api/auth/logout", "/api/auth/leave-staff", "/admin", "/admin/crm", "/tg/staff", "/tg/staff/orders"]) assert.equal(re.test(path), false, path);
+});
+
+test("staff may open only the site pages the admin panel links to, view only", () => {
+  for (const path of ["/portal/orders/abc123/invoice", "/portal/invoices/inv1", "/products/hikvision-ds-2cd1023g0", "/s/my-shop"]) assert.equal(staffAllowedPath(path), true, path);
+  for (const path of ["/portal/orders", "/portal/orders/abc123", "/portal/orders/abc123/invoice/x", "/portal/invoices", "/products", "/products/compare", "/products/a/b", "/s", "/s/shop/products", "/portal/settings/profile"]) assert.equal(staffAllowedPath(path), false, path);
+});
+
+test("the home page opens for staff only as the admin panel's same-origin preview frame", () => {
+  assert.equal(staffAllowedPath("/", { dest: "iframe", site: "same-origin" }), true);
+  assert.equal(staffAllowedPath("/", { dest: "document", site: "same-origin" }), false);
+  assert.equal(staffAllowedPath("/", { dest: "iframe", site: "cross-site" }), false);
+  assert.equal(staffAllowedPath("/", { dest: "iframe", site: null }), false);
+  assert.equal(staffAllowedPath("/learning", { dest: "iframe", site: "same-origin" }), false);
 });

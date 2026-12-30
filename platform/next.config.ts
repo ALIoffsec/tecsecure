@@ -30,9 +30,10 @@ const nextConfig: NextConfig = {
     agentUpgrade: "security",
     // The server has 1 GB of RAM; its deploy can lower the build workers with NEXT_BUILD_CPUS.
     cpus: Number(process.env.NEXT_BUILD_CPUS) || 2,
-    // Styles arrive inside the HTML instead of three render-blocking requests (PageSpeed: ~0.9 s on mobile).
-    // Trade-off: CSS is no longer cached separately; production builds only.
-    inlineCss: true,
+    // CSS ships as separate hashed files that the browser caches across pages; the server sends them over
+    // HTTP/2 with long nginx caching. Inlining (inlineCss) copied ~450 KB of CSS into every HTML page three times
+    // (one <style> plus two copies in the RSC payload), so it stays off.
+    inlineCss: false,
     // The dev disk cache left pages reloading in an endless loop after a server restart.
     turbopackFileSystemCacheForDev: false
   },
