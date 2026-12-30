@@ -11,7 +11,8 @@ import { FilterPanel } from "@/components/filter-panel";
 import { ShopGrid } from "@/components/shop-more";
 import { ProductCard } from "@/components/product-card";
 import { CompareTray } from "@/components/product-compare";
-import { ShopText as S, ShopSearchInput, ShopSortSelect } from "@/components/shop-text";
+import { ShopCount, ShopText as S, ShopSearchInput, ShopSortSelect } from "@/components/shop-text";
+import { splitCategories } from "@/lib/shop-filter";
 import { CurrencySelector } from "@/components/currency-context";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const [products, total, categories, brands, currencies, categorySpecs] = await Promise.all([
     loadProductCards(where, sort, (firstPage - 1) * PAGE_SIZE, (page - firstPage + 1) * PAGE_SIZE, seed),
     prisma.product.count({ where }),
-    prisma.productCategory.findMany({ where: { products: { some: { status: "PUBLISHED" } } }, select: { name: true, slug: true }, orderBy: { name: "asc" } }),
+    prisma.productCategory.findMany({ where: { products: { some: { status: "PUBLISHED" } } }, select: { name: true, slug: true, _count: { select: { products: { where: { status: "PUBLISHED" } } } } }, orderBy: { name: "asc" } }),
     prisma.product.groupBy({ by: ["brand"], where: { status: "PUBLISHED", brand: { not: null }, ...(sp.category ? { category: { slug: sp.category } } : {}) }, orderBy: { brand: "asc" } }),
     prisma.product.groupBy({ by: ["currency"], where: { status: "PUBLISHED" }, orderBy: { currency: "asc" } }),
     sp.category ? prisma.product.findMany({ where: { status: "PUBLISHED", category: { slug: sp.category } }, select: { specifications: true } }) : []
@@ -72,11 +73,17 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     hasPriceRange ? { label: `${sp.min || "0"} – ${sp.max || "∞"} ${currency}`, patch: { min: undefined, max: undefined, currency: undefined } } : null,
     spec ? { label: `${spec.key}: ${spec.value}`, patch: { spec: undefined } } : null
   ].filter(item => item !== null);
+  const { shown, more } = splitCategories(categories, sp.category);
+  const allHref = build(current, { category: undefined, spec: undefined, brand: undefined });
+  const catHref = (slug: string) => build(current, { category: slug, brand: undefined, spec: undefined });
+  const catItem = (category: (typeof categories)[number]) => <li key={category.slug}>
+    <Link className={category.slug === sp.category ? "is-active" : undefined} aria-current={category.slug === sp.category ? "page" : undefined} href={catHref(category.slug)}>
+      <span><Localized values={perLocale((locale) => categoryName(category.name, locale))} /></span><small>{category._count.products}</small>
+    </Link>
+  </li>;
   return <div className="container page-shell shop-page">
     <header className="shop-heading">
-      <span className="eyebrow">Tecsecure</span>
       <h1 className="page-title"><S id="title" /></h1>
-      <p><S id="intro" /></p>
     </header>
     <section className="shop-hero">
       <form method="get" action="/products" role="search" className="shop-search">
@@ -89,15 +96,26 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <CompareTray />
     {invalidPrice && <p role="alert" className="shop-price-notice"><S id="priceFrom" /> ≤ <S id="priceTo" />. <Link href={build(current, { min: undefined, max: undefined })}><S id="clear" /></Link></p>}
     {sp.spec && !spec && <p role="alert" className="shop-price-notice"><S id="specHint" /> <Link href={build(current, { spec: undefined })}><S id="clear" /></Link></p>}
-    <FilterPanel activeCount={activeFilters.length} currency={<CurrencySelector />}
-      categories={<nav className="shop-cats" aria-label="Categories">
-        <Link className={`shop-chip${!sp.category ? " is-active" : ""}`} href={build(current, { category: undefined, spec: undefined, brand: undefined })}><S id="all" /></Link>
-        {categories.map(category => <Link className={`shop-chip${category.slug === sp.category ? " is-active" : ""}`} href={build(current, { category: category.slug, brand: undefined, spec: undefined })} key={category.slug}><Localized values={perLocale((locale) => categoryName(category.name, locale))} /></Link>)}
+    <FilterPanel activeCount={activeFilters.length}
+      categoryRow={<nav className="shop-cats" aria-label="Categories">
+        <Link className={`shop-chip${!sp.category ? " is-active" : ""}`} href={allHref}><S id="all" /></Link>
+        {categories.map(category => <Link className={`shop-chip${category.slug === sp.category ? " is-active" : ""}`} href={catHref(category.slug)} key={category.slug}><Localized values={perLocale((locale) => categoryName(category.name, locale))} /></Link>)}
+      </nav>}
+      categories={<nav className="shop-catlist" aria-label="Categories">
+        <h3><S id="categories" /></h3>
+        <ul>
+          <li><Link className={!sp.category ? "is-active" : undefined} aria-current={!sp.category ? "page" : undefined} href={allHref}><span><S id="all" /></span></Link></li>
+          {shown.map(catItem)}
+        </ul>
+        {more.length > 0 && <details><summary><ShopCount id="moreCats" n={more.length} /></summary><ul>{more.map(catItem)}</ul></details>}
       </nav>}
       results={<section className="shop-results">
         <div className="shop-results-bar">
           <p className="shop-result-count" role="status"><S id="found" />: <strong>{total}</strong></p>
-          <ShopSortSelect value={sort} options={sortKeys.map(key => ({ value: key, href: build(current, { sort: key === defaultSort ? undefined : key }) }))} />
+          <div className="shop-results-tools">
+            <CurrencySelector />
+            <ShopSortSelect value={sort} options={sortKeys.map(key => ({ value: key, href: build(current, { sort: key === defaultSort ? undefined : key }) }))} />
+          </div>
         </div>
         {activeFilters.length > 0 && <div className="shop-active">{activeFilters.map((filter, index) => <Link className="shop-chip is-active removable" key={index} href={build(current, filter.patch)}>{filter.label}<span aria-hidden="true"> ×</span><span className="sr-only"> — <S id="remove" /></span></Link>)}<Link className="shop-chip" href="/products"><S id="clear" /></Link></div>}
         {products.length > 0

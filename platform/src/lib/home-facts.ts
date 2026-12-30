@@ -83,3 +83,25 @@ export function priceFrom(text: string, locale: Locale, monthly = false): string
   return from + period;
 }
 
+
+/** "642 +" → "642+": the number and its plus stay together. */
+export function tidyFigure(value: string): string {
+  return value.trim().replace(/\s+/g, " ").replace(/\s+\+$/, "+");
+}
+
+/** A figure that reads as a number ("642+", "1 200", "4"), not as words ("ishlab chiqaruvchi kafolati"). */
+export function isNumericFigure(value: string): boolean {
+  return /^\d[\d .,]*\+?$/.test(tidyFigure(value));
+}
+
+/**
+ * The "In numbers" block: numeric figures go in the row of numbers, anything else (such as a warranty in words)
+ * goes on a line below as "Label: value". Empty figures are left out.
+ */
+export function splitTrustFigures(figures: [value: string, label: string][]): { numbers: [string, string][]; lines: [string, string][] } {
+  const filled = figures.map(([value, label]) => [tidyFigure(value), label] as [string, string]).filter(([value]) => value);
+  return {
+    numbers: filled.filter(([value]) => isNumericFigure(value)),
+    lines: filled.filter(([value]) => !isNumericFigure(value)).map(([value, label]) => [label.charAt(0).toLocaleUpperCase() + label.slice(1), value])
+  };
+}

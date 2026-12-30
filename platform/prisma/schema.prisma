@@ -1045,6 +1045,8 @@ model PortalConversation {
   /// The staff member who looks after this conversation (staff Mini App "Assigned to me").
   assigneeId     String?
   assignee       User?           @relation("ConversationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  /// A guest's chat (no account): SHA-256 of the random key in the guest's HttpOnly cookie. Cleared on claim.
+  guestKeyHash   String?
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
   messages    PortalMessage[]
@@ -1053,6 +1055,7 @@ model PortalConversation {
   @@index([status, lastMessageAt])
   @@index([customerId, createdAt])
   @@index([category, createdAt])
+  @@index([guestKeyHash])
 }
 
 model PortalMessage {

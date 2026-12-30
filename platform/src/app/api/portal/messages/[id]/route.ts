@@ -28,6 +28,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   return Response.json({ ok: true }, { status: 201 });
 }
 
+/** The open chat polls here: only messages newer than `?after=` in the customer's own conversation. */
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getCurrentUser();
+  if (!user) return Response.json({ error: "Kirish talab qilinadi." }, { status: 401 });
+  const { id } = await params;
+  const conversation = await prisma.portalConversation.findFirst({ where: { id, customerId: user.id }, select: { id: true, status: true } });
+  if (!conversation) return Response.json({ error: "Suhbat topilmadi." }, { status: 404 });
+  const raw = new URL(request.url).searchParams.get("after");
+  const after = raw && !Number.isNaN(Date.parse(raw)) ? new Date(raw) : null;
+  const messages = await prisma.portalMessage.findMany({
+    where: { conversationId: id, ...(after ? { createdAt: { gt: after } } : {}) },
+    orderBy: { createdAt: "asc" }, take: 100,
+    select: { id: true, sender: true, body: true, mediaId: true, createdAt: true }
+  });
+  return Response.json({ status: conversation.status, messages: messages.map(message => ({ id: message.id, fromStaff: message.sender !== CUSTOMER_SENDER, body: message.body, mediaId: message.mediaId, createdAt: message.createdAt })) }, { headers: { "Cache-Control": "private, no-store" } });
+}
+
 /** The customer opened their messages: staff replies so far count as read. */
 export async function PATCH(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();

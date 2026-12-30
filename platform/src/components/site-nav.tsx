@@ -66,9 +66,9 @@ function ServiceCartButton({ typing }: { typing: boolean }) {
 }
 
 const menuWords = {
-  uz: { join: "Jamoaga qo‘shilish", joinLine: "Ochiq ish o‘rinlari va amaliyot", about: "Biz haqimizda", work: "Bajarilgan ishlar", news: "Yangiliklar", contact: "Aloqa", help: "Yordam", faq: "Ko‘p so‘raladigan savollar", delivery: "Yetkazish va to‘lov", estimate: "Smeta kalkulyatori" },
-  ru: { join: "Присоединиться к команде", joinLine: "Открытые вакансии и стажировки", about: "О нас", work: "Наши работы", news: "Новости", contact: "Контакты", help: "Помощь", faq: "Частые вопросы", delivery: "Доставка и оплата", estimate: "Калькулятор сметы" },
-  en: { join: "Join the team", joinLine: "Open positions and internships", about: "About us", work: "Our work", news: "News", contact: "Contact", help: "Help", faq: "Frequently asked questions", delivery: "Delivery and payment", estimate: "Estimate calculator" }
+  uz: { join: "Jamoaga qo‘shilish", joinLine: "Ochiq ish o‘rinlari va amaliyot", about: "Biz haqimizda", work: "Bajarilgan ishlar", news: "Yangiliklar", contact: "Aloqa" },
+  ru: { join: "Присоединиться к команде", joinLine: "Открытые вакансии и стажировки", about: "О нас", work: "Наши работы", news: "Новости", contact: "Контакты" },
+  en: { join: "Join the team", joinLine: "Open positions and internships", about: "About us", work: "Our work", news: "News", contact: "Contact" }
 } as const;
 
 export function SiteNav() {
@@ -118,8 +118,8 @@ export function SiteNav() {
   const dockIndex = dock.findIndex(item => item.href === "/" ? pathname === "/" : isActive(pathname, item.active));
   const openMega = (key: string) => { window.clearTimeout(closeTimer.current); setMega(key); };
   const closeMega = () => { closeTimer.current = window.setTimeout(() => setMega(null), 140); };
-  // The menu is short on purpose: the four main sections, then Company and Help, at most four rows each.
-  // Legal links stay in the footer.
+  // The menu is short on purpose: the four main sections, then Company. Questions live on /services, terms in
+  // the footer and the estimate on the home and services pages; search still finds all three.
   const m = menuWords[locale];
   const menuGroups: { key: string; title: string; links: { href: string; title: string; icon?: IconName; tone?: string }[] }[] = [
     { key: "main", title: "", links: [
@@ -130,9 +130,6 @@ export function SiteNav() {
     ] },
     { key: "company", title: c.menu.company.title, links: [
       { href: "/about", title: m.about }, { href: "/work", title: m.work }, { href: "/news", title: m.news }, { href: "/contact", title: m.contact }
-    ] },
-    { key: "help", title: m.help, links: [
-      { href: "/services#faq", title: m.faq }, { href: "/terms", title: m.delivery }, { href: "/estimate", title: m.estimate }
     ] }
   ];
 

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useLearningCatalog } from "@/components/learning-catalog-context";
 import { getPathArtCategory, LearningCardArt } from "@/components/learning-card-art";
 import { ProgressBar, TecAmount, useLearningProgress, useLearningText } from "@/components/learning-shared";
@@ -18,9 +18,9 @@ type PublicLabPreview = { slug: string; title: string; summary: string; level: s
 type PublicExamPreview = { slug: string; title: string; summary: string; minutes: number; passPercent: number; questionCount: number; topics: string[] };
 type LearningCatalogProps =
   | { section: "overview" | "paths" | "modules" }
-  | { section: "labs"; labs: PublicLabPreview[]; accountRequired?: boolean }
+  | { section: "labs"; labs: PublicLabPreview[]; accountRequired?: boolean; filter?: ReactNode }
   | { section: "exams"; exams: PublicExamPreview[]; accountRequired?: boolean }
-  | { section: "ctf"; vulnyx: VulNyxCatalogResult };
+  | { section: "ctf"; vulnyx: VulNyxCatalogResult; filter?: ReactNode };
 
 export function ModuleCard({ module, percent }: { module: LearningModulePreview; percent: number }) {
   const { tx, pick } = useLearningText();
@@ -224,6 +224,7 @@ export function LearningCatalog(props: LearningCatalogProps) {
           <div><span className="eyebrow">{tx.eyebrow}</span><h1 className="page-title">{tx.labsTitle}</h1></div>
           <Link className="button secondary" href={props.section === "labs" && props.accountRequired ? "/login?next=%2Flearning%2Fpractice%2Flabs" : "/learning/practice/labs"}>{tx.labsOpen}</Link>
         </div>
+        {props.section === "labs" && props.filter}
         <p className="learn-source-note">{tx.labsIntro}</p>
         {labs.length === 0 ? <p className="muted">{tx.labsEmpty}</p> : (
           <div className="learn-lab-preview-grid">
@@ -273,6 +274,7 @@ export function LearningCatalog(props: LearningCatalogProps) {
           <div><span className="eyebrow">{tx.eyebrow}</span><h1 className="page-title">{tx.ctfTitle}</h1></div>
           <a className="button secondary" href="https://vulnyx.com/machines/" rel="noopener noreferrer" target="_blank">{tx.ctfOpenAll}</a>
         </div>
+        {props.section === "ctf" && props.filter}
         <p className="learn-source-note">{tx.ctfSourceNote}</p>
         <p className="learn-ctf-safety">{tx.ctfSafety}</p>
         <p className="learn-ctf-availability">{tx.ctfRetiredInfo} {tx.ctfAvailabilityNote}</p>

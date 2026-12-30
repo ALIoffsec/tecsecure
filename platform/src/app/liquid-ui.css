@@ -394,8 +394,6 @@ html { scroll-padding-top: 90px; }
 html[data-motion="off"] #app-shell .skel { animation: none; }
 
 
-#app-shell .footer-columns a.footer-join { display: inline-flex; align-items: center; gap: 6px; width: fit-content; margin-block: 4px; padding: 6px 12px; color: #fff; font-weight: 600; border-radius: 999px; background: color-mix(in srgb, var(--accent) 88%, #000); text-decoration: none; }
-#app-shell .footer-columns a.footer-join::after { content: "›"; }
 
 #app-shell .inline-message { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0 0; }
 #app-shell .inline-message:empty { display: none; }

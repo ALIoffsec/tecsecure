@@ -11,6 +11,12 @@ export function ShopText({ id }: { id: ShopKey }) {
   return <>{shopCopy[locale][id]}</>;
 }
 
+/** A shop phrase with a number in it, such as "Yana 5 ta". */
+export function ShopCount({ id, n }: { id: ShopKey; n: number }) {
+  const { locale } = useSitePreferences();
+  return <>{shopCopy[locale][id].replace("{n}", String(n))}</>;
+}
+
 export function ShopSearchInput({ value }: { value?: string }) {
   const { locale } = useSitePreferences();
   return <SearchField id="shop-search" scope="products" defaultValue={value ?? ""} placeholder={siteCopy[locale].search.shopPlaceholder} resultsHref={query => `/products?q=${encodeURIComponent(query)}`} />;

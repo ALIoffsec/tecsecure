@@ -9,7 +9,7 @@ import { isPreviewMode } from "@/lib/preview-mode";
 import { formatNumber } from "@/lib/format";
 import { catalogMedia } from "@/lib/catalog-media";
 import { coverMedia } from "@/lib/catalog-utils";
-import { defaultContact } from "@/lib/site-contact";
+import { siteContact } from "@/lib/site-contact-server";
 import { siteOrigin } from "@/lib/site-origin";
 import { businessAddress, jsonLd, pageMetadata, snippet } from "@/lib/structured-data";
 import { AddServiceButton, ServiceCartBar } from "@/components/service-cart";
@@ -44,7 +44,7 @@ export default async function ServiceDetailPage({ params }: Props) {
     "@context": "https://schema.org", "@type": "Service", name: service.name, description: snippet(service.description, 300), url: `${origin}/services/${service.slug}`,
     ...(image ? { image: `${origin}${image}` } : {}),
     areaServed: { "@type": "City", name: "Toshkent" },
-    provider: { "@type": "LocalBusiness", name: "Tecsecure", url: origin, telephone: defaultContact.phone, address: businessAddress("uz") }
+    provider: { "@type": "LocalBusiness", name: "Tecsecure", url: origin, telephone: (await siteContact()).phone, address: businessAddress("uz") }
   };
   return <div className="container page-shell">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structured) }} />

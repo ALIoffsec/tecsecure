@@ -32,7 +32,8 @@ export function PageBackLink() {
   const pathname = usePathname();
   const { t, locale } = useSitePreferences();
   // The home pages of the site and of learning need no way back.
-  if (pathname === "/" || pathname === "/learning") return null;
+  // The shop and services are main sections in the menu, so they need none either; their inner pages keep it.
+  if (pathname === "/" || pathname === "/learning" || pathname === "/products" || pathname === "/services") return null;
   // The admin desk moves by its side menu; its detail pages carry their own link to the list.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
   // In the cabinet "back" is one level up by an ordinary link, named after the page it opens.

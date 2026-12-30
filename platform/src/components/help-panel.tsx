@@ -1,68 +1,91 @@
 "use client";
 
-import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useSitePreferences } from "./site-preferences";
-import { SiteDialog } from "./site-dialog";
-import { UiIcon } from "./ui-icon";
 import { ChatView } from "./chat";
-import { defaultContact } from "@/lib/site-contact";
-import { loginPath } from "@/lib/safe-next";
+import { GuestChatView } from "./guest-chat-view";
+import { telHref } from "@/lib/site-contact";
 
 const OPEN_EVENT = "tecsecure-help-open";
 
 const words = {
-  uz: { help: "Yordam", title: "Yordam", call: "Qo‘ng‘iroq qilish", telegram: "Telegram’da yozish", request: "Ariza qoldirish", guest: "Savolingiz bo‘lsa, biz bilan bog‘laning yoki ariza qoldiring.", signIn: "Kirib yozish", conversations: "Suhbatlarim", none: "Hali suhbat yo‘q.", newMessage: "Yangi xabar", send: "Yuborish", sending: "Yuborilmoqda…", back: "Orqaga", all: "Barcha xabarlar", reply: "Javob yozish", failed: "Yuborilmadi. Qayta urinib ko‘ring.", tooShort: "Kamida 3 belgi yozing.", staff: "Tecsecure", you: "Siz", unread: (n: number) => `${n} ta yangi`, loading: "Yuklanmoqda…", closed: "yopilgan" },
-  ru: { help: "Помощь", title: "Помощь", call: "Позвонить", telegram: "Написать в Telegram", request: "Оставить заявку", guest: "Если есть вопрос, свяжитесь с нами или оставьте заявку.", signIn: "Войти и написать", conversations: "Мои диалоги", none: "Диалогов пока нет.", newMessage: "Новое сообщение", send: "Отправить", sending: "Отправляется…", back: "Назад", all: "Все сообщения", reply: "Написать ответ", failed: "Не отправлено. Попробуйте ещё раз.", tooShort: "Напишите хотя бы 3 символа.", staff: "Tecsecure", you: "Вы", unread: (n: number) => `новых: ${n}`, loading: "Загрузка…", closed: "закрыт" },
-  en: { help: "Help", title: "Help", call: "Call us", telegram: "Write on Telegram", request: "Leave a request", guest: "Have a question? Contact us or leave a request.", signIn: "Sign in to write", conversations: "My conversations", none: "No conversations yet.", newMessage: "New message", send: "Send", sending: "Sending…", back: "Back", all: "All messages", reply: "Write a reply", failed: "Not sent. Please try again.", tooShort: "Write at least 3 characters.", staff: "Tecsecure", you: "You", unread: (n: number) => `${n} new`, loading: "Loading…", closed: "closed" }
+  uz: { chat: "Chat", call: "Qo‘ng‘iroq qilish", telegram: "Telegram’da yozish", close: "Yopish", unread: (n: number) => `${n} ta yangi` },
+  ru: { chat: "Чат", call: "Позвонить", telegram: "Написать в Telegram", close: "Закрыть", unread: (n: number) => `новых: ${n}` },
+  en: { chat: "Chat", call: "Call us", telegram: "Write on Telegram", close: "Close", unread: (n: number) => `${n} new` }
 } as const;
 
-type Data = { guest: boolean; unread: number };
+type Who = "guest" | "customer" | "staff";
 
-/** The header button on a phone: opens the same panel as the corner button on a computer. */
+/** A speech bubble, the chat's own icon. */
+function ChatIcon({ size = 20 }: { size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M20 12.5a7.5 7.5 0 0 1-11.1 6.6L4 20l1-4.3A7.5 7.5 0 1 1 20 12.5Z" />
+  </svg>;
+}
+
+function PhoneIcon() {
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 4h3l1.5 4-2 1.3a11 11 0 0 0 7.2 7.2l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 3 6.2 2 2 0 0 1 5 4Z" /></svg>;
+}
+
+function TelegramIcon() {
+  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 4-18 7 6.5 2.2M21 4l-3 16-8.5-6.8M21 4 9.5 13.2V19l3-3" /></svg>;
+}
+
+/** The header button on a phone: opens the same chat as the corner button on a computer. */
 export function HelpHeaderButton() {
   const { locale } = useSitePreferences();
-  return <button type="button" className="portal-icon-link help-header-button" aria-label={words[locale].help} title={words[locale].help} onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
-    <UiIcon name="mail" size={20} />
+  return <button type="button" className="portal-icon-link help-header-button" aria-label={words[locale].chat} title={words[locale].chat} onClick={() => window.dispatchEvent(new Event(OPEN_EVENT))}>
+    <ChatIcon />
   </button>;
 }
 
 /**
- * "Yordam": on a computer a corner button (kept above the cart button), on a phone the header button. A guest
- * gets the phone, Telegram and the request form; a customer reads and answers only their own conversations.
- * Messages are plain text, never HTML.
+ * The site chat. A computer: a "Chat" button in the corner and a 380×560 window above it that leaves the page
+ * usable. A phone: the header button and a full-screen chat that stays above the keyboard. Guests write at once
+ * (their conversation is kept behind an HttpOnly cookie the server sets); customers see their own conversations;
+ * staff get no chat button. No reply time and no "online" state is promised.
  */
-export function HelpPanel() {
+export function HelpPanel({ contact }: { contact: { phone: string; telegram: string } }) {
   const { locale } = useSitePreferences();
   const w = words[locale];
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const [data, setData] = useState<Data | null>(null);
+  const [who, setWho] = useState<Who | null>(null);
   const [unread, setUnread] = useState(0);
+  const fab = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const hidden = pathname.startsWith("/admin") || pathname.startsWith("/tg") || pathname.startsWith("/staff");
 
-  // Who is looking: a guest gets the contact options, a customer the chat.
-  const load = useCallback(async () => {
-    const response = await fetch("/api/portal/messages?scope=count", { cache: "no-store" }).catch(() => null);
-    const next = response?.ok ? await response.json().catch(() => null) as Data | null : null;
-    setData(next ?? { guest: true, unread: 0 });
-    setUnread(next?.unread ?? 0);
-  }, []);
-
+  // Who is looking, and how many staff replies wait unread (asked once per page, never polled while closed).
   useEffect(() => {
     if (hidden) return;
     let live = true;
-    fetch("/api/portal/messages?scope=count", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((next: Data | null) => { if (live && next) setUnread(next.unread); }).catch(() => {});
-    const show = () => setOpen(true);
+    fetch("/api/portal/messages?scope=count", { cache: "no-store" })
+      .then(response => response.ok ? response.json() : null)
+      .then((data: { guest?: boolean; staff?: boolean; unread?: number } | null) => {
+        if (!live || !data) return;
+        setWho(data.staff ? "staff" : data.guest ? "guest" : "customer");
+        setUnread(data.unread ?? 0);
+      })
+      .catch(() => { if (live) setWho("guest"); });
+    const show = () => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; setOpen(true); };
     window.addEventListener(OPEN_EVENT, show);
     return () => { live = false; window.removeEventListener(OPEN_EVENT, show); };
   }, [hidden, pathname]);
 
-  useEffect(() => { if (open) void load(); }, [open, load]);
+  // Esc closes and focus goes back to the button that opened the chat.
+  useEffect(() => {
+    if (!open) return;
+    panel.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
-  // On a phone the chat fills the screen; when the keyboard opens, the visible height shrinks and the
-  // composer has to stay above it, so the sheet follows the visual viewport.
+  // On a phone the chat fills the screen; when the keyboard opens the visible height shrinks, so the window
+  // follows the visual viewport and the composer stays in view.
   useEffect(() => {
     if (!open) return;
     const viewport = window.visualViewport;
@@ -73,26 +96,27 @@ export function HelpPanel() {
     return () => { viewport?.removeEventListener("resize", fit); root.style.removeProperty("--chat-vh"); };
   }, [open]);
 
-  if (hidden) return null;
-  const phone = defaultContact.phone;
-  const telegram = defaultContact.telegram.replace("@", "");
+  function close() {
+    setOpen(false);
+    (opener.current ?? fab.current)?.focus();
+  }
+
+  if (hidden || who === "staff") return null;
   return <>
-    <button type="button" className="help-fab" aria-label={unread ? `${w.help}, ${w.unread(unread)}` : w.help} onClick={() => setOpen(true)}>
-      <UiIcon name="mail" size={20} /><span className="help-fab-label">{w.help}</span>
+    {who && <button ref={fab} type="button" className="help-fab" aria-expanded={open} aria-label={unread ? `${w.chat}, ${w.unread(unread)}` : w.chat} onClick={() => { opener.current = fab.current; setOpen(value => !value); }}>
+      <ChatIcon /><span className="help-fab-label">{w.chat}</span>
       {unread > 0 && <span className="help-fab-count" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
-    </button>
-    {open && <SiteDialog className="site-dialog cab-dialog help-dialog" title={w.title} onClose={() => { setOpen(false); void load(); }}>
-      <div className="help-contacts">
-        <a className="button ghost" href={`tel:${phone}`}><UiIcon name="phone" size={18} /> {w.call}</a>
-        <a className="button ghost" href={`https://t.me/${telegram}`} target="_blank" rel="noreferrer"><UiIcon name="send" size={18} /> {w.telegram}</a>
+    </button>}
+    {open && who && <section ref={panel} className="chat-window" role="dialog" aria-modal="false" aria-labelledby="chat-window-title" tabIndex={-1}>
+      <header className="chat-window-head">
+        <strong id="chat-window-title">Tecsecure</strong>
+        <a className="chat-window-icon" href={telHref(contact.phone)} aria-label={`${w.call}: ${contact.phone}`} title={contact.phone}><PhoneIcon /></a>
+        <a className="chat-window-icon" href={`https://t.me/${contact.telegram}`} target="_blank" rel="noreferrer" aria-label={w.telegram} title={w.telegram}><TelegramIcon /></a>
+        <button type="button" className="chat-window-icon" aria-label={w.close} title={w.close} onClick={close}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+      </header>
+      <div className="chat-window-body">
+        {who === "customer" ? <ChatView /> : <GuestChatView onUnread={setUnread} />}
       </div>
-      {!data ? <p className="muted" role="status">{w.loading}</p> : data.guest ? <>
-        <p>{w.guest}</p>
-        <div className="hero-actions">
-          <Link className="button" href="/request-service" onClick={() => setOpen(false)}>{w.request}</Link>
-          <Link className="button secondary" href={loginPath("/portal/messages")} onClick={() => setOpen(false)}>{w.signIn}</Link>
-        </div>
-      </> : <ChatView />}
-    </SiteDialog>}
+    </section>}
   </>;
 }

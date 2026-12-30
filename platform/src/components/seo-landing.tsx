@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SEO_RU_BASE, SEO_UZ_BASE, seoPagesRu, seoPagesUz, type SeoPage } from "@/lib/seo-pages";
-import { defaultContact } from "@/lib/site-contact";
+import { telHref } from "@/lib/site-contact";
+import { siteContact } from "@/lib/site-contact-server";
 import { siteOrigin } from "@/lib/site-origin";
 import { SITE_OG_IMAGE, businessAddress } from "@/lib/structured-data";
 import { SeoLocale } from "./growth-pages";
@@ -26,12 +27,13 @@ export function seoMetadata(language: Language, slug: string): Metadata {
 }
 
 /** Rendered on the server in a fixed language, so search engines read the same words a visitor does. */
-export function SeoLanding({ language, slug }: { language: Language; slug: string }) {
+export async function SeoLanding({ language, slug }: { language: Language; slug: string }) {
+  const { phone } = await siteContact();
   const page: SeoPage | undefined = pagesOf(language).find(item => item.slug === slug);
   if (!page) notFound();
   const origin = siteOrigin();
   const structuredData = [
-    { "@context": "https://schema.org", "@type": "Service", name: page.serviceName, description: page.description, areaServed: { "@type": "City", name: language === "uz" ? "Toshkent" : "Ташкент" }, provider: { "@type": "LocalBusiness", name: "Tecsecure", url: origin, telephone: defaultContact.phone, address: businessAddress(language) } },
+    { "@context": "https://schema.org", "@type": "Service", name: page.serviceName, description: page.description, areaServed: { "@type": "City", name: language === "uz" ? "Toshkent" : "Ташкент" }, provider: { "@type": "LocalBusiness", name: "Tecsecure", url: origin, telephone: phone, address: businessAddress(language) } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: page.faq.map(item => ({ "@type": "Question", name: item.q, acceptedAnswer: { "@type": "Answer", text: item.a } })) }
   ];
   const others = pagesOf(language).filter(item => item.slug !== slug);
@@ -43,7 +45,7 @@ export function SeoLanding({ language, slug }: { language: Language; slug: strin
     <p className="page-intro">{page.intro}</p>
     <div className="hero-actions">
       <Link className="button" href={`/request-service?context=${encodeURIComponent(page.serviceName)}`}>{page.cta}</Link>
-      <a className="button secondary" href={`tel:${defaultContact.phone}`}>{defaultContact.phone}</a>
+      <a className="button secondary" href={telHref(phone)}>{phone}</a>
     </div>
     <div className="seo-grid">
       <section className="panel-card"><h2>{page.includesTitle}</h2><ul>{page.includes.map(item => <li key={item}>{item}</li>)}</ul></section>

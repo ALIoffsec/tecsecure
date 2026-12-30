@@ -37,7 +37,8 @@ const words = {
   uz: {
     title: (percent: number, max: string) => `Birinchi xaridga ${percent}% chegirma — ${max}gacha`,
     hint: "Mahsulot, xizmat yoki ta’lim — birinchi xaridingizda promokodni kiriting.",
-    copy: "Nusxa olish", copied: "Nusxa olindi", details: "Batafsil", close: "Yopish", termsTitle: "Chegirma shartlari",
+    first: "Birinchi xaridingizga", upTo: (max: string) => `${max}gacha.`,
+    copy: "Nusxa olish", copied: "Nusxa olindi", details: "Shartlari", close: "Yopish", termsTitle: "Chegirma shartlari",
     terms: (percent: number, max: string) => [
       `Chegirma ${percent}%, lekin ${max}dan oshmaydi.`,
       "Faqat birinchi xarid uchun: avval to‘langan yoki to‘lov kutilayotgan buyurtmangiz bo‘lmasligi kerak.",
@@ -50,7 +51,8 @@ const words = {
   ru: {
     title: (percent: number, max: string) => `Скидка ${percent}% на первую покупку — до ${max}`,
     hint: "Товары, услуги или обучение — введите промокод при первой покупке.",
-    copy: "Копировать", copied: "Скопировано", details: "Подробнее", close: "Закрыть", termsTitle: "Условия скидки",
+    first: "На первую покупку", upTo: (max: string) => `До ${max}.`,
+    copy: "Копировать", copied: "Скопировано", details: "Условия", close: "Закрыть", termsTitle: "Условия скидки",
     terms: (percent: number, max: string) => [
       `Скидка ${percent}%, но не больше ${max}.`,
       "Только на первую покупку: у вас не должно быть оплаченных заказов или заказов, ожидающих оплаты.",
@@ -63,7 +65,8 @@ const words = {
   en: {
     title: (percent: number, max: string) => `${percent}% off your first purchase — up to ${max}`,
     hint: "Products, services or learning: enter the code on your first purchase.",
-    copy: "Copy", copied: "Copied", details: "Details", close: "Close", termsTitle: "Discount terms",
+    first: "On your first purchase", upTo: (max: string) => `Up to ${max}.`,
+    copy: "Copy", copied: "Copied", details: "Terms", close: "Close", termsTitle: "Discount terms",
     terms: (percent: number, max: string) => [
       `${percent}% off, but no more than ${max}.`,
       "First purchase only: you have no paid order and no order waiting for payment.",
@@ -86,7 +89,10 @@ export function PromoTerms({ offer, onClose }: { offer: Pick<PromoOffer, "percen
   </SiteDialog>;
 }
 
-/** The card at the very top of the home and services pages. Hidden for buyers, staff and when switched off. */
+/**
+ * The coupon at the top of the home and services pages: the paper part with the percent and the terms link,
+ * and the yellow stub with the code. The whole stub copies the code. Hidden for buyers, staff and when off.
+ */
 export function FirstPurchasePromo() {
   const { locale } = useSitePreferences();
   const w = words[locale];
@@ -95,17 +101,15 @@ export function FirstPurchasePromo() {
   const [terms, setTerms] = useState(false);
   if (!offer?.enabled || !offer.visible) return null;
   const max = formatMinor(offer.maxMinor, "UZS", locale);
-  return <section className="promo-card" aria-label={w.title(offer.percent, max)}>
-    <div className="promo-card-text">
-      <strong>{w.title(offer.percent, max)}</strong>
-      <span>{w.hint}</span>
+  return <section className="promo-coupon" aria-label={w.title(offer.percent, max)}>
+    <div className="promo-coupon-off" aria-hidden="true">−{offer.percent}%</div>
+    <div className="promo-coupon-what">
+      <strong>{w.first}</strong>
+      <small>{w.upTo(max)} <button type="button" onClick={() => setTerms(true)}>{w.details}</button></small>
     </div>
-    <div className="promo-card-actions">
-      <button type="button" className="promo-code" onClick={() => { void navigator.clipboard?.writeText(offer.code).then(() => setCopied(true)).catch(() => null); }} aria-label={`${w.copy}: ${offer.code}`}>
-        <span>{offer.code}</span><small>{copied ? w.copied : w.copy}</small>
-      </button>
-      <button type="button" className="promo-details" onClick={() => setTerms(true)}>{w.details}</button>
-    </div>
+    <button type="button" className="promo-coupon-stub" aria-label={`${w.copy}: ${offer.code}`} onClick={() => { void navigator.clipboard?.writeText(offer.code).then(() => setCopied(true)).catch(() => null); }}>
+      <b>{offer.code}</b><small aria-live="polite">{copied ? w.copied : w.copy}</small>
+    </button>
     {terms && <PromoTerms offer={offer} onClose={() => setTerms(false)} />}
   </section>;
 }

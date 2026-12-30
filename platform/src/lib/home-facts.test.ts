@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { emptyHomeFacts, homeFactsSchema, parseHomeFacts, priceFrom } from "./home-facts";
+import { emptyHomeFacts, homeFactsSchema, isNumericFigure, parseHomeFacts, priceFrom, splitTrustFigures, tidyFigure } from "./home-facts";
 
 test("missing or broken stored figures count as empty, so nothing invented reaches the page", () => {
   assert.deepEqual(parseHomeFacts(null), emptyHomeFacts);
@@ -37,3 +37,17 @@ test("a starting price reads with its currency in each language; monthly service
   assert.equal(priceFrom("  ", "uz"), "");
 });
 
+
+test("trust figures: numbers keep their plus, words go on a line of their own", () => {
+  const { numbers, lines } = splitTrustFigures([["642 +", "bajarilgan loyiha"], ["4+", "yil tajriba"], ["90", "mijoz"], ["ishlab chiqaruvchi kafolati", "kafolat"]]);
+  assert.deepEqual(numbers, [["642+", "bajarilgan loyiha"], ["4+", "yil tajriba"], ["90", "mijoz"]]);
+  assert.deepEqual(lines, [["Kafolat", "ishlab chiqaruvchi kafolati"]]);
+});
+
+test("trust figures: empty ones vanish and one or four values still split cleanly", () => {
+  assert.deepEqual(splitTrustFigures([["", "mijoz"], ["  ", "kafolat"]]), { numbers: [], lines: [] });
+  assert.deepEqual(splitTrustFigures([["1 200", "mijoz"]]).numbers, [["1 200", "mijoz"]]);
+  assert.equal(splitTrustFigures([["1", "a"], ["2", "b"], ["3", "c"], ["4+", "d"]]).numbers.length, 4);
+  assert.equal(isNumericFigure("12 oy"), false);
+  assert.equal(tidyFigure(" 642   + "), "642+");
+});

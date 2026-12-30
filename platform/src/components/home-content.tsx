@@ -13,13 +13,12 @@ import { ShowcaseCarousel } from "./showcase-carousel";
 import { BrandMarquee } from "./brand-marquee";
 import type { PartnerBrands } from "@/lib/partner-brands";
 import { journeyCopy } from "@/lib/journey-copy";
-import { defaultContact } from "@/lib/site-contact";
+import { primaryPhone, telHref } from "@/lib/site-contact";
 import { homeCopy } from "@/lib/home-copy";
-import { mainServices, monthlyServiceIds, priceFrom, type HomeFacts, type MainServiceId } from "@/lib/home-facts";
-import { serviceGuideCopy } from "@/lib/service-journeys";
+import { mainServices, monthlyServiceIds, priceFrom, splitTrustFigures, type HomeFacts, type MainServiceId } from "@/lib/home-facts";
 import type { ProductCardData } from "@/lib/product-listing";
 import { FirstPurchasePromo } from "@/components/first-purchase-promo";
-import { ServiceMiniCards } from "@/components/service-mini-cards";
+import { HomeServices } from "@/components/home-services";
 import type { ServiceCard } from "@/lib/service-catalog";
 import { blockText, pickInOrder, type HomeBlockId, type HomeLayout } from "@/lib/home-layout";
 
@@ -68,7 +67,7 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
   const c = journeyCopy[locale];
   const h = homeCopy[locale];
   const catalog = useLearningCatalog();
-  const phone = (contact.phone || defaultContact.phone).split(/[\n,;|]+/)[0].trim();
+  const phone = primaryPhone(contact.phone);
   const modules = catalog.modules;
   const lessonTotal = modules.reduce((total, module) => total + module.sections.length, 0);
   const defaultCourses = [...modules].sort((a, b) => Number(b.modulePriceTec === 0) - Number(a.modulePriceTec === 0));
@@ -80,7 +79,12 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
     const image = product.assets.find(asset => asset.mimeType.startsWith("image/"));
     return image ? [{ id: product.id, name: product.name, imageId: image.id }] : [];
   });
-  const trust = ([[facts.trust.projects, h.projects], [facts.trust.years, h.years], [facts.trust.clients, h.clients], [facts.trust.warranty, h.warrantyLabel]] as [string, string][]).filter(([value]) => value);
+  const trust = splitTrustFigures([[facts.trust.projects, h.projects], [facts.trust.clients, h.clients], [facts.trust.years, h.years], [facts.trust.warranty, h.warrantyLabel]]);
+  // Section heads: the title on the left, "See all" on the right; a note shows only when staff wrote one.
+  const head = (block: HomeBlockId, title: string, href?: string) => {
+    const note = text(block, "note", "");
+    return <><div className="home-head"><h2>{title}</h2>{href && <Link className="home-head-link" href={href}>{h.all}<span aria-hidden="true"> →</span></Link>}</div>{note && <p className="home-head-note">{note}</p>}</>;
+  };
 
   // Each block of the home page; staff choose which show and in what order (lib/home-layout.ts).
   const blocks: Record<HomeBlockId, () => React.ReactNode> = {
@@ -92,40 +96,39 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
       secondary: text("hero", "secondary", h.calculate)
     }} />,
     services: () => <section className="section home-main-services"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">{c.services}</span><h2>{text("services", "title", h.servicesTitle)}</h2></div><p>{text("services", "note", h.servicesNote)}</p></div>
+      {head("services", text("services", "title", h.servicesTitle), "/services")}
       {services.length > 0
-        ? <><ServiceMiniCards services={services} label={h.servicesTitle} /><p className="home-more-link"><Link className="text-link" href="/services">{h.more} →</Link></p></>
+        ? <HomeServices services={services} label={h.servicesTitle} />
         : <MainServiceCards facts={facts} carousel ids={layout.services} />}
     </div></section>,
     learning: () => featuredCourses.length > 0 && <section className="section home-academy"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">{h.academyTitle}</span><h2>{text("learning", "title", `${modules.length} ${h.courses} · ${lessonTotal} ${h.lessons}`)}</h2></div><p>{text("learning", "note", h.academyNote)}</p></div>
+      {head("learning", text("learning", "title", `${h.academyTitle}: ${modules.length} ${h.courses} · ${lessonTotal} ${h.lessons}`), "/learning")}
       {featuredPaths.length > 0 && <nav className="home-paths-row" aria-label={h.academyTitle}>{featuredPaths.map(path => <Link className="shop-chip" key={path.slug} href={`/learning/paths/${path.slug}`}>{path.title[locale]}</Link>)}</nav>}
       <ShowcaseCarousel kind="courses" label={h.academyTitle}>{featuredCourses.map(module => <ModuleCard key={module.slug} module={module} percent={0} />)}</ShowcaseCarousel>
-      <p className="home-more-link"><Link className="text-link" href="/learning">{h.allCourses} →</Link></p>
     </div></section>,
     shop: () => products.length > 0 && <section className="section home-shop"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">{c.shop}</span><h2>{text("shop", "title", h.shopTitle)}</h2></div><p>{text("shop", "note", h.shopNote)}</p></div>
+      {head("shop", text("shop", "title", h.shopTitle), "/products")}
       <ShowcaseCarousel kind="products" label={h.shopTitle}>{products.map(({ assets, ...product }) => <ProductCard key={product.id} product={product} assets={assets} />)}</ShowcaseCarousel>
-      <p className="home-more-link"><Link className="text-link" href="/products">{h.allProducts} →</Link></p>
     </div></section>,
-    how: () => <section className="section home-how"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">Tecsecure</span><h2>{text("how", "title", h.howTitle)}</h2></div></div>
-      <ol className="journey-steps">{serviceGuideCopy[locale].steps.map((step, index) => <li key={step}><span>{index + 1}</span><strong>{step}</strong></li>)}</ol>
+    how: () => <section className="section home-how"><div className="container home-how-grid">
+      <h2>{text("how", "title", h.howTitle)}</h2>
+      <ol className="home-how-steps">{h.howSteps.map(([title, body], index) => <li key={title}><span aria-hidden="true">{index + 1}</span><strong>{title}</strong><p>{body}</p></li>)}</ol>
     </div></section>,
     work: () => work.length > 0 && <section className="section home-portfolio"><div className="container">
       <div className="section-head"><div><span className="eyebrow">{c.portfolioEyebrow}</span><h2>{text("work", "title", t("sitePortfolioTitle"))}</h2></div><p>{text("work", "note", c.portfolioNote)}</p></div>
       <WorkCarousel posts={work} showLink />
     </div></section>,
-    trust: () => trust.length > 0 && <section className="section home-trust"><div className="container">
-      <div className="section-head"><div><span className="eyebrow">Tecsecure</span><h2>{text("trust", "title", h.trustTitle)}</h2></div></div>
-      <div className="hub-paths">{trust.map(([value, label]) => <div className="hub-path home-trust-card" key={label}><strong className="home-trust-value">{value}</strong><p>{label}</p></div>)}</div>
+    trust: () => (trust.numbers.length > 0 || trust.lines.length > 0) && <section className="section home-trust"><div className="container">
+      <h2>{text("trust", "title", h.trustTitle)}</h2>
+      {trust.numbers.length > 0 && <dl className="home-figures" data-count={trust.numbers.length}>{trust.numbers.map(([value, label]) => <div key={label}><dt>{value}</dt><dd>{label}</dd></div>)}</dl>}
+      {trust.lines.map(([label, value]) => <p className="home-figure-line" key={label}>{label}: <b>{value}</b></p>)}
     </div></section>,
     brands: () => <BrandMarquee brands={brands} />,
     contact: () => <section className="section home-contact-section"><div className="container"><div className="hub-contact">
       <div><span className="eyebrow">TECSECURE / {c.details}</span><h2>{text("contact", "title", c.contactTitle)}</h2><p className="muted">{text("contact", "note", c.contactText)}</p></div>
       <div className="journey-actions">
         <Link className="button" href="/contact?mode=callback">{c.callback}</Link>
-        <a className="button secondary" href={`tel:${phone.replace(/[^\d+]/g, "")}`}><UiIcon name="phone" />{phone}</a>
+        <a className="button secondary" href={telHref(phone)}><UiIcon name="phone" />{phone}</a>
         <Link className="text-link" href="/terms">{c.terms}</Link>
       </div>
     </div></div></section>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { PracticeHub, type PracticeHubView } from "@/components/practice-hub";
 import { PreviewModeNotice } from "@/components/preview-mode-notice";
 import { getCurrentUser } from "@/lib/auth";
@@ -7,7 +8,7 @@ import { getActivePlanKey } from "@/lib/practice-server";
 import { isPreviewMode } from "@/lib/preview-mode";
 import { prisma } from "@/lib/prisma";
 
-export async function PracticeHubPage({ view, moduleSlug }: { view: PracticeHubView; moduleSlug?: string }) {
+export async function PracticeHubPage({ view, moduleSlug, filter }: { view: PracticeHubView; moduleSlug?: string; filter?: ReactNode }) {
   if (isPreviewMode) return <div className="container page-shell"><PreviewModeNotice /></div>;
 
   const user = await getCurrentUser();
@@ -20,7 +21,7 @@ export async function PracticeHubPage({ view, moduleSlug }: { view: PracticeHubV
       }))} />;
     }
     const labs = await getPublishedLearningDocuments("lab");
-    return <LearningCatalog section="labs" accountRequired labs={labs.filter(lab => !moduleSlug || lab.moduleSlug === moduleSlug).map(lab => ({
+    return <LearningCatalog section="labs" accountRequired filter={filter} labs={labs.filter(lab => !moduleSlug || lab.moduleSlug === moduleSlug).map(lab => ({
       slug: lab.slug, title: lab.title, summary: lab.summary, level: lab.level, minutes: lab.minutes, taskCount: lab.tasks.length
     }))} />;
   }
@@ -50,6 +51,7 @@ export async function PracticeHubPage({ view, moduleSlug }: { view: PracticeHubV
 
   return <PracticeHub
     view={view}
+    filter={filter}
     tecBalance={account?.rewardPoints ?? 0}
     planKey={planKey}
     moduleTitle={selectedModuleTitle}

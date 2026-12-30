@@ -6,11 +6,13 @@ import { UiIcon } from "./ui-icon";
 import { formatDate, formatTime } from "@/lib/format";
 import { translateMessage } from "@/lib/server-messages";
 import { MESSAGE_MAX } from "@/lib/conversations";
+import { mergeNew, pollCursor, serialQueue } from "@/lib/chat-poll";
+import { ChatGreeting, useChatPoll } from "./chat-parts";
 
 const words = {
-  uz: { list: "Suhbatlar", newChat: "Yangi suhbat", newTitle: "Yangi suhbat", back: "Suhbatlar", placeholder: "Xabar yozing…", send: "Yuborish", sending: "yuborilmoqda…", retry: "Qayta yuborish", failed: "Yuborilmadi", today: "Bugun", yesterday: "Kecha", none: "Hali suhbat yo‘q. Savolingizni yozing.", start: "Savolingizni yozing — xodim shu yerda javob beradi.", loading: "Yuklanmoqda…", closed: "Suhbat yopilgan; yozsangiz qayta ochiladi.", unread: (n: number) => `${n} ta yangi`, tooShort: "Kamida 3 belgi yozing.", you: "Siz", staff: "Tecsecure", brand: "Tecsecure yordam", staffRole: "Xodim" },
-  ru: { list: "Диалоги", newChat: "Новый диалог", newTitle: "Новый диалог", back: "Диалоги", placeholder: "Напишите сообщение…", send: "Отправить", sending: "отправляется…", retry: "Отправить снова", failed: "Не отправлено", today: "Сегодня", yesterday: "Вчера", none: "Диалогов пока нет. Напишите свой вопрос.", start: "Напишите вопрос — сотрудник ответит здесь.", loading: "Загрузка…", closed: "Диалог закрыт; если напишете, он откроется снова.", unread: (n: number) => `новых: ${n}`, tooShort: "Напишите хотя бы 3 символа.", you: "Вы", staff: "Tecsecure", brand: "Поддержка Tecsecure", staffRole: "Сотрудник" },
-  en: { list: "Conversations", newChat: "New conversation", newTitle: "New conversation", back: "Conversations", placeholder: "Write a message…", send: "Send", sending: "sending…", retry: "Send again", failed: "Not sent", today: "Today", yesterday: "Yesterday", none: "No conversations yet. Write your question.", start: "Write your question — staff will reply here.", loading: "Loading…", closed: "This conversation is closed; writing opens it again.", unread: (n: number) => `${n} new`, tooShort: "Write at least 3 characters.", you: "You", staff: "Tecsecure", brand: "Tecsecure support", staffRole: "Staff" }
+  uz: { list: "Suhbatlar", newChat: "Yangi suhbat", newTitle: "Yangi suhbat", back: "Suhbatlar", placeholder: "Xabar yozing…", send: "Yuborish", sending: "yuborilmoqda…", retry: "Qayta yuborish", failed: "Yuborilmadi", today: "Bugun", yesterday: "Kecha", none: "Hali suhbat yo‘q. Savolingizni yozing.", loading: "Yuklanmoqda…", closed: "Suhbat yopilgan; yozsangiz qayta ochiladi.", unread: (n: number) => `${n} ta yangi`, you: "Siz", staff: "Tecsecure", brand: "Tecsecure yordam", staffRole: "Xodim" },
+  ru: { list: "Диалоги", newChat: "Новый диалог", newTitle: "Новый диалог", back: "Диалоги", placeholder: "Напишите сообщение…", send: "Отправить", sending: "отправляется…", retry: "Отправить снова", failed: "Не отправлено", today: "Сегодня", yesterday: "Вчера", none: "Диалогов пока нет. Напишите свой вопрос.", loading: "Загрузка…", closed: "Диалог закрыт; если напишете, он откроется снова.", unread: (n: number) => `новых: ${n}`, you: "Вы", staff: "Tecsecure", brand: "Поддержка Tecsecure", staffRole: "Сотрудник" },
+  en: { list: "Conversations", newChat: "New conversation", newTitle: "New conversation", back: "Conversations", placeholder: "Write a message…", send: "Send", sending: "sending…", retry: "Send again", failed: "Not sent", today: "Today", yesterday: "Yesterday", none: "No conversations yet. Write your question.", loading: "Loading…", closed: "This conversation is closed; writing opens it again.", unread: (n: number) => `${n} new`, you: "You", staff: "Tecsecure", brand: "Tecsecure support", staffRole: "Staff" }
 } as const;
 
 type Message = { id: string; fromStaff: boolean; body: string; mediaId?: string | null; createdAt: string; state?: "sending" | "failed" };
@@ -46,6 +48,12 @@ export function ChatView({ scope = "panel" }: { scope?: "panel" | "page" }) {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const thread = useRef<HTMLOListElement>(null);
+  // Sends go out one at a time, to the conversation in the ref (the one a first send just created, too).
+  const queue = useRef(serialQueue());
+  const target = useRef<string | null>(null);
+  useEffect(() => { target.current = selected && selected !== "new" ? selected : null; }, [selected]);
+  const listRef = useRef<Conversation[] | null>(null);
+  useEffect(() => { listRef.current = conversations; }, [conversations]);
   const input = useRef<HTMLTextAreaElement>(null);
 
   const load = useCallback(async () => {
@@ -64,6 +72,28 @@ export function ChatView({ scope = "panel" }: { scope?: "panel" | "page" }) {
   }, [load]);
 
   const open = conversations?.find(item => item.id === selected) ?? null;
+  const openId = open?.id ?? null;
+
+  // While a conversation is open, only its newer messages are asked for (see useChatPoll for the pace).
+  const poll = useCallback(async () => {
+    if (!openId) return false;
+    // Every message in the list came from the server (own sends are reloaded), so its newest is a safe cursor;
+    // a few seconds of overlap keeps a reply saved at the same moment from being skipped.
+    const current = listRef.current?.find(item => item.id === openId);
+    const after = pollCursor(current?.messages ?? []);
+    const response = await fetch(`/api/portal/messages/${openId}${after ? `?after=${encodeURIComponent(after)}` : ""}`, { cache: "no-store" });
+    if (!response.ok) return false;
+    const data = await response.json() as { status: string; messages: Message[] };
+    const { added } = mergeNew(current?.messages ?? [], data.messages);
+    if (!added.length) return false;
+    setConversations(list => list?.map(item => {
+      if (item.id !== openId) return item;
+      const merged = mergeNew(item.messages, added);
+      return { ...item, status: data.status, messages: merged.messages, unread: item.unread + merged.added.filter(message => message.fromStaff).length };
+    }) ?? list);
+    return true;
+  }, [openId]);
+  useChatPoll(Boolean(openId), poll);
 
   useEffect(() => {
     if (open && open.unread > 0) void fetch(`/api/portal/messages/${open.id}`, { method: "PATCH" }).then(() => load()).catch(() => {});
@@ -85,9 +115,13 @@ export function ChatView({ scope = "panel" }: { scope?: "panel" | "page" }) {
     element.style.height = `${Math.min(element.scrollHeight, line * 4 + 16)}px`;
   }, [text]);
 
-  async function deliver(body: string, localId: string) {
-    const target = selected === "new" || !selected ? null : selected;
-    const response = await fetch(target ? `/api/portal/messages/${target}` : "/api/portal/messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: body }) }).catch(() => null);
+  function deliver(body: string, localId: string) {
+    return queue.current(() => post(body, localId));
+  }
+
+  async function post(body: string, localId: string) {
+    const to = target.current;
+    const response = await fetch(to ? `/api/portal/messages/${to}` : "/api/portal/messages", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: body }) }).catch(() => null);
     if (!response?.ok) {
       const data = await response?.json().catch(() => ({})) ?? {};
       setPending(list => list.map(item => item.id === localId ? { ...item, state: "failed" } : item));
@@ -96,13 +130,12 @@ export function ChatView({ scope = "panel" }: { scope?: "panel" | "page" }) {
     }
     const list = await load();
     setPending(current => current.filter(item => item.id !== localId));
-    if (!target && list[0]) setSelected(list[0].id);
+    if (!to && list[0]) { target.current = list[0].id; setSelected(list[0].id); }
   }
 
   function send() {
     const body = text.trim();
     if (!body) return;
-    if (selected === "new" && body.length < 3) { setError(w.tooShort); return; }
     setError("");
     const localId = `local-${Date.now()}`;
     setPending(list => [...list, { id: localId, fromStaff: false, body, createdAt: new Date().toISOString(), state: "sending" }]);
@@ -135,8 +168,8 @@ export function ChatView({ scope = "panel" }: { scope?: "panel" | "page" }) {
       <span className="chat-title"><strong>{w.brand}</strong><small className="muted">{open ? open.subject : w.newTitle}</small></span>
       {open && <button type="button" className="button ghost small" onClick={() => { setSelected("new"); setPending([]); }} aria-label={w.newChat} title={w.newChat}><UiIcon name="plus" size={16} /></button>}
     </div>
-    <ol className="chat-thread" ref={thread}>
-      {shown.length === 0 && <li className="chat-hint muted">{w.start}</li>}
+    <ol className="chat-thread" ref={thread} aria-live="polite">
+      {shown.length === 0 && <ChatGreeting onPick={(question) => { setText(question); input.current?.focus(); }} />}
       {shown.map((message, index) => {
         const newDay = index === 0 || dayKey(shown[index - 1].createdAt) !== dayKey(message.createdAt);
         return <li key={message.id} className="chat-item">

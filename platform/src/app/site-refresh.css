@@ -1,0 +1,179 @@
+/* ---------- Catalog: plain filter column, currency beside sort, bottom sheet on phones ---------- */
+#app-shell .shop-page .shop-heading { margin-block: 0 12px; }
+#app-shell .shop-page .shop-layout { grid-template-columns: 232px minmax(0, 1fr); gap: 28px; }
+#app-shell .shop-page .shop-filters { position: static; max-height: none; overflow: visible; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#app-shell .shop-page .shop-filters::before, #app-shell .shop-page .shop-filters::after { content: none; }
+#app-shell .shop-filters-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+#app-shell .shop-filters-head h2 { margin: 0; font-size: 1rem; }
+#app-shell .shop-filters-close, #app-shell .shop-filters-backdrop { display: none; }
+#app-shell .shop-catlist { margin: 0 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+#app-shell .shop-catlist h3 { margin: 0 0 6px; color: var(--muted); font-size: .8rem; font-weight: 600; }
+#app-shell .shop-catlist ul { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+#app-shell .shop-catlist a { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 6px 10px; border-radius: 9px; color: var(--text); font-size: .9rem; line-height: 1.3; text-decoration: none; }
+#app-shell .shop-catlist a:hover { background: var(--surface-2); }
+#app-shell .shop-catlist a.is-active { background: color-mix(in srgb, var(--accent) 13%, transparent); font-weight: 650; }
+#app-shell .shop-catlist small { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+#app-shell .shop-catlist details { margin-top: 2px; }
+#app-shell .shop-catlist summary { padding: 6px 10px; border: 0; color: var(--accent); font-size: .86rem; font-weight: 600; cursor: pointer; list-style: none; }
+#app-shell .shop-catlist summary::-webkit-details-marker { display: none; }
+#app-shell .shop-catlist details[open] summary { display: none; }
+#app-shell .shop-results-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+#app-shell .shop-results-tools .currency-selector { display: flex; width: auto; align-items: center; gap: 8px; margin: 0; }
+#app-shell .shop-results-tools .currency-selector label { display: flex; align-items: center; gap: 8px; font-size: .84rem; }
+#app-shell .shop-results-tools .currency-selector select { min-height: 38px; }
+#app-shell .shop-results-tools .currency-selector small { max-width: 11ch; color: var(--muted); font-size: .68rem; line-height: 1.25; text-align: left; }
+@media (min-width: 901px) {
+  #app-shell .shop-page .shop-category-row { display: none; }
+}
+@media (max-width: 900px) {
+  #app-shell .shop-page .shop-layout { grid-template-columns: 1fr; gap: 10px; }
+  #app-shell .shop-page .shop-category-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+  #app-shell .shop-page .shop-category-row .shop-cats { display: flex; flex: 1 1 auto; flex-wrap: nowrap; min-width: 0; margin: 0; padding: 2px 0; overflow-x: auto; scrollbar-width: none; }
+  #app-shell .shop-page .shop-category-row .shop-cats::-webkit-scrollbar { display: none; }
+  #app-shell .shop-page .shop-category-row .shop-chip { flex: 0 0 auto; min-height: 38px; white-space: nowrap; }
+  #app-shell .shop-page .shop-filters-toggle { flex: 0 0 auto; width: auto; min-height: 38px; }
+  #app-shell .shop-page .shop-catlist { display: none; }
+  #app-shell .shop-page .shop-filters[data-open="true"] { position: fixed; inset: auto 0 0; z-index: 80; display: block; max-height: 86dvh; overflow-y: auto; padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; background: var(--bg); box-shadow: 0 -18px 40px -20px #0006; }
+  #app-shell .shop-page .shop-filters[data-open="true"] .shop-filters-close { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--surface-2); color: var(--text); font-size: 1.4rem; cursor: pointer; }
+  #app-shell .shop-page .shop-filters-backdrop { position: fixed; inset: 0; z-index: 79; display: block; background: #0008; }
+  #app-shell .shop-results-tools { width: 100%; justify-content: space-between; }
+}
+
+/* ---------- Home: plain section heads ---------- */
+#app-shell .home-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+#app-shell .home-page .home-head h2, #app-shell .home-how h2, #app-shell .home-trust h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.15; letter-spacing: -.02em; }
+#app-shell .home-head-link { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; color: var(--accent); font-weight: 600; white-space: nowrap; text-decoration: none; }
+#app-shell .home-head-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+#app-shell .home-head-note { max-width: 62ch; margin: -8px 0 16px; color: var(--muted); }
+
+/* ---------- Home: main services (call block + price list; phones: call row + small cards) ---------- */
+#app-shell .home-svc { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; align-items: start; }
+#app-shell .home-svc.no-call { grid-template-columns: minmax(0, 1fr); }
+#app-shell .home-svc-call { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; min-height: 100%; padding: 22px; border-radius: 16px; background: #12305c; color: #fff; }
+#app-shell .home-svc-call h3 { margin: 0 0 6px; color: #fff; font-size: 1.35rem; line-height: 1.2; }
+#app-shell .home-svc-call p { margin: 0; color: #cfdcf2; font-size: .95rem; }
+#app-shell .home-svc-call-price, #app-shell .home-svc-call-price .service-price { color: #fff; font-size: 1.2rem; font-weight: 700; }
+#app-shell .home-svc-call-price .service-price.is-quote { color: #cfdcf2; font-size: 1rem; font-weight: 500; }
+#app-shell .home-svc-call .button:not(#svc-plain) { justify-content: center; min-height: 44px; border: 0; border-radius: 12px; background: #fff; background-image: none; color: #12305c; box-shadow: none; text-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#app-shell .home-svc-call .button:not(#svc-plain)::before, #app-shell .home-svc-call .button:not(#svc-plain)::after { content: none; }
+#app-shell .home-svc-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-content: start; margin: 0; padding: 0; list-style: none; }
+#app-shell .home-svc-list li { display: flex; align-items: center; gap: 12px; min-height: 64px; border-bottom: 1px solid var(--line); }
+#app-shell .home-svc-list a { flex: 1; min-width: 0; padding-block: 10px; color: var(--text); font-weight: 600; line-height: 1.25; text-decoration: none; }
+#app-shell .home-svc-list a:hover { color: var(--accent); }
+#app-shell .home-svc-price { color: var(--muted); font-size: .92rem; white-space: nowrap; }
+#app-shell .home-svc-price .service-price { color: var(--muted); font-weight: 500; }
+#app-shell .home-svc-list .service-add-compact { flex: none; position: relative; width: 36px; height: 36px; }
+#app-shell .home-svc-list .service-add-compact::before, #app-shell .home-svc-mini .service-add-compact::before { content: ""; position: absolute; inset: -4px; }
+#app-shell .home-svc-mini { display: none; }
+:root[data-theme="dark"] #app-shell .home-svc-call { background: #16345f; }
+@media (min-width: 640px) and (max-width: 1023px) {
+  #app-shell .home-svc { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #app-shell .home-svc-call { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; min-height: 0; padding: 16px 18px; }
+}
+@media (max-width: 639px) {
+  #app-shell .home-svc { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #app-shell .home-svc-call { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; min-height: 0; padding: 12px 14px; border-radius: 14px; }
+  #app-shell .home-svc-call-text { grid-column: 1; }
+  #app-shell .home-svc-call h3 { margin: 0; font-size: 1.02rem; }
+  #app-shell .home-svc-call p { display: none; }
+  #app-shell .home-svc-call-price, #app-shell .home-svc-call-price .service-price { grid-column: 1; font-size: .88rem; font-weight: 500; }
+  #app-shell .home-svc-call .button { grid-column: 2; grid-row: 1 / span 2; padding-inline: 16px; }
+  #app-shell .home-svc-list { display: none; }
+  #app-shell .home-svc-mini { display: block; }
+}
+
+/* ---------- Home: how we work ---------- */
+#app-shell .home-how-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px; }
+#app-shell .home-how-steps { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--text); }
+#app-shell .home-how-steps li { display: grid; grid-template-columns: 36px 190px minmax(0, 1fr); align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); }
+#app-shell .home-how-steps span { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+#app-shell .home-how-steps strong { font-size: 1.15rem; }
+#app-shell .home-how-steps p { margin: 0; color: var(--muted); }
+@media (max-width: 760px) {
+  #app-shell .home-how-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  #app-shell .home-how-steps li { grid-template-columns: 28px minmax(0, 1fr); padding: 12px 0; }
+  #app-shell .home-how-steps p { grid-column: 2; margin-top: 2px; }
+}
+
+/* ---------- Home: in numbers (no boxes; the first figure large in the accent colour) ---------- */
+#app-shell .home-figures { display: grid; grid-template-columns: 1.6fr repeat(calc(var(--n, 3) - 1), minmax(0, 1fr)); align-items: end; margin: 16px 0 0; border-top: 1px solid var(--text); }
+#app-shell .home-figures[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+#app-shell .home-figures[data-count="2"] { --n: 2; }
+#app-shell .home-figures[data-count="4"] { --n: 4; }
+#app-shell .home-figures > div { min-width: 0; padding: 16px 20px 0 0; }
+#app-shell .home-figures dt { font-size: clamp(2.4rem, 5vw, 3.6rem); font-weight: 750; line-height: .95; letter-spacing: -.05em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#app-shell .home-figures > div:first-child dt { color: var(--accent); font-size: clamp(4rem, 9vw, 6.4rem); }
+#app-shell .home-figures dd { margin: 8px 0 0; color: var(--muted); }
+#app-shell .home-figure-line { margin: 20px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+@media (max-width: 760px) {
+  #app-shell .home-figures, #app-shell .home-figures[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #app-shell .home-figures > div:first-child { grid-column: 1 / -1; }
+  #app-shell .home-figures dt { font-size: 2.6rem; }
+  #app-shell .home-figures > div:first-child dt { font-size: 4.6rem; }
+}
+
+/* ---------- First-purchase coupon: paper part + yellow stub (the only place this yellow is used) ---------- */
+#app-shell .promo-coupon { --paper: #fbfdff; --sun: #ffd23f; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; width: min(100% - 32px, 1200px); min-height: 72px; margin: 12px auto 4px; color: var(--text); filter: drop-shadow(0 1px 1px #17243826); }
+#app-shell .page-shell .promo-coupon { width: 100%; margin: 0 0 16px; }
+:root[data-theme="dark"] #app-shell .promo-coupon { --paper: #1c2636; filter: drop-shadow(0 1px 1px #0008); }
+#app-shell .promo-coupon-off { display: flex; align-items: center; padding: 10px 0 10px 20px; border-radius: 12px 0 0 12px; background: var(--paper); font-size: 2.4rem; font-weight: 800; letter-spacing: -.05em; line-height: 1; white-space: nowrap; }
+#app-shell .promo-coupon-what { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 10px 20px 10px 16px; background: var(--paper); -webkit-mask: radial-gradient(circle 8px at 100% 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 100% 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 8px at 100% 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 100% 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
+#app-shell .promo-coupon-what strong { font-size: 1.05rem; line-height: 1.3; }
+#app-shell .promo-coupon-what small { color: var(--muted); font-size: .86rem; }
+#app-shell .promo-coupon-what button { position: relative; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#app-shell .promo-coupon-what button::after { content: ""; position: absolute; inset: -12px -8px; }
+#app-shell .promo-coupon-stub { display: grid; place-content: center; gap: 2px; min-width: 120px; padding: 8px 22px; border: 0; border-left: 2px dashed #17243855; border-radius: 0 12px 12px 0; background: var(--sun); color: #1a1500; font: inherit; text-align: center; cursor: pointer; -webkit-mask: radial-gradient(circle 8px at 0 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 0 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 8px at 0 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 8px at 0 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
+#app-shell .promo-coupon-stub b { font: 700 1.2rem/1.2 ui-monospace, Consolas, monospace; letter-spacing: .06em; }
+#app-shell .promo-coupon-stub small { font-size: .78rem; }
+#app-shell .promo-coupon-stub:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) {
+  #app-shell .promo-coupon { min-height: 64px; }
+  #app-shell .promo-coupon-off { padding-left: 14px; font-size: 1.75rem; }
+  #app-shell .promo-coupon-what { padding: 8px 10px; }
+  #app-shell .promo-coupon-what strong { font-size: .92rem; }
+  #app-shell .promo-coupon-what small { font-size: .78rem; }
+  #app-shell .promo-coupon-stub { min-width: 0; padding: 8px 12px; }
+  #app-shell .promo-coupon-stub b { font-size: .98rem; }
+}
+
+/* ---------- Site chat window: 380×560 in the corner (≥640px), full screen on a phone ---------- */
+#app-shell .chat-window { position: fixed; right: 24px; bottom: 84px; z-index: 70; display: flex; flex-direction: column; width: 380px; height: min(560px, calc(100dvh - 110px)); overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); box-shadow: 0 18px 50px -12px #17243870; outline: none; }
+#app-shell:has(.shop-cart-fab) .chat-window { bottom: 148px; height: min(560px, calc(100dvh - 174px)); }
+#app-shell .chat-window-head { display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+#app-shell .chat-window-head strong { flex: 1; font-size: 1rem; }
+#app-shell .chat-window-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--text); cursor: pointer; }
+#app-shell .chat-window-icon:hover { background: var(--surface-2); }
+#app-shell .chat-window-icon:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#app-shell .chat-window-body { display: flex; flex: 1; min-height: 0; flex-direction: column; padding: 12px; }
+#app-shell .chat-window .chat { flex: 1; min-height: 0; }
+#app-shell .chat-window .chat-thread { max-height: none; min-height: 0; }
+#app-shell .chat-greeting { gap: 8px; }
+#app-shell .chat-quick { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+#app-shell .chat-quick button { min-height: 40px; padding: 8px 13px; border: 1px solid var(--accent); border-radius: 16px; background: none; color: var(--accent); font: inherit; font-size: .92rem; cursor: pointer; }
+#app-shell .chat-phone-ask form { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: .92rem; }
+#app-shell .chat-phone-ask p { margin: 0; }
+#app-shell .chat-phone-ask form > div { display: flex; gap: 8px; }
+#app-shell .chat-phone-ask input { flex: 1; min-width: 0; min-height: 44px; }
+#app-shell .chat-phone-ask .button { min-height: 44px; }
+#app-shell .chat-loading { margin: auto; }
+@media (max-width: 639px) {
+  #app-shell .chat-window, #app-shell:has(.shop-cart-fab) .chat-window { inset: 0 auto auto 0; z-index: 90; width: 100vw; height: var(--chat-vh, 100dvh); border: 0; border-radius: 0; box-shadow: none; }
+}
+/* The composer box is the field; the text area inside it stays plain (beats the global field well). */
+#app-shell .chat-composer textarea:not(#chat-plain) { border: 0; background: transparent; box-shadow: none; }
+@media (max-width: 640px) {
+  #app-shell .shop-results-tools .currency-selector label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #app-shell .shop-results-tools { flex-wrap: nowrap; gap: 8px; }
+  #app-shell .shop-results-tools .shop-sort > span { display: none; }
+}
+/* Own messages: a flat accent bubble with white text (the old mix with the glass gradient was dropped by the browser). */
+#app-shell .chat-bubble.from-me { border: 0; background: #0b5fb8; color: #fff; }
+#app-shell .chat-bubble.from-me small { opacity: .85; }
+:root[data-theme="dark"] #app-shell .chat-bubble.from-me { background: #1d64b0; color: #fff; }
+/* The phone field in the chat: a plain field and a flat button, no wells or shadows. */
+#app-shell .chat-phone-ask input:not(#chat-plain) { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); box-shadow: none; font: inherit; }
+#app-shell .chat-phone-ask input:not(#chat-plain):focus-visible { border-color: var(--accent); outline: 2px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 1px; box-shadow: none; }
+#app-shell .chat-phone-ask .button:not(#chat-plain) { min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 10px; background: none; background-image: none; color: var(--accent); box-shadow: none; text-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#app-shell .chat-phone-ask .button:not(#chat-plain)::before, #app-shell .chat-phone-ask .button:not(#chat-plain)::after { content: none; }
+#app-shell .chat-phone-ask .button:not(#chat-plain) { border-color: #0b5fb8; color: #0b5fb8; }
+:root[data-theme="dark"] #app-shell .chat-phone-ask .button:not(#chat-plain) { border-color: #89c8ff; color: #89c8ff; }

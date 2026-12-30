@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { useLearningText } from "@/components/learning-shared";
 import { examPriceFor, labPriceFor } from "@/lib/practice-perks";
 import { formatDate } from "@/lib/format";
@@ -11,7 +12,7 @@ type HubExam = { slug: string; title: string; summary: string; feeTec: number; m
 type HubCert = { code: string; title: string; scorePercent: number; issuedAt: string };
 export type PracticeHubView = "overview" | "labs" | "exams";
 
-export function PracticeHub({ view, tecBalance, planKey, labs, exams, certificates, moduleTitle }: { view: PracticeHubView; tecBalance: number; planKey: string | null; labs: HubLab[]; exams: HubExam[]; certificates: HubCert[]; moduleTitle?: string }) {
+export function PracticeHub({ view, tecBalance, planKey, labs, exams, certificates, moduleTitle, filter }: { view: PracticeHubView; tecBalance: number; planKey: string | null; labs: HubLab[]; exams: HubExam[]; certificates: HubCert[]; moduleTitle?: string; filter?: ReactNode }) {
   const { tx } = useLearningText();
   const title = view === "labs" ? tx.practiceLabsTitle : view === "exams" ? tx.practiceExamsTitle : tx.practiceOverviewTitle;
   const intro = view === "labs" ? tx.practiceLabsIntro : view === "exams" ? tx.practiceExamsIntro : tx.practiceOverviewIntro;
@@ -25,6 +26,7 @@ export function PracticeHub({ view, tecBalance, planKey, labs, exams, certificat
       </div>
       <div className="practice-balance"><span>TEC balansi</span><strong>{tecBalance}</strong><small>{planKey ? `Reja: ${planKey}` : "Reja yo‘q"}</small><Link href="/store" className="button secondary">TEC olish</Link></div>
     </header>
+    {filter}
     <p className="practice-honest">Laboratoriyalar — dalil tahlili mashqlari (log, skan, konfiguratsiya), jonli virtual mashina emas. Sertifikat — Tecsecure kursini tugatganingizni tasdiqlaydi, ish kafolati emas.</p>
 
     {view !== "overview" && <p><Link className="button secondary" href="/learning">{tx.practiceBackToCatalog}</Link></p>}
@@ -46,6 +48,8 @@ export function PracticeHub({ view, tecBalance, planKey, labs, exams, certificat
 
     {view === "labs" && <>
     <h2>{moduleTitle ? `${tx.catalogLabs} · ${moduleTitle}` : tx.catalogLabs}</h2>
+    {/* Exams were reachable only from the old practice overview; the labs view links to them now. */}
+    {exams.length > 0 && <p className="practice-exams-link"><Link href="/learning/practice/exams">{tx.practiceOpenExams}</Link> · {exams.length} · {tx.catalogExams.toLowerCase()}</p>}
     {labs.length === 0 && <p className="muted">{tx.labsEmpty}</p>}
     <div className="practice-grid">
       {labs.map((lab) => {

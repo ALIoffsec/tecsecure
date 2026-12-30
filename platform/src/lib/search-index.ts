@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { isPreviewMode } from "@/lib/preview-mode";
 import { getPublishedLearningDocuments } from "@/lib/learning-content";
 import { serviceJourneys } from "@/lib/service-journeys";
-import { siteCopy } from "@/lib/site-copy";
+import { searchPages } from "@/lib/search-pages";
 import type { Locale } from "@/lib/messages";
 import { completionsFor, prepareSearchDocument, scoreSearchDocument, searchTokens, type PreparedSearchDocument } from "@/lib/search-text";
 
@@ -80,15 +80,7 @@ async function buildIndex(locale: Locale): Promise<IndexedItem[]> {
     }
   }
   for (const need of serviceJourneys[locale]) add({ id: `need:${need.id}`, group: "service", title: need.title, subtitle: short(need.summary), href: `/services#need-${need.id}` }, "", `${need.summary} ${need.scope} ${need.prepare}`);
-  const menu = siteCopy[locale].menu;
-  const seen = new Set<string>();
-  for (const group of [menu.services, menu.learning, menu.shop, menu.company, menu.legal]) {
-    for (const link of group.links) {
-      if (seen.has(link.href)) continue;
-      seen.add(link.href);
-      add({ id: `page:${link.href}`, group: "page", title: link.title, subtitle: link.hint, href: link.href }, group.title);
-    }
-  }
+  for (const page of searchPages(locale)) add({ id: `page:${page.href}`, group: "page", title: page.title, subtitle: page.hint, href: page.href }, page.group, "");
   return items;
 }
 

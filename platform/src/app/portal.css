@@ -241,8 +241,6 @@ html[data-tma="customer"] #app-shell .cab-back { display: none; }
 #app-shell:has(.shop-cart-fab) .help-fab { bottom: 88px; }
 #app-shell .help-fab-count { position: absolute; top: -6px; right: -4px; min-width: 20px; padding: 1px 5px; border-radius: 999px; background: var(--accent); color: #04121b; font-size: .72rem; font-weight: 800; text-align: center; }
 #app-shell .help-header-button { display: none; }
-#app-shell .help-contacts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-#app-shell .help-contacts .button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }
 html[data-tma] #app-shell :is(.help-fab, .help-header-button) { display: none; }
 
 /* Chat (help panel and "Xabarlarim"): bubbles, day lines, a composer pinned to the bottom of the thread */
@@ -268,7 +266,6 @@ html[data-tma] #app-shell :is(.help-fab, .help-header-button) { display: none; }
 #app-shell .chat-bubble.from-staff { align-self: flex-start; border-bottom-left-radius: 6px; background: var(--glass-control); border: 1px solid var(--glass-edge); }
 #app-shell .chat-bubble.is-failed { border-color: #ff8a8a; }
 #app-shell .chat-retry { align-self: flex-end; font-size: .8rem; }
-#app-shell .chat-hint { align-self: center; padding: 16px; text-align: center; }
 #app-shell .chat-note { margin: 0; }
 #app-shell .chat-composer { position: sticky; bottom: 0; display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 14px; border: .5px solid var(--glass-edge); border-radius: 24px; background: var(--glass-overlay); box-shadow: inset 0 1px 0 #ffffff40; -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); }
 #app-shell .chat-composer textarea { flex: 1; min-height: 36px; padding: 8px 0; border: 0; resize: none; background: transparent; color: var(--text); line-height: 1.4; font-size: 16px; box-shadow: none; outline: none; }
@@ -276,13 +273,6 @@ html[data-tma] #app-shell :is(.help-fab, .help-header-button) { display: none; }
 #app-shell .chat-send { display: grid; place-items: center; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; transition: transform 200ms cubic-bezier(.32, .72, 0, 1), opacity 160ms; }
 #app-shell .chat-send:disabled { opacity: .45; }
 #app-shell .chat-send:active { transform: scale(.94); }
-@media (max-width: 900px) {
-  /* The help chat is a full-screen sheet on a phone; its height follows the visible area when the keyboard opens. */
-  #app-shell dialog.help-dialog { width: 100vw; max-width: none; height: var(--chat-vh, 100dvh); max-height: none; margin: 0; inset: 0 auto auto 0; border-radius: 0; display: flex; flex-direction: column; }
-  #app-shell dialog.help-dialog:not([open]) { display: none; }
-  #app-shell dialog.help-dialog .chat { flex: 1; }
-  #app-shell dialog.help-dialog .chat-thread { max-height: none; }
-}
 @media (max-width: 900px) {
   #app-shell .help-fab { display: none; }
   #app-shell .help-header-button { display: inline-grid; place-items: center; }

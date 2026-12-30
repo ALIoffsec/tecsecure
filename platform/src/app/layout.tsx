@@ -14,6 +14,7 @@ import "./growth.css";
 import "./portal.css";
 import "./services-cart.css";
 import "./tma.css";
+import "./site-refresh.css";
 import { Suspense } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { NavProgress } from "@/components/nav-progress";
@@ -35,6 +36,8 @@ import { CurrencyProvider } from "@/components/currency-context";
 import { ProductCompareProvider } from "@/components/product-compare";
 import { SiteMotion } from "@/components/site-motion";
 import { HelpPanel } from "@/components/help-panel";
+import { siteContact } from "@/lib/site-contact-server";
+import { defaultContact } from "@/lib/site-contact";
 import { TelegramBridge } from "@/components/telegram-bridge";
 import { SiteChrome } from "@/components/site-chrome";
 import { siteOrigin } from "@/lib/site-origin";
@@ -67,7 +70,7 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   // One round of queries for every page: site texts, blocks, design and the learning catalogue together.
-  const [[content, siteBlocks, designSetting, layoutSetting], modules, paths] = await Promise.all([
+  const [[content, siteBlocks, designSetting, layoutSetting], modules, paths, contact] = await Promise.all([
     isPreviewMode
       ? Promise.resolve([[], [] as SiteBlockRecord[], null, null] as const)
       : Promise.all([
@@ -78,7 +81,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         prisma.siteSetting.findUnique({ where: { key: HOME_LAYOUT_KEY }, select: { value: true } })
       ]),
     getPublishedLearningDocuments("module"),
-    getPublishedLearningDocuments("path")
+    getPublishedLearningDocuments("path"),
+    // The chat's call and Telegram buttons use the numbers saved in admin (the first phone), else the defaults.
+    isPreviewMode ? Promise.resolve({ phone: defaultContact.phone, telegram: defaultContact.telegram.replace(/^@/, "") }) : siteContact()
   ]);
   const design = isSiteDesign(designSetting?.value) ? designSetting.value : "liquid";
   const footerEffect = parseHomeLayout(layoutSetting?.value).footerEffect;
@@ -111,7 +116,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
                 <Suspense fallback={null}><NavProgress /><PushSync /></Suspense>
                 <SiteChrome><SiteNav /><PageBackLink /></SiteChrome>
                 <main id="main-content" tabIndex={-1}>{children}</main>
-                <SiteChrome outsideAdmin><SiteBlocksRenderer blocks={siteBlocks} /><SiteFooter effect={footerEffect} /><HelpPanel /></SiteChrome>
+                <SiteChrome outsideAdmin><SiteBlocksRenderer blocks={siteBlocks} /><SiteFooter effect={footerEffect} /><HelpPanel contact={contact} /></SiteChrome>
                 </ProductCompareProvider>
               </LearningCatalogProvider>
             </ToastProvider>

@@ -69,7 +69,7 @@ export function AdminInboxThread({ conversation }: { conversation: Thread }) {
   return <div className="container page-shell admin-orders">
     <Link className="small text-link" href="/admin/inbox">← {w.inbox}</Link>
     <h1 className="page-title">{conversation.subject}</h1>
-    <p className="small muted">{conversation.reference} · {conversation.customerName}{phone ? <> · <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a></> : null}{conversation.customer ? ` · ${conversation.customer.email}` : ""} · {conversation.status === "CLOSED" ? w.closed : w.open}</p>
+    <p className="small muted">{conversation.reference} · {conversation.customerName}{phone ? <> · <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a>{!conversation.customer ? " (tasdiqlanmagan)" : ""}</> : null}{conversation.customer ? ` · ${conversation.customer.email}` : ""} · {conversation.status === "CLOSED" ? w.closed : w.open}</p>
     <ToastMessage message={error} variant="error" />
     <section className="panel-card">
       <ol className="admin-thread">{conversation.messages.map(item => <li key={item.id} className={item.sender === "CUSTOMER" ? "is-customer" : "is-staff"}>
