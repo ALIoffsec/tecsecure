@@ -41,6 +41,25 @@
 #app-shell .admin-product-gaps { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 #app-shell .admin-product-gaps i { padding: 0 7px; border-radius: 999px; color: var(--warning-text, #a86f00); background: color-mix(in srgb, #e0a030 16%, transparent); font-size: .68rem; font-style: normal; font-weight: 600; }
 :root[data-theme="dark"] #app-shell .admin-product-gaps i { color: #f2c66d; }
+/* Review marks: one colour per kind of problem, admin only. */
+#app-shell .admin-review-chip { --chip: #a86f00; color: var(--chip); background: color-mix(in srgb, var(--chip) 14%, transparent); border: 1px solid color-mix(in srgb, var(--chip) 30%, transparent); }
+#app-shell .admin-product-gaps i.admin-review-chip { color: var(--chip); background: color-mix(in srgb, var(--chip) 14%, transparent); }
+#app-shell .admin-review-chip.is-danger { --chip: #c62828; }
+#app-shell .admin-review-chip.is-conflict { --chip: #d4570b; }
+#app-shell .admin-review-chip.is-warning { --chip: #a86f00; }
+#app-shell .admin-review-chip.is-info { --chip: #1f6fd1; }
+#app-shell .admin-review-chip.is-supplier { --chip: #7b4fd6; }
+#app-shell .admin-review-chip.is-verified { --chip: #1f8a4c; }
+#app-shell .admin-review-chip.is-muted { --chip: #6b7280; }
+:root[data-theme="dark"] #app-shell .admin-review-chip.is-danger { --chip: #ff7a7a; }
+:root[data-theme="dark"] #app-shell .admin-review-chip.is-conflict { --chip: #ff9a55; }
+:root[data-theme="dark"] #app-shell .admin-review-chip.is-warning { --chip: #f2c66d; }
+:root[data-theme="dark"] #app-shell .admin-review-chip.is-info { --chip: #7db4ff; }
+:root[data-theme="dark"] #app-shell .admin-review-chip.is-supplier { --chip: #b99cff; }
+:root[data-theme="dark"] #app-shell .admin-review-chip.is-verified { --chip: #6fd39a; }
+:root[data-theme="dark"] #app-shell .admin-review-chip.is-muted { --chip: #a3aab5; }
+#app-shell .admin-review-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+#app-shell .admin-review-legend .admin-review-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .7rem; font-style: normal; font-weight: 600; }
 #app-shell .admin-product-facts { display: grid; gap: 1px; text-align: right; }
 #app-shell .admin-product-facts strong { font-size: .9rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #app-shell .admin-status-pill { padding: 3px 10px; border: 1px solid var(--glass-edge); border-radius: 999px; font-size: .72rem; font-weight: 650; white-space: nowrap; }

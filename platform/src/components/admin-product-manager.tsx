@@ -12,6 +12,7 @@ import { supportedCurrencies } from "@/lib/currency";
 import { formatMinor, minorToMajorInput, parseMajorPrice } from "@/lib/format";
 import type { Locale } from "@/lib/messages";
 import { formatProductDetails, parseProductDetails } from "@/lib/product-details";
+import { REVIEW_FILTERS, needsCheck, reviewChips, type ProductReview, type ReviewTone } from "@/lib/product-review";
 
 export type AdminProduct = {
   id: string; name: string; slug: string; sku: string | null; brand: string | null; model: string | null;
@@ -20,11 +21,17 @@ export type AdminProduct = {
   status: string; priceMinor: number | null; currency: string; stockStatus: string; description: string; media: unknown; translations?: unknown;
   /** Set for a shop's listing: it goes on and off the site by moderation and the seller, not from here. */
   shop?: { name: string; slug: string } | null;
+  /** Staff-only marks from the admin API; never on a public page. */
+  review?: ProductReview | null;
 };
 export type AdminCategory = { id: string; name: string; _count: { products: number } };
 
 const copy = {
   uz: {
+    reviewLegend: "Belgilar", reviewAll: "Barcha belgilar", markChecked: "Tekshirildi", markCheckedHint: "Ma’lumotni rasmiy manba bilan solishtirdingizmi? Belgi yashil «Xodim tekshirgan» bo‘ladi.",
+    chip_noPhoto: "Rasm yo‘q", chip_noPrice: "Narx yo‘q", chip_conflict: "Rasmiy ma’lumotdan farq", chip_noSpecs: "Xususiyat yo‘q", chip_noCategory: "Kategoriya yo‘q", chip_noTranslation: "Tarjima yo‘q",
+    chip_discontinued: "Ta’minotchida yo‘q", chip_supplierOnly: "Faqat ta’minotchi ma’lumoti", chip_verified: "Rasmiy manba bilan tekshirilgan", chip_staffChecked: "Xodim tekshirgan",
+    filter_conflict: "Rasmiy ma’lumotdan farqlilar", filter_supplier: "Faqat ta’minotchi ma’lumoti", filter_verified: "Rasmiy tekshirilganlar", filter_staff: "Xodim tekshirganlar", filter_discontinued: "Ta’minotchida yo‘qlar",
     add: "Mahsulot qo‘shish", search: "Nomi, brend, model yoki SKU", allStatus: "Barcha holatlar", allCategories: "Barcha kategoriyalar", attention: "Faqat to‘ldirilmaganlar",
     PUBLISHED: "Saytda", DRAFT: "Qoralama", ARCHIVED: "Arxivda", IN_STOCK: "Omborda bor", OUT_OF_STOCK: "Omborda yo‘q", ON_REQUEST: "Buyurtma asosida", UNKNOWN: "Noma’lum",
     noPhoto: "Rasm yo‘q", noPrice: "Narx yo‘q", noSpecs: "Xususiyat yo‘q", noCategory: "Kategoriya yo‘q", noResults: "Mos mahsulot topilmadi.", empty: "Hali mahsulot qo‘shilmagan.",
@@ -37,6 +44,10 @@ const copy = {
     languages: "Boshqa tillar", languagesHint: "Yuqoridagi matn o‘zbekcha. Bo‘sh qolgan maydon o‘zbekcha ko‘rinadi.", prev: "Oldingi", next: "Keyingi", loading: "Yuklanmoqda…", categories: "Kategoriyalar", newCategory: "Yangi kategoriya nomi", addCategory: "Qo‘shish", rename: "Saqlash", remove: "O‘chirish", confirmRemove: "O‘chirilsinmi", failed: "So‘rov bajarilmadi."
   },
   ru: {
+    reviewLegend: "Метки", reviewAll: "Все метки", markChecked: "Проверено", markCheckedHint: "Сверили данные с официальным источником? Метка станет зелёной «Проверено сотрудником».",
+    chip_noPhoto: "Нет фото", chip_noPrice: "Нет цены", chip_conflict: "Расходится с официальными данными", chip_noSpecs: "Нет характеристик", chip_noCategory: "Нет категории", chip_noTranslation: "Нет перевода",
+    chip_discontinued: "Нет у поставщика", chip_supplierOnly: "Только данные поставщика", chip_verified: "Сверено с официальным источником", chip_staffChecked: "Проверено сотрудником",
+    filter_conflict: "Расходятся с официальными", filter_supplier: "Только данные поставщика", filter_verified: "Сверенные официально", filter_staff: "Проверенные сотрудником", filter_discontinued: "Нет у поставщика",
     add: "Добавить товар", search: "Название, бренд, модель или SKU", allStatus: "Все статусы", allCategories: "Все категории", attention: "Только незаполненные",
     PUBLISHED: "На сайте", DRAFT: "Черновик", ARCHIVED: "В архиве", IN_STOCK: "В наличии", OUT_OF_STOCK: "Нет в наличии", ON_REQUEST: "Под заказ", UNKNOWN: "Неизвестно",
     noPhoto: "Нет фото", noPrice: "Нет цены", noSpecs: "Нет характеристик", noCategory: "Нет категории", noResults: "Подходящих товаров нет.", empty: "Товары ещё не добавлены.",
@@ -49,6 +60,10 @@ const copy = {
     languages: "Другие языки", languagesHint: "Текст выше на узбекском. Пустое поле покажется на узбекском.", prev: "Назад", next: "Далее", loading: "Загрузка…", categories: "Категории", newCategory: "Название новой категории", addCategory: "Добавить", rename: "Сохранить", remove: "Удалить", confirmRemove: "Удалить", failed: "Запрос не выполнен."
   },
   en: {
+    reviewLegend: "Marks", reviewAll: "All marks", markChecked: "Checked", markCheckedHint: "Compared the data with an official source? The mark turns green: “Checked by staff”.",
+    chip_noPhoto: "No photo", chip_noPrice: "No price", chip_conflict: "Differs from official data", chip_noSpecs: "No specs", chip_noCategory: "No category", chip_noTranslation: "No translation",
+    chip_discontinued: "Supplier dropped it", chip_supplierOnly: "Supplier data only", chip_verified: "Checked against official source", chip_staffChecked: "Checked by staff",
+    filter_conflict: "Differ from official data", filter_supplier: "Supplier data only", filter_verified: "Officially checked", filter_staff: "Checked by staff", filter_discontinued: "Dropped by supplier",
     add: "Add product", search: "Name, brand, model or SKU", allStatus: "All statuses", allCategories: "All categories", attention: "Incomplete only",
     PUBLISHED: "Live", DRAFT: "Draft", ARCHIVED: "Archived", IN_STOCK: "In stock", OUT_OF_STOCK: "Out of stock", ON_REQUEST: "On request", UNKNOWN: "Unknown",
     noPhoto: "No photo", noPrice: "No price", noSpecs: "No specs", noCategory: "No category", noResults: "No matching products.", empty: "No products yet.",
@@ -62,6 +77,12 @@ const copy = {
   }
 } satisfies Record<Locale, Record<string, string>>;
 type Copy = typeof copy.uz;
+
+/** The colour key shown above the list, in the same order as the marks on a row. */
+const legend: [string, ReviewTone][] = [
+  ["noPhoto", "danger"], ["noPrice", "danger"], ["conflict", "conflict"], ["noSpecs", "warning"], ["noCategory", "warning"], ["noTranslation", "info"],
+  ["discontinued", "muted"], ["supplierOnly", "supplier"], ["verified", "verified"], ["staffChecked", "verified"]
+];
 
 const stockOptions = ["IN_STOCK", "ON_REQUEST", "OUT_OF_STOCK", "UNKNOWN"] as const;
 const statusOptions = ["PUBLISHED", "DRAFT", "ARCHIVED"] as const;
@@ -92,6 +113,7 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
   const [status, setStatus] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [attention, setAttention] = useState(false);
+  const [reviewFilter, setReviewFilter] = useState("");
   const [editing, setEditing] = useState<AdminProduct | "new" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -108,7 +130,7 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
 
   const reload = useCallback(() => setVersion((value) => value + 1), []);
   // A new filter starts again from the first page.
-  useEffect(() => { setPage(1); }, [query, status, categoryId, attention]);
+  useEffect(() => { setPage(1); }, [query, status, categoryId, attention, reviewFilter]);
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
@@ -118,6 +140,7 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
       if (status) params.set("status", status);
       if (categoryId) params.set("categoryId", categoryId);
       if (attention) params.set("attention", "1");
+      if (reviewFilter) params.set("review", reviewFilter);
       try {
         const response = await fetch(`/api/admin/products?${params}`, { signal: controller.signal });
         const result = await response.json();
@@ -133,7 +156,7 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
       setLoading(false);
     }, query ? 300 : 0);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [query, status, categoryId, attention, page, version, failedText]);
+  }, [query, status, categoryId, attention, reviewFilter, page, version, failedText]);
 
   function goToPage(next: number) {
     setPage(next);
@@ -155,6 +178,16 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
     finally { setBusyId(""); }
   }
 
+  async function markChecked(product: AdminProduct) {
+    setBusyId(product.id); setError(""); setNotice("");
+    try {
+      await send("/api/admin/products/review", "POST", { id: product.id, action: "checked" });
+      setNotice(c.saved);
+      reload();
+    } catch (issue) { setError(issue instanceof Error && issue.message ? issue.message : c.failed); }
+    finally { setBusyId(""); }
+  }
+
   return <section className="panel-card admin-panel-section active admin-products">
     <ToastMessage message={error || notice} variant={error ? "error" : "success"} />
     <div className="admin-products-head">
@@ -171,8 +204,15 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
         <option value="">{c.allCategories}</option>
         {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
       </select>
+      <select aria-label={c.reviewLegend} value={reviewFilter} onChange={(event) => setReviewFilter(event.target.value)}>
+        <option value="">{c.reviewAll}</option>
+        {REVIEW_FILTERS.map((value) => <option key={value} value={value}>{c[`filter_${value}` as keyof Copy]}</option>)}
+      </select>
       <label className="admin-products-toggle"><input type="checkbox" checked={attention} onChange={(event) => setAttention(event.target.checked)} /> {c.attention}</label>
     </div>
+    <ul className="admin-review-legend" aria-label={c.reviewLegend}>
+      {legend.map(([key, tone]) => <li key={key}><i className={`admin-review-chip is-${tone}`}>{c[`chip_${key}` as keyof Copy]}</i></li>)}
+    </ul>
 
     {loading && products.length === 0
       ? <div className="empty-state" role="status">{c.loading}</div>
@@ -180,7 +220,7 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
       ? <div className="empty-state">{query || status || categoryId || attention ? c.noResults : c.empty}</div>
       : <ul className="admin-product-list" aria-busy={loading}>{products.map((product) => {
         const ids = mediaOf(product);
-        const missing = gaps(product, c);
+        const chips = reviewChips(product, product.review);
         return <li className="admin-product-row" key={product.id}>
           <div className="admin-product-thumb">
             {/* Admin thumbnails need no optimizer: staff may be reviewing just-uploaded originals. */}
@@ -190,7 +230,7 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
             <strong>{product.name}</strong>
             <span className="small muted">{[product.brand, product.model, product.sku, product.category?.name].filter(Boolean).join(" · ") || "—"}</span>
             {product.shop && <span className="small muted" title={c.sellerHint}>{c.seller}: <Link href={`/s/${product.shop.slug}`} target="_blank">{product.shop.name}</Link></span>}
-            {missing.length > 0 && <span className="admin-product-gaps">{missing.map((item) => <i key={item}>{item}</i>)}</span>}
+            {chips.length > 0 && <span className="admin-product-gaps">{chips.map((chip) => <i key={chip.key} className={`admin-review-chip is-${chip.tone}`} title={chip.detail}>{c[`chip_${chip.key}` as keyof Copy]}{chip.detail ? `: ${chip.detail}` : ""}</i>)}</span>}
           </div>
           <div className="admin-product-facts">
             <strong>{product.priceMinor === null ? "—" : formatMinor(product.priceMinor, product.currency, locale)}</strong>
@@ -199,6 +239,7 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
           <span className={`admin-status-pill is-${product.status.toLowerCase()}`}>{c[product.status as keyof Copy] ?? product.status}</span>
           <div className="admin-product-actions">
             <button className="button secondary small" type="button" onClick={() => setEditing(product)}>{c.edit}</button>
+            {needsCheck(product.review) && <button className="button ghost small" type="button" title={c.markCheckedHint} disabled={busyId === product.id} onClick={() => void markChecked(product)}>✓ {c.markChecked}</button>}
             {product.status === "PUBLISHED" && <Link className="button ghost small" href={`/products/${product.slug}`} target="_blank">{c.view}</Link>}
             {product.status === "DRAFT" && !product.shop && <button className="button ghost small" type="button" disabled={busyId === product.id} onClick={() => void quickUpdate(product, "PUBLISHED")}>{c.publish}</button>}
             {product.status === "PUBLISHED" && !product.shop && <button className="button ghost small" type="button" disabled={busyId === product.id} onClick={() => void quickUpdate(product, "DRAFT")}>{c.unpublish}</button>}

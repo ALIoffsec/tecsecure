@@ -1,6 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { isResponse, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { REVIEW_FILTERS, matchesReviewFilter, type ReviewFilter } from "@/lib/product-review";
+import { loadProductReviews } from "@/lib/product-review-server";
 
 export const runtime = "nodejs";
 
@@ -15,10 +17,16 @@ export async function GET(request: Request) {
   const status = params.get("status");
   const categoryId = params.get("categoryId");
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
+  const reviews = await loadProductReviews();
+  const reviewFilter = params.get("review");
+  const reviewIds = reviewFilter && (REVIEW_FILTERS as readonly string[]).includes(reviewFilter)
+    ? Object.entries(reviews).filter(([, review]) => matchesReviewFilter(review, reviewFilter as ReviewFilter)).map(([id]) => id)
+    : null;
 
   const where: Prisma.ProductWhereInput = {
     status: status === "PUBLISHED" || status === "DRAFT" || status === "ARCHIVED" ? status : { not: "ARCHIVED" },
     ...(categoryId ? { categoryId } : {}),
+    ...(reviewIds ? { id: { in: reviewIds } } : {}),
     ...(needle ? { OR: (["name", "brand", "model", "sku"] as const).map((field) => ({ [field]: { contains: needle, mode: "insensitive" as const } })) } : {}),
     ...(params.get("attention") === "1" ? {
       AND: [{
@@ -44,5 +52,6 @@ export async function GET(request: Request) {
     }),
     prisma.product.count({ where })
   ]);
-  return Response.json({ products, total, page, pageSize: PAGE_SIZE }, { headers: { "Cache-Control": "private, no-store" } });
+  // Staff-only review marks ride along with each product; they are never stored on the product row.
+  return Response.json({ products: products.map((product) => ({ ...product, review: reviews[product.id] ?? null })), total, page, pageSize: PAGE_SIZE }, { headers: { "Cache-Control": "private, no-store" } });
 }
