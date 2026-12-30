@@ -78,3 +78,32 @@ export function isRepeatedPurchase(error: unknown): boolean {
   const target = known.meta?.target;
   return Array.isArray(target) ? target.includes("requestKey") : typeof target === "string" && target.includes("requestKey");
 }
+
+/** A number in (0, 1) from a seed and a product id: the same pair always gives the same number. */
+export function seededUnit(seed: string, id: string): number {
+  let hash = 2166136261;
+  for (const character of `${seed}:${id}`) { hash ^= character.charCodeAt(0); hash = Math.imul(hash, 16777619); }
+  // A final mix so ids that differ only at the end still land far apart.
+  hash ^= hash >>> 15; hash = Math.imul(hash, 2246822507); hash ^= hash >>> 13; hash = Math.imul(hash, 3266489909); hash ^= hash >>> 16;
+  return ((hash >>> 0) + 0.5) / 4294967296;
+}
+
+/**
+ * The shop's default "recommended" order: live top placements first (paid, then pinned, exactly as in
+ * the Top order), then everything else in a random order that favours popular products. The order is
+ * fixed by the seed, so the pages of one visit never repeat or skip a product.
+ * `ranked` is the automatic popularity ranking (sales, views, stock); a product's place in it gives it
+ * up to four times the chance of an unranked one to come early. Weighted shuffle: key = u^(1/weight).
+ */
+export function mixedOrder(placements: Placement[], ranked: string[], candidates: string[], slots: number, now: Date, seed: string): { id: string; paid: boolean }[] {
+  const inSet = new Set(candidates);
+  const head = combineTop(placements, [], slots, now).filter(item => inSet.has(item.id));
+  const taken = new Set(head.map(item => item.id));
+  const position = new Map(ranked.filter(id => inSet.has(id)).map((id, index, list) => [id, 1 - index / Math.max(1, list.length)]));
+  const tail = candidates
+    .filter(id => !taken.has(id))
+    .map(id => ({ id, key: Math.pow(seededUnit(seed, id), 1 / (1 + 3 * (position.get(id) ?? 0))) }))
+    .sort((a, b) => b.key - a.key || a.id.localeCompare(b.id))
+    .map(entry => ({ id: entry.id, paid: false }));
+  return [...head, ...tail];
+}

@@ -9,7 +9,7 @@ export async function GET(request: Request) {
     const listing = readListing(Object.fromEntries(new URL(request.url).searchParams));
     const where = await listingWhere(listing);
     const [products, total] = await Promise.all([
-      loadProductCards(where, listing.sort, (listing.page - 1) * PAGE_SIZE, PAGE_SIZE),
+      loadProductCards(where, listing.sort, (listing.page - 1) * PAGE_SIZE, PAGE_SIZE, listing.seed),
       prisma.product.count({ where })
     ]);
     return Response.json({ products, total, page: listing.page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) });

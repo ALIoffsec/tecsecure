@@ -1,5 +1,5 @@
 import { prisma } from "./prisma";
-import { combineTop, rankAutomatic, type Placement } from "./product-top";
+import { combineTop, mixedOrder, rankAutomatic, type Placement } from "./product-top";
 import { PROMOTION_KEY, parsePromotion } from "./marketplace";
 
 /**
@@ -39,6 +39,17 @@ export async function automaticTop(now = new Date()): Promise<string[]> {
 /** Paid placements whose time is over stop counting (the product's advertising mark goes with them). */
 export async function endExpiredPromotions(now = new Date()) {
   await prisma.productPromotion.updateMany({ where: { status: "ACTIVE", endsAt: { lte: now } }, data: { status: "ENDED" } }).catch(() => undefined);
+}
+
+/** The shop's default order for a set of products: top placements, then a popularity-weighted shuffle fixed by the seed. */
+export async function recommendedOrder(candidates: string[], seed: string, now = new Date()): Promise<{ id: string; paid: boolean }[]> {
+  await endExpiredPromotions(now);
+  const [placements, automatic, setting] = await Promise.all([
+    prisma.productPromotion.findMany({ where: { status: "ACTIVE", productId: { in: candidates } }, select: { productId: true, kind: true, rank: true, startsAt: true, endsAt: true, status: true } }).catch(() => [] as Placement[]),
+    automaticTop(now),
+    prisma.siteSetting.findUnique({ where: { key: PROMOTION_KEY }, select: { value: true } })
+  ]);
+  return mixedOrder(placements as Placement[], automatic, candidates, parsePromotion(setting?.value).maxSlots, now, seed);
 }
 
 /**

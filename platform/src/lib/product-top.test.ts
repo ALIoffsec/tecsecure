@@ -67,3 +67,30 @@ test("a clash on the purchase key counts as the same purchase, other errors do n
   assert.equal(isRepeatedPurchase({ code: "P2025" }), false);
   assert.equal(isRepeatedPurchase(null), false);
 });
+
+test("recommended order: top placements first, then a seeded shuffle that favours popular products", async () => {
+  const { mixedOrder, seededUnit } = await import("./product-top");
+  const now = new Date("2026-12-30T12:00:00Z");
+  const live = (productId: string, kind: "PAID" | "PINNED", rank: number | null = null) => ({ productId, kind, rank, startsAt: new Date("2026-12-01"), endsAt: null, status: "ACTIVE" });
+  const candidates = Array.from({ length: 200 }, (_, index) => `p${index}`);
+  const order = mixedOrder([live("p50", "PINNED", 1), live("p70", "PAID"), live("gone", "PAID")], ["p0", "p1", "p2"], candidates, 3, now, "seed1");
+
+  assert.deepEqual(order.slice(0, 2).map(item => item.id), ["p70", "p50"], "paid, then pinned, only products in this list");
+  assert.equal(order[0].paid, true);
+  assert.equal(order.length, candidates.length, "every product once");
+  assert.equal(new Set(order.map(item => item.id)).size, candidates.length);
+  assert.deepEqual(mixedOrder([], [], candidates, 3, now, "seed1"), mixedOrder([], [], candidates, 3, now, "seed1"), "same seed, same order");
+  assert.notDeepEqual(mixedOrder([], [], candidates, 3, now, "seed1").map(item => item.id), mixedOrder([], [], candidates, 3, now, "seed2").map(item => item.id), "another visit, another order");
+  assert.notDeepEqual(mixedOrder([], [], candidates, 3, now, "seed1").map(item => item.id), candidates, "not the plain list order");
+
+  // Over many visits the most popular product comes early far more often than an unranked one.
+  let popularEarly = 0, plainEarly = 0;
+  for (let visit = 0; visit < 300; visit++) {
+    const ids = mixedOrder([], ["p0"], candidates, 3, now, `v${visit}`).map(item => item.id);
+    if (ids.indexOf("p0") < 50) popularEarly++;
+    if (ids.indexOf("p199") < 50) plainEarly++;
+  }
+  assert.ok(popularEarly > plainEarly * 1.5, `popular ${popularEarly} vs plain ${plainEarly}`);
+  const unit = seededUnit("a", "b");
+  assert.ok(unit > 0 && unit < 1);
+});

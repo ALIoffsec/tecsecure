@@ -44,11 +44,11 @@ const MOST_PAGES_AT_ONCE = 8;
 
 export default async function ProductsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const listing = readListing(await searchParams);
-  const { sp, sort, stock, page, currency, invalidPrice, hasPriceRange, spec, current } = listing;
+  const { sp, sort, defaultSort, seed, stock, page, currency, invalidPrice, hasPriceRange, spec, current } = listing;
   const where = await listingWhere(listing);
   const firstPage = Math.max(1, page - MOST_PAGES_AT_ONCE + 1);
   const [products, total, categories, brands, currencies, categorySpecs] = await Promise.all([
-    loadProductCards(where, sort, (firstPage - 1) * PAGE_SIZE, (page - firstPage + 1) * PAGE_SIZE),
+    loadProductCards(where, sort, (firstPage - 1) * PAGE_SIZE, (page - firstPage + 1) * PAGE_SIZE, seed),
     prisma.product.count({ where }),
     prisma.productCategory.findMany({ where: { products: { some: { status: "PUBLISHED" } } }, select: { name: true, slug: true }, orderBy: { name: "asc" } }),
     prisma.product.groupBy({ by: ["brand"], where: { status: "PUBLISHED", brand: { not: null }, ...(sp.category ? { category: { slug: sp.category } } : {}) }, orderBy: { brand: "asc" } }),
@@ -97,11 +97,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       results={<section className="shop-results">
         <div className="shop-results-bar">
           <p className="shop-result-count" role="status"><S id="found" />: <strong>{total}</strong></p>
-          <ShopSortSelect value={sort} options={sortKeys.map(key => ({ value: key, href: build(current, { sort: key === "name" ? undefined : key }) }))} />
+          <ShopSortSelect value={sort} options={sortKeys.map(key => ({ value: key, href: build(current, { sort: key === defaultSort ? undefined : key }) }))} />
         </div>
         {activeFilters.length > 0 && <div className="shop-active">{activeFilters.map((filter, index) => <Link className="shop-chip is-active removable" key={index} href={build(current, filter.patch)}>{filter.label}<span aria-hidden="true"> ×</span><span className="sr-only"> — <S id="remove" /></span></Link>)}<Link className="shop-chip" href="/products"><S id="clear" /></Link></div>}
         {products.length > 0
-          ? <ShopGrid key={`${JSON.stringify(current)}|${page}`} ids={products.map(product => product.id)} page={page} pages={pages} total={total} pageSize={PAGE_SIZE} query={productQuery(current)}>
+          ? <ShopGrid key={`${JSON.stringify(current)}|${page}`} ids={products.map(product => product.id)} page={page} pages={pages} total={total} pageSize={PAGE_SIZE} query={productQuery(sort === "mix" ? { ...current, seed } : current)}>
             {products.map(({ assets, ...product }) => <ProductCard key={product.id} product={product} assets={assets} />)}
           </ShopGrid>
           : <div className="empty-state"><h2><S id="empty" /></h2><p><S id="emptyHint" /></p><div className="journey-actions"><Link className="button secondary" href="/products"><S id="clear" /></Link><Link href="/contact" className="text-link"><S id="quote" /></Link></div></div>}
