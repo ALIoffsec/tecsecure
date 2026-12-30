@@ -16,16 +16,17 @@ export const STAFF_APP_COOKIE = "tecsecure_tma_staff";
 const STAFF_VIEW_PAGES = [/^\/portal\/orders\/[^/]+\/invoice\/?$/, /^\/portal\/invoices\/[^/]+\/?$/, /^\/products\/(?!compare\/?$)[^/]+\/?$/, /^\/s\/[^/]+\/?$/];
 
 /** The fetch metadata of a request (Sec-Fetch-Dest / Sec-Fetch-Site), when the browser sent it. */
-export type StaffFetchMeta = { dest?: string | null; site?: string | null };
+export type StaffFetchMeta = { dest?: string | null; site?: string | null; /** `?theme=`: the theme picker's preview of the home page. */ themePreview?: boolean };
 
 /** Paths a staff session may open: the admin panel, the API (each route checks its own rights), the staff
  *  Mini App, Next's own files, static files, the view-only pages above, and the home page only inside a
- *  same-origin frame (the admin panel's live home preview). Everything else redirects to /admin. */
+ *  same-origin frame (the admin panel's live home preview) or as the theme picker's preview (`/?theme=…`). Everything else redirects to /admin. */
 export function staffAllowedPath(pathname: string, meta: StaffFetchMeta = {}): boolean {
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return true;
   if (pathname.startsWith("/api/") || pathname.startsWith("/_next/")) return true;
   if (pathname === "/tg/staff" || pathname.startsWith("/tg/staff/")) return true;
   if (STAFF_VIEW_PAGES.some(pattern => pattern.test(pathname))) return true;
+  if (pathname === "/" && meta.themePreview) return true;
   if (pathname === "/" && meta.dest === "iframe" && meta.site === "same-origin") return true;
   // Files such as /icon.svg, /manifest.webmanifest, /robots.txt.
   return /\/[^/]+\.[a-z0-9]{2,12}$/i.test(pathname);

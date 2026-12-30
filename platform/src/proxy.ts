@@ -15,7 +15,7 @@ export function proxy(request: NextRequest) {
   if (request.headers.has("next-action")) {
     return new Response("Bad request.", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
-  if (request.cookies.has(STAFF_HINT_COOKIE) && !staffAllowedPath(request.nextUrl.pathname, { dest: request.headers.get("sec-fetch-dest"), site: request.headers.get("sec-fetch-site") })) {
+  if (request.cookies.has(STAFF_HINT_COOKIE) && !staffAllowedPath(request.nextUrl.pathname, { dest: request.headers.get("sec-fetch-dest"), site: request.headers.get("sec-fetch-site"), themePreview: request.nextUrl.searchParams.has("theme") })) {
     return NextResponse.redirect(new URL("/admin", request.nextUrl), 307);
   }
   return NextResponse.next();

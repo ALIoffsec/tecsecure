@@ -58,6 +58,17 @@ test("staff may open only the site pages the admin panel links to, view only", (
   for (const path of ["/portal/orders", "/portal/orders/abc123", "/portal/orders/abc123/invoice/x", "/portal/invoices", "/products", "/products/compare", "/products/a/b", "/s", "/s/shop/products", "/portal/settings/profile"]) assert.equal(staffAllowedPath(path), false, path);
 });
 
+test("the theme picker's preview opens the home page for staff, and nothing else", async () => {
+  assert.equal(staffAllowedPath("/", { dest: "document", themePreview: true }), true);
+  for (const path of ["/learning", "/products", "/portal", "/cart"]) assert.equal(staffAllowedPath(path, { themePreview: true }), false, path);
+  const { proxy } = await import("../proxy");
+  const { NextRequest } = await import("next/server");
+  const visit = (path: string) => proxy(new NextRequest(`https://site.test${path}`, { headers: { cookie: "tecsecure_staff=1" } })).headers.get("location");
+  assert.equal(visit("/?theme=clay_04341f_f8f3ea_fd6816"), null);
+  assert.equal(visit("/"), "https://site.test/admin");
+  assert.equal(visit("/products?theme=classic"), "https://site.test/admin");
+});
+
 test("the home page opens for staff only as the admin panel's same-origin preview frame", () => {
   assert.equal(staffAllowedPath("/", { dest: "iframe", site: "same-origin" }), true);
   assert.equal(staffAllowedPath("/", { dest: "document", site: "same-origin" }), false);
