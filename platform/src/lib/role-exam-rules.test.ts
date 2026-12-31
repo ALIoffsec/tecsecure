@@ -15,6 +15,13 @@ test("an exam starts only when open, ready and with an attempt left", () => {
   assert.deepEqual(canStartRoleExam({ ...base, ready: false, attempts: [] }), { ok: false, reason: "notReady" });
 });
 
+test("the dearer ticket opens the exam without the modules, and the paid voucher keeps its later attempts", () => {
+  assert.deepEqual(canStartRoleExam({ ...base, ready: false, solo: true, attempts: [] }), { ok: true, attempt: 1 });
+  assert.deepEqual(canStartRoleExam({ ...base, open: false, ready: false, solo: true, attempts: [] }), { ok: false, reason: "closed" });
+  const resubmit = { attempt: 1, deadlineAt: now, submittedAt: now, decision: "RESUBMIT" };
+  assert.deepEqual(canStartRoleExam({ ...base, ready: false, attempts: [resubmit] }), { ok: true, attempt: 2 });
+});
+
 test("a running or waiting attempt blocks a new one; a resubmit grade frees the second attempt", () => {
   const running = { attempt: 1, deadlineAt: new Date("2026-12-03T00:00:00Z"), submittedAt: null, decision: null };
   assert.deepEqual(canStartRoleExam({ ...base, attempts: [running] }), { ok: false, reason: "active" });

@@ -3,7 +3,7 @@ import { ExamView } from "@/components/exam-view";
 import { PreviewModeNotice } from "@/components/preview-mode-notice";
 import { requireUser } from "@/lib/auth";
 import { getLearningExam, getLearningModule, getPublishedLearningDocuments } from "@/lib/learning-content";
-import { examPriceFor } from "@/lib/practice-perks";
+import { examPriceFor, soloTicketTec } from "@/lib/practice-perks";
 import { getActivePlanKey } from "@/lib/practice-server";
 import { isPreviewMode } from "@/lib/preview-mode";
 import { prisma } from "@/lib/prisma";
@@ -37,6 +37,7 @@ export default async function ExamPage({ params }: { params: Promise<{ slug: str
   return <ExamView
     exam={{ slug: exam.slug, title: exam.title, summary: exam.summary, minutes: exam.minutes, passPercent: exam.passPercent, questionCount: exam.questions.length, topics: exam.topics, credential: exam.credential, acronym: exam.acronym, accent: exam.accent }}
     price={examPriceFor(planKey, exam.feeTec)}
+    soloPrice={soloTicketTec(examPriceFor(planKey, exam.feeTec))}
     listPrice={exam.feeTec}
     tecBalance={account?.rewardPoints ?? 0}
     modules={exam.requiredModules.map((item) => ({ slug: item, title: moduleTitles.find(([slug]) => slug === item)?.[1] ?? item, done: modules.some((row) => row.moduleSlug === item) }))}

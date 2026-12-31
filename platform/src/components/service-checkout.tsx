@@ -78,13 +78,15 @@ export function ServiceLines() {
     {lines.map((line) => <div className="shop-line service-line" key={line.serviceId}>
       <div>
         <Link href={`/services/${line.slug}`}>{line.name}</Link>
-        <div className="small muted"><ServiceStartingPrice priceMinor={line.priceMinor} /></div>
-        <button type="button" className="small cart-remove" onClick={() => setServiceQuantity(line.serviceId, 0)}>{w.remove}</button>
+        <div className="shop-line-price"><ServiceStartingPrice priceMinor={line.priceMinor} /></div>
       </div>
+      <div className="shop-line-tools">
       <div className="shop-qty">
         <button type="button" onClick={() => setServiceQuantity(line.serviceId, line.quantity - 1)} aria-label={`${w.decrease}: ${line.name}`}>−</button>
         <span aria-live="polite">{line.quantity}</span>
         <button type="button" onClick={() => setServiceQuantity(line.serviceId, line.quantity + 1)} aria-label={`${w.increase}: ${line.name}`}>+</button>
+      </div>
+      <button type="button" className="small cart-remove" onClick={() => setServiceQuantity(line.serviceId, 0)}>{w.remove}</button>
       </div>
     </div>)}
   </section>;

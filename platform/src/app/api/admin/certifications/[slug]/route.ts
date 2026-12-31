@@ -22,6 +22,7 @@ export async function PUT(request: Request, context: Context) {
   if (!parsed.success) return Response.json({ error: "Maydonlarni tekshiring: har bir matn uch tilda to‘ldirilsin.", details: parsed.error.flatten() }, { status: 400 });
   const { status, ...data } = parsed.data;
   if (status === "OPEN" && data.priceTec === null) return Response.json({ error: "Imtihonni ochishdan oldin narxini (TEC) yozing." }, { status: 409 });
+  if (data.soloPriceTec != null && data.priceTec !== null && data.soloPriceTec <= data.priceTec) return Response.json({ error: "Modulsiz bilet narxi oddiy narxdan yuqori bo‘lishi kerak." }, { status: 409 });
   if (status === "OPEN" && (data.requiredModules.length === 0 && data.requiredLabs.length === 0)) return Response.json({ error: "Kamida bitta modul yoki laboratoriya biriktiring." }, { status: 409 });
   const before = await loadRoleCertification(slug);
   const changed = before ? (Object.keys(parsed.data) as (keyof typeof parsed.data)[]).filter(key => JSON.stringify(before[key]) !== JSON.stringify(parsed.data[key])) : [];

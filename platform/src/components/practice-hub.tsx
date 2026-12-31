@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useLearningText } from "@/components/learning-shared";
-import { examPriceFor, labPriceFor } from "@/lib/practice-perks";
+import { examPriceFor, labPriceFor, soloTicketTec } from "@/lib/practice-perks";
 import { formatDate } from "@/lib/format";
 
 type HubLab = { slug: string; title: string; summary: string; level: string; minutes: number; priceTec: number; taskCount: number; solved: number; unlocked: boolean; completed: boolean };
@@ -27,7 +27,7 @@ export function PracticeHub({ view, tecBalance, planKey, labs, exams, certificat
       <div className="practice-balance"><span>TEC balansi</span><strong>{tecBalance}</strong><small>{planKey ? `Reja: ${planKey}` : "Reja yo‘q"}</small><Link href="/store" className="button secondary">TEC olish</Link></div>
     </header>
     {filter}
-    <p className="practice-honest">Laboratoriyalar — dalil tahlili mashqlari (log, skan, konfiguratsiya), jonli virtual mashina emas. Sertifikat — Tecsecure kursini tugatganingizni tasdiqlaydi, ish kafolati emas.</p>
+    <p className="practice-honest">Laboratoriyalar — dalil tahlili mashqlari (log, skan, konfiguratsiya), jonli virtual mashina emas. Sertifikat — Tecsecure imtihonidan o‘tganingizni tasdiqlaydi, ish kafolati emas.</p>
 
     {view !== "overview" && <p><Link className="button secondary" href="/learning">{tx.practiceBackToCatalog}</Link></p>}
 
@@ -82,8 +82,8 @@ export function PracticeHub({ view, tecBalance, planKey, labs, exams, certificat
             {exam.labs.map((item) => <li key={item.slug} className={item.done ? "ok" : ""}>{item.done ? "✓" : "○"} Lab: {item.title}</li>)}
           </ul>
           <div className="practice-foot">
-            <span className="practice-price">{exam.passed ? `O‘tdingiz · ${exam.bestScore}%` : `${price} TEC`}{!exam.passed && price !== exam.feeTec && <s>{exam.feeTec}</s>}</span>
-            <Link href={`/learning/exams/${exam.slug}`} className={`button${ready ? "" : " secondary"}`}>{ready ? "Imtihon" : "Shartlarni ko‘rish"}</Link>
+            <span className="practice-price">{exam.passed ? `O‘tdingiz · ${exam.bestScore}%` : `${price} TEC`}{!exam.passed && price !== exam.feeTec && <s>{exam.feeTec}</s>}{!exam.passed && !ready && price > 0 && <small> · modulsiz {soloTicketTec(price)} TEC</small>}</span>
+            <Link href={`/learning/exams/${exam.slug}`} className={`button${ready ? "" : " secondary"}`}>{ready ? "Imtihon" : "Ko‘rish"}</Link>
           </div>
         </article>;
       })}

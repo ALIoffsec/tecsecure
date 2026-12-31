@@ -425,16 +425,18 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
             <ProductMedia assets={byId.get(line.productId)?.assets ?? []} title={line.name} slug={line.slug} categorySlug={line.categorySlug} />
             <div>
               <Link href={`/products/${line.slug}`}>{byId.get(line.productId) ? productVariants(byId.get(line.productId)!)[locale].name : line.name}</Link>
-              <div className="small muted">{byId.get(line.productId)?.priceMinor != null ? <CurrencyPrice amountMinor={byId.get(line.productId)!.priceMinor! * line.quantity} currency={byId.get(line.productId)!.currency} /> : c.priceRequest}</div>
+              <div className="shop-line-price">{byId.get(line.productId)?.priceMinor != null ? <CurrencyPrice amountMinor={byId.get(line.productId)!.priceMinor! * line.quantity} currency={byId.get(line.productId)!.currency} /> : c.priceRequest}</div>
               {byId.get(line.productId)?.shop && <div className="small muted">{shopWords[locale].seller}: <Link href={`/s/${byId.get(line.productId)!.shop!.slug}`}>{byId.get(line.productId)!.shop!.name}</Link></div>}
               {(() => { const left = byId.get(line.productId)?.stockQuantity; return left !== null && left !== undefined && line.quantity > left ? <p role="status">{shopWords[locale].left(left)}</p> : null; })()}
               {preview && (!byId.has(line.productId) || byId.get(line.productId)?.stockStatus === "OUT_OF_STOCK") && <p role="status">{c.OUT_OF_STOCK}</p>}
-              <button type="button" className="small cart-remove" onClick={() => setQuantity(line.productId, 0)}>{c.remove}</button>
             </div>
+            <div className="shop-line-tools">
             <div className="shop-qty">
               <button type="button" onClick={() => setQuantity(line.productId, line.quantity - 1)} aria-label={`${d.decrease}: ${line.name}`}>−</button>
               <span aria-live="polite">{line.quantity}</span>
               <button type="button" onClick={() => setQuantity(line.productId, line.quantity + 1)} aria-label={`${d.increase}: ${line.name}`}>+</button>
+            </div>
+            <button type="button" className="small cart-remove" onClick={() => setQuantity(line.productId, 0)}>{c.remove}</button>
             </div>
           </div>)}
         </section>}

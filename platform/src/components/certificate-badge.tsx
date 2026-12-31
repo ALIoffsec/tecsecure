@@ -6,7 +6,7 @@ import { motionPreference } from "@/lib/motion";
 
 /**
  * A certificate's artwork, inline: the full composition (hero or card) or the small round badge.
- * The seal and the radar stand still. Only on the certificate page (`spinOnHover`) do they turn, while the
+ * The seal stands still. Only on the certificate page (`spinOnHover`) does it turn, while the
  * pointer rests on the art and motion is on in the site menu.
  */
 export function CertificateArt({ slug, acronym, name, variant, stats, certified, accent, className, theme, spinOnHover = false }: {

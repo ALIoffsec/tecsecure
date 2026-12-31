@@ -2,13 +2,13 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { toPublicQuestions } from "@/lib/learning-exams";
 import { getLearningExam } from "@/lib/learning-content";
-import { examPriceFor } from "@/lib/practice-perks";
+import { examPriceFor, soloTicketTec } from "@/lib/practice-perks";
 import { getActivePlanKey, readJson, requirePracticeUser } from "@/lib/practice-server";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
-const schema = z.object({ slug: z.string().min(1).max(100) });
+const schema = z.object({ slug: z.string().min(1).max(100), solo: z.boolean().optional() });
 
 export async function POST(request: Request) {
   const auth = await requirePracticeUser();
@@ -35,9 +35,12 @@ export async function POST(request: Request) {
       ]);
       const missingModules = exam.requiredModules.filter((slug) => !modules.some((item) => item.moduleSlug === slug));
       const missingLabs = exam.requiredLabs.filter((slug) => !labs.some((item) => item.labSlug === slug));
-      if (missingModules.length || missingLabs.length) throw new PrerequisiteError(missingModules, missingLabs);
+      // Without the modules and labs the exam needs the dearer ticket, asked for by the learner.
+      const solo = missingModules.length > 0 || missingLabs.length > 0;
+      if (solo && !parsed.data.solo) throw new PrerequisiteError(missingModules, missingLabs);
 
-      const price = examPriceFor(await getActivePlanKey(userId), exam.feeTec);
+      const normalPrice = examPriceFor(await getActivePlanKey(userId), exam.feeTec);
+      const price = solo ? soloTicketTec(normalPrice) : normalPrice;
       if (price > 0) {
         const debit = await tx.user.updateMany({ where: { id: userId, rewardPoints: { gte: price } }, data: { rewardPoints: { decrement: price } } });
         if (debit.count !== 1) throw new Error("TEC_BALANCE_TOO_LOW");
@@ -45,7 +48,7 @@ export async function POST(request: Request) {
       const attempt = await tx.learningExamAttempt.create({
         data: { userId, examSlug: exam.slug, feeTec: price, deadlineAt: new Date(now.getTime() + exam.minutes * 60_000) }
       });
-      await tx.auditLog.create({ data: { actorId: userId, action: "LEARNING_EXAM_STARTED", entity: "LearningExamAttempt", entityId: attempt.id } });
+      await tx.auditLog.create({ data: { actorId: userId, action: "LEARNING_EXAM_STARTED", entity: "LearningExamAttempt", entityId: attempt.id, metadata: { chargedTec: price, solo } } });
       return { attemptId: attempt.id, deadlineAt: attempt.deadlineAt, charged: price, resumed: false, tecBalance: await balance() };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     return Response.json({ ...result, questions: toPublicQuestions(exam) });

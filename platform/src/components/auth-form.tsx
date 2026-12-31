@@ -7,7 +7,8 @@ import { useSitePreferences } from "./site-preferences";
 import { ToastMessage } from "./toast-provider";
 import { OAuthSignIn } from "./oauth-sign-in";
 import { TwoFactorStep } from "./two-factor";
-import { featureCopy } from "@/lib/feature-copy";
+import { UiIcon } from "./ui-icon";
+import { authAside, authReturnNote } from "@/lib/auth-copy";
 import { growthCopy } from "@/lib/growth-copy";
 import { landingFor, loginPath, safeNext } from "@/lib/safe-next";
 import { staffNextPath } from "@/lib/staff-area";
@@ -18,7 +19,8 @@ type Props = { mode: Mode; audience?: "customer" | "staff"; redirectTo?: string 
 export function AuthForm({ mode, audience = "customer", redirectTo }: Props) {
   const router = useRouter();
   const { t, locale } = useSitePreferences();
-  const c = featureCopy[locale];
+  const info = authAside[locale];
+  const note = authReturnNote(redirectTo, locale);
   const g = growthCopy[locale].auth;
   const [active, setActive] = useState<Mode>(mode);
   const [error, setError] = useState("");
@@ -64,7 +66,6 @@ export function AuthForm({ mode, audience = "customer", redirectTo }: Props) {
   </section>;
 
   return <section ref={root} className="original-auth" data-mode={active} data-audience={audience}>
-    <div className="curved-shape" aria-hidden="true" /><div className="curved-shape2" aria-hidden="true" />
     <div className="original-auth-forms">
       {(["login", "register"] as const).filter(kind => audience === "customer" || kind === "login").map(kind => {
         const selected = kind === active;
@@ -87,9 +88,13 @@ export function AuthForm({ mode, audience = "customer", redirectTo }: Props) {
           </>}
         </div>;
       })}
-      <aside className="original-auth-info" aria-hidden="true">
-        <strong>{audience === "staff" ? t("staffLogin") : active === "login" ? c.welcome : c.join}</strong>
-        <p>{audience === "staff" ? c.staffNote : c.accountNote}</p>
+      {/* What the account is for; it slides to the free side when sign-in and registration change places. */}
+      <aside className="original-auth-info">
+        <strong>{audience === "staff" ? t("staffLogin") : active === "login" ? info.back : info.join}</strong>
+        {audience === "staff" ? <p>{info.staff}</p> : <>
+          {note && <p className="original-auth-note"><UiIcon name="check" size={18} />{note}</p>}
+          <ul>{info.points.map(point => <li key={point.icon}><UiIcon name={point.icon} size={22} /><span><b>{point.title}</b><small>{point.text}</small></span></li>)}</ul>
+        </>}
       </aside>
     </div>
     <ToastMessage message={error} variant="error" />

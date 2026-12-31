@@ -9,6 +9,7 @@ import { GuidedPracticeTerminal } from "@/components/guided-practice-terminal";
 import { ToastMessage } from "@/components/toast-provider";
 import type { LearningDiagram, LearningImage, LearningSection, LearningVideo, Localized } from "@/lib/learning-demo";
 import type { LearningModulePreview } from "@/lib/learning-catalog-types";
+import { TecShort } from "./exam-ticket";
 import { PromoCodeField, usePromoOffer } from "./first-purchase-promo";
 import { promoDiscountTec } from "@/lib/promo-rules";
 import { TEC_PRICE_MINOR } from "@/lib/tec-pricing";
@@ -413,6 +414,9 @@ export function LearningModuleView({ module, nickname }: { module: LearningModul
     setAnswerError("");
   }
 
+  /** What a purchase takes from the balance, with the promo code already typed in. */
+  const tecToPay = (price: number) => promoOffer ? Math.max(0, price - promoDiscountTec(price, TEC_PRICE_MINOR, promoOffer)) : price;
+
   async function buyContent(kind: "MODULE" | "SECTION", sectionIndex?: number) {
     setBuying(kind === "MODULE" ? "MODULE" : sectionIndex ?? null);
     const bought = await access.purchase(kind, sectionIndex, learnPromo || undefined);
@@ -476,9 +480,10 @@ export function LearningModuleView({ module, nickname }: { module: LearningModul
             {bundlePrice > 0 && <span className="muted">{tx.sectionPrice}: {individualTotal} TEC</span>}
           </div>
           {access.authenticated && <span className="learn-meta">{tx.tecBalance}: <TecAmount amount={access.tecBalance} /></span>}
-          {access.authenticated && !moduleUnlocked && bundlePrice > access.tecBalance && <Link className="button ghost" href="/portal/wallet">{tx.goToWallet}</Link>}
           {bundlePrice > 0 && !moduleUnlocked && (
-            access.authenticated
+            access.authenticated && tecToPay(bundlePrice) > access.tecBalance
+              ? <TecShort need={tecToPay(bundlePrice)} have={access.tecBalance} next={`/learning/${module.slug}`} />
+              : access.authenticated
               ? <button className="button" type="button" disabled={!access.loaded || buying !== null} onClick={() => void buyContent("MODULE")}>
                   {buying === "MODULE" ? tx.purchasing : <>{tx.unlockModule} · <TecAmount amount={bundlePrice} /></>}
                 </button>
@@ -564,13 +569,12 @@ export function LearningModuleView({ module, nickname }: { module: LearningModul
             <div className="learn-locked-content">
               <p className="muted">{tx.lockedLesson}</p>
               <div className="learn-section-unlock-price"><span>{tx.sectionPrice}</span><TecAmount amount={sectionPrice} /></div>
-              {access.authenticated
-                ? <>
-                    <button className="button" type="button" disabled={!access.loaded || buying !== null} onClick={() => void buyContent("SECTION", active)}>
+              {access.authenticated && tecToPay(sectionPrice) > access.tecBalance
+                ? <TecShort need={tecToPay(sectionPrice)} have={access.tecBalance} next={`/learning/${module.slug}`} />
+                : access.authenticated
+                ? <button className="button" type="button" disabled={!access.loaded || buying !== null} onClick={() => void buyContent("SECTION", active)}>
                       {buying === active ? tx.purchasing : <>{tx.unlockSection} · <TecAmount amount={sectionPrice} /></>}
                     </button>
-                    {access.tecBalance < sectionPrice && <Link className="button ghost" href="/portal/wallet">{tx.goToWallet}</Link>}
-                  </>
                 : access.error
                   ? <span className="muted">{tx.purchaseUnavailable}</span>
                   : <Link className="button secondary" href={loginPath(`/learning/${module.slug}`)}>{tx.signInToPurchase}</Link>}

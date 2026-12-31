@@ -8,7 +8,7 @@ import { CoinStack, PlanArt } from "@/components/store-art";
 import { useSitePreferences } from "@/components/site-preferences";
 import { ToastMessage } from "@/components/toast-provider";
 import { learningSubscriptionPlans } from "@/lib/learning-subscriptions";
-import { tecPacks, tecPurchaseCostMinor, TEC_PRICE_UZS } from "@/lib/tec-pricing";
+import { tecPackFor, tecPacks, tecPurchaseCostMinor, TEC_PRICE_UZS } from "@/lib/tec-pricing";
 import { formatDate } from "@/lib/format";
 import { SiteDialog } from "./site-dialog";
 
@@ -23,7 +23,7 @@ const celebrationCopy = {
 
 const confetti = Array.from({ length: 28 }, (_, i) => ({ left: (i * 37) % 100, delay: (i % 7) * 0.12, hue: (i * 47) % 360, dur: 2.2 + (i % 5) * 0.3 }));
 
-function CelebrationModal({ data, locale, onClose }: { data: Celebration; locale: "uz" | "ru" | "en"; onClose: () => void }) {
+function CelebrationModal({ data, locale, next, onClose }: { data: Celebration; locale: "uz" | "ru" | "en"; next: string | null; onClose: () => void }) {
   const t = celebrationCopy[locale];
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
@@ -41,7 +41,7 @@ function CelebrationModal({ data, locale, onClose }: { data: Celebration; locale
       <p>{data.kind === "tec" ? t.tecLine : t.planLine}</p>
       <blockquote>{t.quote}</blockquote>
       <div className="celebrate-actions">
-        {data.kind === "plan" && <Link href="/learning" className="button">{t.cta}</Link>}
+        {next ? <Link href={next} className="button">{needWords[locale].back}</Link> : data.kind === "plan" && <Link href="/learning" className="button">{t.cta}</Link>}
         <button type="button" className="button secondary" onClick={onClose} autoFocus>{t.close}</button>
       </div>
     </div>
@@ -55,16 +55,25 @@ const copy = {
 };
 
 const shortWords = {
-  uz: (amount: string) => `Yana ${amount} UZS kerak — to‘ldirish`,
-  ru: (amount: string) => `Нужно ещё ${amount} UZS — пополнить`,
-  en: (amount: string) => `${amount} UZS more needed — top up`
+  uz: (amount: string) => `Hamyonda yana ${amount} UZS kerak`,
+  ru: (amount: string) => `В кошельке не хватает ${amount} UZS`,
+  en: (amount: string) => `The wallet needs ${amount} UZS more`
 } as const;
 
-/** What a purchase still lacks, as a link that opens the wallet top-up with that amount filled in. */
+const needWords = {
+  uz: { title: (n: number) => `Davom etish uchun yana ${n} TEC kerak.`, enough: "TEC yetarli. Davom etishingiz mumkin.", back: "Davom etish", leave: "Ortga qaytish", suggested: "Sizga yetadi" },
+  ru: { title: (n: number) => `Чтобы продолжить, нужно ещё ${n} TEC.`, enough: "TEC достаточно. Можно продолжить.", back: "Продолжить", leave: "Вернуться", suggested: "Вам хватит" },
+  en: { title: (n: number) => `You need ${n} more TEC to continue.`, enough: "You have enough TEC. You can continue.", back: "Continue", leave: "Go back", suggested: "Covers what you need" }
+} as const;
+
+/** In place of a dead buy button: opens the wallet top-up with the missing amount filled in. */
 function Shortfall({ cost, balance }: { cost: number; balance: number }) {
   const { locale } = useSitePreferences();
   const missing = shortfallMinor(balance, cost);
-  return <Link className="small text-link" href={`/portal/wallet?topup=${missing}`}>{shortWords[locale](money(missing / 100))}</Link>;
+  return <>
+    <Link className="button" href={`/portal/wallet?topup=${missing}`}>{copy[locale].topUp}</Link>
+    <small className="muted">{shortWords[locale](money(missing / 100))}</small>
+  </>;
 }
 
 const money = (value: number) => Math.round(value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -75,10 +84,13 @@ const perkText: Record<string, string> = {
   expert: "Laboratoriyalar bepul, imtihonlarga 50% chegirma."
 };
 
-export function StoreView({ walletBalanceMinor, moduleCount }: { walletBalanceMinor: number; moduleCount: number }) {
+export function StoreView({ walletBalanceMinor, tecBalance, need, next, moduleCount }: { walletBalanceMinor: number; tecBalance: number; need: number | null; next: string | null; moduleCount: number }) {
   const router = useRouter();
   const { locale } = useSitePreferences();
   const c = copy[locale];
+  const n = needWords[locale];
+  const missing = need === null ? 0 : Math.max(0, need - tecBalance);
+  const suggested = missing > 0 ? tecPackFor(missing).id : null;
   const [subscription, setSubscription] = useState<Subscription>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -114,7 +126,8 @@ export function StoreView({ walletBalanceMinor, moduleCount }: { walletBalanceMi
       <div className="store-wallet"><span>{c.balance}</span><strong>{money(walletBalanceMinor / 100)} UZS</strong><Link href="/portal/wallet" className="small">{c.topUp}</Link></div>
     </section>
     <ToastMessage message={error} variant="error" />
-    {celebration && <CelebrationModal data={celebration} locale={locale} onClose={() => setCelebration(null)} />}
+    {celebration && <CelebrationModal data={celebration} locale={locale} next={missing === 0 ? next : null} onClose={() => setCelebration(null)} />}
+    {need !== null && next && <div className="notice store-need" role="status"><p>{missing > 0 ? n.title(missing) : n.enough}</p><Link className={missing > 0 ? "text-link" : "button"} href={next}>{missing > 0 ? n.leave : n.back}</Link></div>}
 
     <h2>{c.tecTitle}</h2>
     <p className="small muted">{c.tecNote}</p>
@@ -124,18 +137,19 @@ export function StoreView({ walletBalanceMinor, moduleCount }: { walletBalanceMi
         const cost = tecPurchaseCostMinor(pack.amountTec, pack.discountPercent);
         const list = pack.amountTec * TEC_PRICE_UZS * 100;
         const affordable = walletBalanceMinor >= cost;
-        return <article className={`store-card ${pack.discountPercent ? "has-deal" : ""}`} key={pack.id}>
+        return <article className={`store-card ${pack.discountPercent ? "has-deal" : ""}${pack.id === suggested ? " is-suggested" : ""}`} key={pack.id}>
           {pack.discountPercent > 0 && <span className="store-ribbon">−{pack.discountPercent}%</span>}
           <CoinStack tier={index - 2} />
           <h3>{pack.amountTec} TEC</h3>
+          {pack.id === suggested && <span className="store-suggested">{n.suggested}</span>}
           <div className="store-price">
             <strong>{money(cost / 100)} UZS</strong>
             {pack.discountPercent > 0 && <s>{money(list / 100)}</s>}
           </div>
           {pack.discountPercent > 0 && <small className="store-save">{c.save} {money((list - cost) / 100)} UZS</small>}
-          <button className="button" type="button" disabled={Boolean(busy) || !affordable} onClick={() => post("/api/wallet/tec-purchase", { packId: pack.id }, pack.id, { kind: "tec", title: `+${pack.amountTec} TEC` })}>
+          {affordable && <button className="button" type="button" disabled={Boolean(busy)} onClick={() => post("/api/wallet/tec-purchase", { packId: pack.id }, pack.id, { kind: "tec", title: `+${pack.amountTec} TEC` })}>
             {busy === pack.id ? "…" : c.buy}
-          </button>
+          </button>}
           {!affordable && <Shortfall cost={cost} balance={walletBalanceMinor} />}
         </article>;
       })}
@@ -159,9 +173,9 @@ export function StoreView({ walletBalanceMinor, moduleCount }: { walletBalanceMi
           {(() => {
             const blocked = Boolean(activePlan && activePlan !== plan.key);
             return <>
-              <button className="button" type="button" disabled={Boolean(busy) || !affordable || blocked} onClick={() => setConfirming(plan)}>
+              {(affordable || blocked) && <button className="button" type="button" disabled={Boolean(busy) || !affordable || blocked} onClick={() => setConfirming(plan)}>
                 {busy === plan.key ? "…" : activePlan === plan.key ? w.extend : c.buy}
-              </button>
+              </button>}
               {blocked && subscription && <small className="muted">{w.blocked(activePlanName, formatDate(subscription.endsAt))}</small>}
               {!blocked && !affordable && <Shortfall cost={plan.priceMinor} balance={walletBalanceMinor} />}
             </>;

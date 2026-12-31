@@ -4,7 +4,8 @@ import { getExam, gradeExam, learningExams, toPublicQuestions } from "./learning
 import { getLab, isLabAnswerCorrect, learningLabs, toPublicLab } from "./learning-labs";
 import { careerLearningLabs } from "./learning-career-labs";
 import { getModule } from "./learning-demo";
-import { examPriceFor, labPriceFor } from "./practice-perks";
+import { examPriceFor, labPriceFor, soloTicketTec } from "./practice-perks";
+import { tecPackFor, tecStorePath } from "./tec-pricing";
 
 test("labs have unique tasks, valid modules and no leaked answers in public view", () => {
   assert.equal(careerLearningLabs.length, 43);
@@ -49,4 +50,18 @@ test("plan perks adjust lab and exam prices", () => {
   assert.equal(labPriceFor("expert", 20), 0);
   assert.equal(examPriceFor("standard", 100), 100);
   assert.equal(examPriceFor("expert", 100), 50);
+});
+
+test("a ticket without the modules is always dearer, unless the exam is free", () => {
+  assert.equal(soloTicketTec(100), 150);
+  assert.equal(soloTicketTec(5), 8);
+  assert.equal(soloTicketTec(1), 2);
+  assert.equal(soloTicketTec(0), 0);
+});
+
+test("the store proposes the smallest pack that covers what is missing", () => {
+  assert.equal(tecPackFor(1).amountTec, 1);
+  assert.equal(tecPackFor(12).amountTec, 25);
+  assert.equal(tecPackFor(9000).amountTec, 500);
+  assert.equal(tecStorePath(12, "/learning/x?a=1"), "/store?need=12&next=%2Flearning%2Fx%3Fa%3D1");
 });

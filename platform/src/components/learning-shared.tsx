@@ -94,6 +94,8 @@ export function useLearningPurchases(moduleSlug: string) {
       }
       return true;
     } catch (error) {
+      // Refreshes the balance first: when TEC ran out meanwhile, the page then shows the way to buy it.
+      await refresh();
       setState((current) => ({
         ...current,
         error: error instanceof Error ? error.message : "Xaridni amalga oshirib bo‘lmadi."

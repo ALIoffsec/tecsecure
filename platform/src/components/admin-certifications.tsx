@@ -5,6 +5,7 @@ import { useSitePreferences } from "./site-preferences";
 import { useLearningCatalog } from "./learning-catalog-context";
 import { OrderedPicker } from "./admin-home-layout";
 import { CertificateArt } from "./certificate-badge";
+import { soloTicketTec } from "@/lib/practice-perks";
 import { certificateArtName, type Locale3, type RoleCertification } from "@/lib/role-certifications";
 
 type Lang = "uz" | "ru" | "en";
@@ -15,7 +16,7 @@ const words = {
     title: "Sertifikatlar", intro: "Sertifikatning hamma qismini shu yerda tahrirlang. Har bir matn uch tilda to‘ldirilishi kerak. Olingan sertifikatlar o‘zgarmaydi: ularda berilgan paytdagi nom va qisqartma qoladi.",
     acronym: "Qisqartma", name: "Nomi", role: "Kim uchun", description: "Tavsif", proves: "Nimani isbotlaydi", add: "Qo‘shish", remove: "O‘chirish",
     days: "Imtihon kunlari", tasks: "Vazifalar", deliverable: "Topshiriladi", pass: "O‘tish mezoni", attempts: "Urinishlar (bitta vaucherda)",
-    price: "Narx (TEC) — bo‘sh bo‘lsa imtihon yopiq", result: "Natija muddati (ish kuni) — bo‘sh bo‘lishi mumkin", faq: "Savollar (FAQ)", question: "Savol", answer: "Javob",
+    price: "Narx (TEC) — bo‘sh bo‘lsa imtihon yopiq", solo: "Modulsiz bilet (TEC) — bo‘sh bo‘lsa 50% qimmat", result: "Natija muddati (ish kuni) — bo‘sh bo‘lishi mumkin", faq: "Savollar (FAQ)", question: "Savol", answer: "Javob",
     modules: "Talab qilinadigan modullar", labs: "Talab qilinadigan laboratoriyalar", badge: "Rasm ranglari va emblema", from: "Gradient boshi", to: "Gradient oxiri", ink: "Yozuv rangi", glow: "Nur rangi", emblem: "Emblema",
     emblems: { fortress: "Tarmoq qal’asi", tower: "Kuzatuv minorasi", lock: "Qulf va kalit", lens: "Ob’ektiv", plain: "Oddiy" } as Record<string, string>,
     status: "Holat", open: "Ochiq — imtihon boshlash mumkin", draft: "Qoralama — imtihon yopiq", save: "Saqlash", saving: "Saqlanmoqda…", saved: "Saqlandi.", failed: "Saqlab bo‘lmadi.", preview: "Ko‘rinish"
@@ -24,7 +25,7 @@ const words = {
     title: "Сертификаты", intro: "Здесь редактируются все части сертификата. Каждый текст нужно заполнить на трёх языках. Выданные сертификаты не меняются: у них остаются название и аббревиатура на момент выдачи.",
     acronym: "Аббревиатура", name: "Название", role: "Для кого", description: "Описание", proves: "Что подтверждает", add: "Добавить", remove: "Удалить",
     days: "Дней на экзамен", tasks: "Задания", deliverable: "Что сдаётся", pass: "Критерий сдачи", attempts: "Попытки (на один ваучер)",
-    price: "Цена (TEC) — пусто, экзамен закрыт", result: "Срок результата (рабочих дней) — можно оставить пустым", faq: "Вопросы (FAQ)", question: "Вопрос", answer: "Ответ",
+    price: "Цена (TEC) — пусто, экзамен закрыт", solo: "Билет без модулей (TEC) — пусто, на 50% дороже", result: "Срок результата (рабочих дней) — можно оставить пустым", faq: "Вопросы (FAQ)", question: "Вопрос", answer: "Ответ",
     modules: "Обязательные модули", labs: "Обязательные лаборатории", badge: "Цвета и эмблема рисунка", from: "Начало градиента", to: "Конец градиента", ink: "Цвет надписей", glow: "Цвет свечения", emblem: "Эмблема",
     emblems: { fortress: "Сетевая крепость", tower: "Сторожевая башня", lock: "Замок и ключ", lens: "Объектив", plain: "Простая" } as Record<string, string>,
     status: "Статус", open: "Открыт — экзамен можно начать", draft: "Черновик — экзамен закрыт", save: "Сохранить", saving: "Сохраняем…", saved: "Сохранено.", failed: "Не удалось сохранить.", preview: "Вид"
@@ -33,7 +34,7 @@ const words = {
     title: "Certificates", intro: "Edit every part of a certificate here. Every text needs all three languages. Certificates already issued do not change: they keep the name and acronym they were issued with.",
     acronym: "Acronym", name: "Name", role: "Who it is for", description: "Description", proves: "What it proves", add: "Add", remove: "Remove",
     days: "Exam days", tasks: "Tasks", deliverable: "What is handed in", pass: "Pass criteria", attempts: "Attempts (per voucher)",
-    price: "Price (TEC) — empty keeps the exam closed", result: "Result within (working days) — may stay empty", faq: "Questions (FAQ)", question: "Question", answer: "Answer",
+    price: "Price (TEC) — empty keeps the exam closed", solo: "Ticket without the modules (TEC) — empty is 50% more", result: "Result within (working days) — may stay empty", faq: "Questions (FAQ)", question: "Question", answer: "Answer",
     modules: "Required modules", labs: "Required labs", badge: "Artwork colours and emblem", from: "Gradient start", to: "Gradient end", ink: "Text colour", glow: "Glow colour", emblem: "Emblem",
     emblems: { fortress: "Network fortress", tower: "Watchtower", lock: "Lock and key", lens: "Lens", plain: "Plain" } as Record<string, string>,
     status: "Status", open: "Open — the exam can start", draft: "Draft — the exam is closed", save: "Save", saving: "Saving…", saved: "Saved.", failed: "Could not save.", preview: "Preview"
@@ -90,6 +91,7 @@ function Editor({ cert, labs }: { cert: RoleCertification; labs: { slug: string;
       </div>
       <div className="form-row">
         <label className="field"><span>{w.price}</span><input type="number" min={0} value={edit.priceTec ?? ""} onChange={event => set("priceTec", number(event.target.value))} /></label>
+        <label className="field"><span>{w.solo}</span><input type="number" min={1} value={edit.soloPriceTec ?? ""} placeholder={edit.priceTec ? String(soloTicketTec(edit.priceTec)) : ""} onChange={event => set("soloPriceTec", number(event.target.value))} /></label>
         <label className="field"><span>{w.result}</span><input type="number" min={1} max={60} value={edit.resultDays ?? ""} onChange={event => set("resultDays", number(event.target.value))} /></label>
       </div>
       <Text3 label={w.tasks} value={edit.exam.tasks} lang={lang} onChange={value => set("exam", { ...edit.exam, tasks: value })} area />

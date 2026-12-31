@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PublicLab } from "@/lib/learning-labs";
+import { TecShort } from "./exam-ticket";
 import { ToastMessage } from "@/components/toast-provider";
 
 type Props = {
@@ -35,7 +36,10 @@ export function LabView({ lab, meta, unlocked, price, listPrice, tecBalance, sol
     const response = await fetch("/api/learning/labs/unlock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: lab.slug }) });
     const data = await response.json().catch(() => ({}));
     setBusy("");
-    if (!response.ok) return setError(data.error ?? "Laboratoriyani ochib bo‘lmadi.");
+    if (!response.ok) {
+      if (response.status === 409) router.refresh();
+      return setError(data.error ?? "Laboratoriyani ochib bo‘lmadi.");
+    }
     router.refresh();
   }
 
@@ -73,7 +77,7 @@ export function LabView({ lab, meta, unlocked, price, listPrice, tecBalance, sol
       <h2>Laboratoriya yopiq</h2>
       <p>{meta.evidenceCount} ta dalil fayli va {meta.taskCount} ta topshiriq. Narx: <strong>{price === 0 ? "Bepul (Expert)" : `${price} TEC`}</strong>{price !== listPrice && price > 0 && <s> {listPrice}</s>}. Balansingiz: {tecBalance} TEC.</p>
       <ToastMessage message={error} variant="error" />
-      {tecBalance < price ? <Link href="/store" className="button">TEC olish</Link> : <button type="button" className="button" disabled={busy === "unlock"} onClick={unlock}>{price === 0 ? "Ochish" : `${price} TEC evaziga ochish`}</button>}
+      {tecBalance < price ? <TecShort need={price} have={tecBalance} next={`/learning/labs/${lab.slug}`} /> : <button type="button" className="button" disabled={busy === "unlock"} onClick={unlock}>{price === 0 ? "Ochish" : `${price} TEC evaziga ochish`}</button>}
     </section> : <>
       <section className="lab-scenario"><h2>Vaziyat</h2><p>{lab.scenario}</p></section>
       <section>

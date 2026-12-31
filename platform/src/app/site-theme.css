@@ -247,8 +247,11 @@
   & .home-figures { border-top-color: var(--on-page-line); }
   & .home-figures > div:first-child dt { color: var(--on-page); text-decoration: underline; text-decoration-color: var(--l10); text-decoration-thickness: 4px; text-underline-offset: 8px; }
   & .learn-today-card { border-radius: min(var(--card-radius), 26px); }
-  & .original-auth-info { border: var(--card-border); border-radius: var(--card-radius); background: var(--card-solid); color: var(--card-ink); box-shadow: var(--card-shadow); }
-  & .original-auth-info :is(strong, small, p, span, h2):not(.button) { color: var(--card-ink); }
+  /* Sign in: the form on the page's own tone, the side panel in the card colour */
+  & .original-auth { border: 1px solid var(--on-page-line); border-radius: min(var(--card-radius), 28px); }
+  & .original-auth .input-box input { border-radius: min(var(--button-radius), 14px); background: var(--l60); border-color: var(--on-page-line); }
+  & .original-auth-info { background: var(--card-solid); color: var(--card-ink); }
+  & .original-auth-info li svg { box-sizing: content-box; padding: 9px; border-radius: min(var(--button-radius), 14px); background: var(--l10); color: var(--ink10); }
   & .brand-tile { border: var(--card-border); border-radius: calc(var(--card-radius) * .6); background: var(--photo); box-shadow: none; }
   & .brand-tile strong { color: var(--photo-ink); }
   & .hub-contact { padding: clamp(22px, 4vw, 44px); }
@@ -421,6 +424,30 @@
   & .cab-track-bar { background: var(--line); }
   & .cab-money-coin { background: var(--l10); color: var(--ink10); }
   & .cab-steps li.is-reached .cab-step-dot { color: var(--surface); }
+  /* A locked button is quiet and readable, not a faded version of the bright one. */
+  & main .button:not(.secondary, .ghost, .danger):disabled:not([aria-busy="true"]) { opacity: 1; background: color-mix(in srgb, currentColor 9%, transparent); border-color: color-mix(in srgb, currentColor 22%, transparent); color: var(--muted); box-shadow: none; }
+  /* The order buttons: the button is the theme's button; the truck and the specialist wear the theme's colours.
+     The button folds flat into a road, so the truck drives on the card: its load wears the button colour to stand out there. */
+  & .original-order {
+    --color: var(--ink10); --tick: var(--ink10); --street: color-mix(in srgb, var(--ink10) 26%, transparent); --street-fill: var(--ink10);
+    --back: var(--l10); --back-inner: color-mix(in srgb, var(--l10) 72%, #000); --back-inner-shadow: color-mix(in srgb, var(--l10) 56%, #000); --base: color-mix(in srgb, var(--l10) 40%, #000);
+    --front: var(--l60); --front-shadow: color-mix(in srgb, var(--l60) 74%, #000); --front-light: #fff;
+    --window: var(--ink60); --window-shadow: color-mix(in srgb, var(--ink60) 78%, var(--l60)); --wheel: #000; --wheel-inner: color-mix(in srgb, var(--l60) 60%, #000); --wheel-dot: #fff;
+    --box: color-mix(in srgb, var(--l60) 82%, #000); --box-shadow: color-mix(in srgb, var(--l60) 66%, #000);
+    --br: var(--button-radius); border: var(--button-border); border-radius: var(--br); background: var(--button); box-shadow: var(--button-shadow); font-weight: var(--button-weight); text-shadow: none;
+  }
+  & .original-order.done { box-shadow: var(--button-shadow); }
+  & .original-order .spray { background: var(--ink10); }
+  & .original-order-ring { border-color: var(--l10); border-radius: var(--button-radius); }
+  & .service-order {
+    --color: var(--ink10); --tick: var(--ink10); --street: color-mix(in srgb, var(--ink10) 26%, transparent); --street-fill: var(--ink10);
+    --cap: var(--l30); --suit: var(--ink10); --bag: var(--l60); --bag-dark: color-mix(in srgb, var(--l60) 55%, #000);
+    border: var(--button-border); border-radius: var(--button-radius); background: var(--button); box-shadow: var(--button-shadow); font-weight: var(--button-weight);
+  }
+  /* Store: prices and savings in readable ink, whatever the card colour */
+  & .store-card .store-price strong { color: var(--text); text-shadow: none; }
+  & .store-card .store-save { color: var(--success); }
+  & .shop-steps li.is-active { color: var(--text); }
   & .shop-steps li.is-active::before { background: var(--l10); color: var(--ink10); }
   & .shop-steps li.is-done::before { color: var(--l60); }
   & .chat-composer { background: var(--surface); box-shadow: none; border: 1px solid var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }

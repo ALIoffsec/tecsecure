@@ -5,6 +5,7 @@ import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { ToastMessage } from "@/components/toast-provider";
 import { useRouter } from "next/navigation";
+import { ExamStart, ExamTicketChoice } from "./exam-ticket";
 
 type Req = { slug: string; title: string; done: boolean };
 type Question = { id: string; text: string; options: string[] };
@@ -12,6 +13,8 @@ type Result = { expired: boolean; scorePercent: number; correctCount: number; to
 type Props = {
   exam: { slug: string; title: string; summary: string; minutes: number; passPercent: number; questionCount: number; topics: string[]; credential: string; acronym: string; accent: string };
   price: number;
+  /** The dearer ticket, for starting without the modules and labs. */
+  soloPrice: number;
   listPrice: number;
   tecBalance: number;
   modules: Req[];
@@ -20,7 +23,7 @@ type Props = {
   certificateCode: string | null;
 };
 
-export function ExamView({ exam, price, listPrice, tecBalance, modules, labs, hasOpenAttempt, certificateCode }: Props) {
+export function ExamView({ exam, price, soloPrice, listPrice, tecBalance, modules, labs, hasOpenAttempt, certificateCode }: Props) {
   const router = useRouter();
   const [attempt, setAttempt] = useState<{ id: string; deadline: number; questions: Question[] } | null>(null);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -31,13 +34,22 @@ export function ExamView({ exam, price, listPrice, tecBalance, modules, labs, ha
   const submitted = useRef(false);
   const ready = modules.every((item) => item.done) && labs.every((item) => item.done);
 
-  async function start() {
+  const page = `/learning/exams/${exam.slug}`;
+  const nextModule = modules.find((item) => !item.done);
+  const nextLab = labs.find((item) => !item.done);
+  const studyHref = nextModule ? `/learning/${nextModule.slug}` : nextLab ? `/learning/labs/${nextLab.slug}` : "/learning";
+
+  async function start(solo = false) {
     setBusy(true);
     setError("");
-    const response = await fetch("/api/learning/exams/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: exam.slug }) });
+    const response = await fetch("/api/learning/exams/start", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug: exam.slug, ...(solo ? { solo: true } : {}) }) });
     const data = await response.json().catch(() => ({}));
     setBusy(false);
-    if (!response.ok) return setError(data.error ?? "Imtihonni boshlab bo‘lmadi.");
+    if (!response.ok) {
+      // The balance may have changed in another tab: the fresh page shows the way to buy TEC.
+      if (response.status === 409) router.refresh();
+      return setError(data.error ?? "Imtihonni boshlab bo‘lmadi.");
+    }
     submitted.current = false;
     setAttempt({ id: data.attemptId, deadline: new Date(data.deadlineAt).getTime(), questions: data.questions });
   }
@@ -123,9 +135,9 @@ export function ExamView({ exam, price, listPrice, tecBalance, modules, labs, ha
       </Link>}
       <p>Narx: <strong>{hasOpenAttempt ? "to‘lov olingan" : `${price} TEC`}</strong>{!hasOpenAttempt && price !== listPrice && <s> {listPrice}</s>}. Balansingiz: {tecBalance} TEC.</p>
       <ToastMessage message={error} variant="error" />
-      {!ready && !hasOpenAttempt ? <p className="muted">Avval yuqoridagi shartlarni bajaring.</p> :
-        !hasOpenAttempt && tecBalance < price ? <Link href="/store" className="button">TEC olish</Link> :
-        <button type="button" className="button" disabled={busy} onClick={start}>{hasOpenAttempt ? "Davom ettirish" : `${price} TEC evaziga boshlash`}</button>}
+      {hasOpenAttempt ? <button type="button" className="button" disabled={busy} onClick={() => void start()}>Davom ettirish</button>
+        : ready ? <ExamStart price={price} tec={tecBalance} next={page} busy={busy} onStart={() => void start()} />
+        : <ExamTicketChoice price={price} soloPrice={soloPrice} tec={tecBalance} studyHref={studyHref} next={page} busy={busy} onStart={() => void start(true)} />}
     </section>
   </div>;
 }

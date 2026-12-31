@@ -13,6 +13,19 @@ export const tecPacks = [
   { id: "tec-500", amountTec: 500, discountPercent: 25 }
 ] as const;
 
+/** The smallest pack that covers what is missing; the largest one when even that is not enough. */
+export function tecPackFor(needTec: number) {
+  return tecPacks.find((pack) => pack.amountTec >= needTec) ?? tecPacks[tecPacks.length - 1];
+}
+
+/**
+ * The TEC store, told the price that could not be paid and which page to come back to. It carries the whole
+ * price, not the gap, so the store compares it with the live balance and never asks twice for TEC already bought.
+ */
+export function tecStorePath(priceTec: number, returnTo: string) {
+  return `/store?need=${Math.max(1, Math.ceil(priceTec))}&next=${encodeURIComponent(returnTo)}`;
+}
+
 export type TecPackId = typeof tecPacks[number]["id"];
 
 export function getTecPack(id: string) {

@@ -12,15 +12,18 @@ export function roleExamDeadline(startedAt: Date, days: number) {
   return new Date(startedAt.getTime() + days * DAY_MS);
 }
 
-/** Whether a new attempt may start, or why not. */
-export function canStartRoleExam({ open, ready, attempts, attemptsAllowed, now }: { open: boolean; ready: boolean; attempts: RoleAttemptState[]; attemptsAllowed: number; now: Date }):
+/**
+ * Whether a new attempt may start, or why not. Without the modules and labs (`ready`) it takes the dearer
+ * ticket (`solo`); a later attempt belongs to the voucher already paid, so it asks for neither.
+ */
+export function canStartRoleExam({ open, ready, solo = false, attempts, attemptsAllowed, now }: { open: boolean; ready: boolean; solo?: boolean; attempts: RoleAttemptState[]; attemptsAllowed: number; now: Date }):
   { ok: true; attempt: number } | { ok: false; reason: "closed" | "notReady" | "passed" | "active" | "used" } {
   if (!open) return { ok: false, reason: "closed" };
   if (attempts.some(item => item.decision === "PASSED")) return { ok: false, reason: "passed" };
   // An attempt is still running, or its report waits for a grade.
   if (attempts.some(item => !item.decision && (item.submittedAt || item.deadlineAt > now))) return { ok: false, reason: "active" };
   if (attempts.length >= attemptsAllowed) return { ok: false, reason: "used" };
-  if (!ready) return { ok: false, reason: "notReady" };
+  if (!ready && !solo && attempts.length === 0) return { ok: false, reason: "notReady" };
   return { ok: true, attempt: attempts.length + 1 };
 }
 
