@@ -38,6 +38,31 @@ function ProviderIcon({ id }: { id: string }) {
   </svg>;
 }
 
+/** Why a provider sign-in came back without signing in: the codes are set in next-auth.ts and by NextAuth itself. */
+const signInErrors = {
+  uz: {
+    EmailInUse: "Bu email bilan hisob bor. Parol yoki telefon raqam bilan kiring, keyin sozlamalardagi «Kirish va xavfsizlik» bo‘limida Google’ni ulang.",
+    NoEmail: "Tanlangan hisobda email yo‘q. Boshqa hisob yoki usul bilan kiring.",
+    AccessDenied: "Bu hisob bilan kirishga ruxsat berilmadi.",
+    OAuthCallback: "Tashqi kirish xizmatida xato bo‘ldi. Hozircha parol yoki telefon raqam bilan kiring.",
+    other: "Tashqi hisob orqali kirish yakunlanmadi. Qayta urinib ko‘ring yoki parol bilan kiring."
+  },
+  ru: {
+    EmailInUse: "Аккаунт с этим email уже есть. Войдите по паролю или телефону, затем подключите Google в настройках, в разделе «Вход и безопасность».",
+    NoEmail: "В выбранном аккаунте нет email. Войдите другим аккаунтом или способом.",
+    AccessDenied: "Вход с этим аккаунтом запрещён.",
+    OAuthCallback: "Не удалось связаться с сервисом входа. Пока войдите по паролю или телефону.",
+    other: "Не удалось завершить вход через внешний аккаунт. Попробуйте ещё раз или войдите по паролю."
+  },
+  en: {
+    EmailInUse: "An account with this email already exists. Sign in with your password or phone, then connect Google under Sign-in and security in the settings.",
+    NoEmail: "The chosen account has no email. Use another account or another way to sign in.",
+    AccessDenied: "Signing in with this account is not allowed.",
+    OAuthCallback: "The sign-in service could not be reached properly. For now, use your password or phone.",
+    other: "Sign-in with the outside account did not finish. Try again or use your password."
+  }
+} as const;
+
 export function OAuthSignIn({ mode, redirectTo }: { mode: "login" | "register"; redirectTo?: string }) {
   const { locale } = useSitePreferences();
   const [state, setState] = useState<ProviderState>(null);
@@ -49,13 +74,8 @@ export function OAuthSignIn({ mode, redirectTo }: { mode: "login" | "register"; 
     const query = new URLSearchParams(window.location.search);
     const authError = query.get("error");
     if (authError && mounted) {
-      setProviderError(authError === "OAuthCallbackError"
-        ? (locale === "uz"
-          ? "Bu email bilan avval akkaunt yaratilgan bo‘lishi mumkin. Mavjud akkauntingizga avval bog‘langan usul bilan kiring."
-          : locale === "ru"
-            ? "Возможно, аккаунт с этим email уже существует. Войдите в него ранее подключённым способом."
-            : "An account may already exist with this email. Sign in using the method already linked to it.")
-        : (locale === "uz" ? "Tashqi hisob orqali kirish yakunlanmadi." : locale === "ru" ? "Не удалось завершить вход через провайдера." : "Provider sign-in could not be completed."));
+      const reasons = signInErrors[locale];
+      setProviderError(Object.hasOwn(reasons, authError) ? reasons[authError as keyof typeof reasons] : reasons.other);
     }
     fetch("/api/auth/providers")
       .then(async (response) => {

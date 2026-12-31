@@ -1,33 +1,22 @@
-import type { IconName } from "@/components/ui-icon";
-
 type Locale = "uz" | "ru" | "en";
-type Aside = { back: string; join: string; staff: string; points: { icon: IconName; title: string; text: string }[] };
+type Aside = { back: string; backText: string; join: string; joinText: string; staff: string };
 
-/** The side panel of the sign-in and registration page: what one account gives. */
+/** The side panel of the sign-in and registration page: a greeting and what one account opens. */
 export const authAside: Record<Locale, Aside> = {
   uz: {
-    back: "Qaytganingizdan xursandmiz", join: "Bitta hisob, hammasi bir joyda", staff: "Jamoa uchun xizmatlar, loyihalar va boshqaruv vositalari.",
-    points: [
-      { icon: "truck", title: "Buyurtmalar", text: "Mahsulot va xizmatlar holati, yetkazish vaqti" },
-      { icon: "book", title: "Ta’lim", text: "Boshlagan darslaringiz, imtihon va sertifikatlar" },
-      { icon: "wallet", title: "Hamyon", text: "So‘m va TEC balansi, to‘lovlar tarixi" }
-    ]
+    back: "Qaytganingizdan xursandmiz", backText: "Do‘kon, xizmatlar va ta’lim bitta hisobda. Qolgan joyingizdan davom etasiz.",
+    join: "Bitta hisob, hammasi bir joyda", joinText: "Do‘kondan xarid, xizmatga buyurtma va darslar uchun bitta kirish yetadi.",
+    staff: "Jamoa uchun xizmatlar, loyihalar va boshqaruv vositalari."
   },
   ru: {
-    back: "Рады видеть вас снова", join: "Один аккаунт, всё в одном месте", staff: "Услуги, проекты и инструменты управления для команды.",
-    points: [
-      { icon: "truck", title: "Заказы", text: "Статус товаров и услуг, время доставки" },
-      { icon: "book", title: "Обучение", text: "Начатые уроки, экзамены и сертификаты" },
-      { icon: "wallet", title: "Кошелёк", text: "Баланс в сумах и TEC, история платежей" }
-    ]
+    back: "Рады видеть вас снова", backText: "Магазин, услуги и обучение в одном аккаунте. Продолжите с того места, где остановились.",
+    join: "Один аккаунт, всё в одном месте", joinText: "Одного входа хватает для покупок, заказа услуг и уроков.",
+    staff: "Услуги, проекты и инструменты управления для команды."
   },
   en: {
-    back: "Good to see you again", join: "One account, everything in one place", staff: "Services, projects and management tools for the team.",
-    points: [
-      { icon: "truck", title: "Orders", text: "Product and service status, delivery time" },
-      { icon: "book", title: "Learning", text: "Lessons you started, exams and certificates" },
-      { icon: "wallet", title: "Wallet", text: "So‘m and TEC balance, payment history" }
-    ]
+    back: "Good to see you again", backText: "Shop, services and learning in one account. Continue where you left off.",
+    join: "One account, everything in one place", joinText: "One sign-in covers shopping, ordering services and lessons.",
+    staff: "Services, projects and management tools for the team."
   }
 };
 

@@ -24,8 +24,8 @@
 [data-skin][data-card-tone="light"] { --call-paper: var(--l30); --call-ink: var(--ink30); }
 [data-skin][data-card-tone="dark"] { --call-paper: var(--ink30); --call-ink: var(--l30); }
 /* A light card on a dark page: ticks, radios and the calendar mark follow the card, or an empty tick box looks filled. */
-[data-skin][data-card-tone="light"] #app-shell :is(.panel-card, .shop-summary) :is(input, select, textarea) { color-scheme: light; }
-[data-skin][data-card-tone="dark"] #app-shell :is(.panel-card, .shop-summary) :is(input, select, textarea) { color-scheme: dark; }
+[data-skin][data-card-tone="light"] #app-shell :is(.panel-card, .shop-summary, .original-auth) :is(input, select, textarea) { color-scheme: light; }
+[data-skin][data-card-tone="dark"] #app-shell :is(.panel-card, .shop-summary, .original-auth) :is(input, select, textarea) { color-scheme: dark; }
 
 /* ---------- 2. The styles ---------- */
 [data-skin="mono"] {
@@ -151,7 +151,7 @@
   & :is(.button.secondary, .button.ghost):hover { background: var(--surface-2); }
 
   /* Cards: the 30 %. Inside them every shared colour turns to the card's own ink. */
-  & :is(.theme-door, .promo-coupon, .home-svc-call, .home-svc-list, .service-mini, .hub-path, .learn-module-card, .learn-path-card, .learn-level-card, .learn-practice-card, .practice-card, .learn-catalog-tile, .learn-tile, .learn-home-stat, .role-cert-card, .shop-card, .shop-contact-card, .shop-buybox, .product-buybox, .shop-summary, .recent-product, .home-how-steps, .brand-tile, .work-card, .portfolio-public-card, .hub-contact, .need-card, .lp-card, .managed-service-card, .service-call-card, .svc-row, .svc-tool, .feature-tile, .auth-card, .empty-state, main .card:not(.admin-area *)) {
+  & :is(.theme-door, .promo-coupon, .home-svc-call, .home-svc-list, .service-mini, .hub-path, .learn-module-card, .learn-path-card, .learn-level-card, .learn-practice-card, .practice-card, .learn-catalog-tile, .learn-tile, .learn-home-stat, .role-cert-card, .shop-card, .shop-contact-card, .shop-buybox, .product-buybox, .shop-summary, .recent-product, .home-how-steps, .brand-tile, .work-card, .portfolio-public-card, .hub-contact, .need-card, .lp-card, .managed-service-card, .service-call-card, .svc-row, .svc-tool, .feature-tile, .auth-card, .original-auth, .empty-state, main .card:not(.admin-area *)) {
     --text: var(--card-ink); --muted: var(--on-card-soft); --line: var(--on-card-line); --surface: var(--card-solid); --surface-2: var(--card-well); --accent: var(--card-ink); --accent-dark: var(--card-well);
     --glass-fill: var(--card-well); --glass-overlay: var(--card-solid); --glass-control: var(--card-well); --glass-edge: var(--on-card-line);
     --success: color-mix(in srgb, green 42%, var(--card-ink)); --danger: color-mix(in srgb, crimson 42%, var(--card-ink)); --warning: color-mix(in srgb, darkorange 38%, var(--card-ink));
@@ -247,11 +247,9 @@
   & .home-figures { border-top-color: var(--on-page-line); }
   & .home-figures > div:first-child dt { color: var(--on-page); text-decoration: underline; text-decoration-color: var(--l10); text-decoration-thickness: 4px; text-underline-offset: 8px; }
   & .learn-today-card { border-radius: min(var(--card-radius), 26px); }
-  /* Sign in: the form on the page's own tone, the side panel in the card colour */
-  & .original-auth { border: 1px solid var(--on-page-line); border-radius: min(var(--card-radius), 28px); }
-  & .original-auth .input-box input { border-radius: min(var(--button-radius), 14px); background: var(--l60); border-color: var(--on-page-line); }
-  & .original-auth-info { background: var(--card-solid); color: var(--card-ink); }
-  & .original-auth-info li svg { box-sizing: content-box; padding: 9px; border-radius: min(var(--button-radius), 14px); background: var(--l10); color: var(--ink10); }
+  /* Sign in: the form is a card of the theme; the picture beside it keeps its own navy */
+  & .original-auth { border: var(--card-border); border-radius: min(var(--card-radius), 28px); background: var(--card-solid); box-shadow: var(--card-shadow); }
+  & .original-auth .input-box input { border-radius: min(var(--button-radius), 14px); background: var(--card-solid); border-color: color-mix(in srgb, var(--card-ink) 38%, var(--card-solid)); }
   & .brand-tile { border: var(--card-border); border-radius: calc(var(--card-radius) * .6); background: var(--photo); box-shadow: none; }
   & .brand-tile strong { color: var(--photo-ink); }
   & .hub-contact { padding: clamp(22px, 4vw, 44px); }

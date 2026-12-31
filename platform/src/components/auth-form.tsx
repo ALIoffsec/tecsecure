@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type FormEvent, useEffect, useRef, useState } from "react";
 import { useSitePreferences } from "./site-preferences";
 import { ToastMessage } from "./toast-provider";
 import { OAuthSignIn } from "./oauth-sign-in";
@@ -26,7 +27,13 @@ export function AuthForm({ mode, audience = "customer", redirectTo }: Props) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [ticket, setTicket] = useState<string | null>(null);
+  const [filled, setFilled] = useState(0);
   const root = useRef<HTMLElement>(null);
+  /** How much of the open form is filled in (0 to 1): the keyhole in the picture glows brighter with it. */
+  function measure(kind: Mode) {
+    const inputs = [...root.current?.querySelectorAll<HTMLInputElement>(`[data-kind="${kind}"] input`) ?? []];
+    setFilled(inputs.length ? inputs.filter(input => input.value).length / inputs.length : 0);
+  }
   useEffect(() => {
     const sync = () => { if (audience === "customer") { setActive(location.pathname === "/register" ? "register" : "login"); setError(""); } };
     window.addEventListener("popstate", sync);
@@ -37,6 +44,7 @@ export function AuthForm({ mode, audience = "customer", redirectTo }: Props) {
     if (busy || next === active || audience === "staff") return;
     setError("");
     setActive(next);
+    measure(next);
     window.history.pushState(null, "", `/${next}${redirectTo ? `?next=${encodeURIComponent(redirectTo)}` : ""}`);
     requestAnimationFrame(() => root.current?.querySelector<HTMLInputElement>(`[data-kind="${next}"] input`)?.focus({ preventScroll: true }));
   }
@@ -65,7 +73,7 @@ export function AuthForm({ mode, audience = "customer", redirectTo }: Props) {
     <TwoFactorStep ticket={ticket} onRestart={() => setTicket(null)} onDone={next => { router.replace(staffNextPath(next) ? staffNextPath(redirectTo) ?? next : safeNext(redirectTo, safeNext(next, "/portal"))); router.refresh(); }} />
   </section>;
 
-  return <section ref={root} className="original-auth" data-mode={active} data-audience={audience}>
+  return <section ref={root} className="original-auth" data-mode={active} data-audience={audience} onInput={() => measure(active)}>
     <div className="original-auth-forms">
       {(["login", "register"] as const).filter(kind => audience === "customer" || kind === "login").map(kind => {
         const selected = kind === active;
@@ -88,13 +96,15 @@ export function AuthForm({ mode, audience = "customer", redirectTo }: Props) {
           </>}
         </div>;
       })}
-      {/* What the account is for; it slides to the free side when sign-in and registration change places. */}
+      {/* The picture side: it slides to the free half when sign-in and registration change places. */}
       <aside className="original-auth-info">
-        <strong>{audience === "staff" ? t("staffLogin") : active === "login" ? info.back : info.join}</strong>
-        {audience === "staff" ? <p>{info.staff}</p> : <>
-          {note && <p className="original-auth-note"><UiIcon name="check" size={18} />{note}</p>}
-          <ul>{info.points.map(point => <li key={point.icon}><UiIcon name={point.icon} size={22} /><span><b>{point.title}</b><small>{point.text}</small></span></li>)}</ul>
-        </>}
+        <div className="original-auth-key" style={{ "--glow": filled } as CSSProperties} aria-hidden="true"><Image src="/hero/account-key.webp" alt="" width={1000} height={1000} sizes="(max-width: 640px) 80vw, 540px" loading="eager" /><i /></div>
+        <div className="original-auth-say">
+          <strong>{audience === "staff" ? t("staffLogin") : active === "login" ? info.back : info.join}</strong>
+          {audience === "customer" && note
+            ? <p className="original-auth-note"><UiIcon name="check" size={18} />{note}</p>
+            : <p>{audience === "staff" ? info.staff : active === "login" ? info.backText : info.joinText}</p>}
+        </div>
       </aside>
     </div>
     <ToastMessage message={error} variant="error" />

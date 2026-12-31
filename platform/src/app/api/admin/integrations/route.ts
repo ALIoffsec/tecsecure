@@ -13,6 +13,7 @@ import {
   type OAuthCredentials,
   type OAuthProviderId
 } from "@/lib/integration-credentials";
+import { checkGoogleClient } from "@/lib/google-client-check";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -79,6 +80,11 @@ const integrationsUpdateSchema = z.object({
 }).strict().refine((update) =>
   Object.values(update).some((group) => group && Object.keys(group).length > 0)
 );
+
+const googleRefusals = {
+  badSecret: "Saqlanmadi: Google bu Client secret’ni tanimadi. Google Cloud’da yangi secret yarating va ochilgan zahoti to‘liq nusxalang; keyin u faqat yulduzchalar bilan ko‘rinadi.",
+  badClient: "Saqlanmadi: Google bu Client ID’ni topmadi. Uni Google Cloud’dan to‘liq nusxalang."
+} as const;
 
 function updateValue(input: string | undefined, clear: boolean | undefined, current: string): string {
   if (clear) return "";
@@ -178,6 +184,11 @@ export async function PATCH(request: Request) {
         };
       }));
       if (Object.keys(oauth).length) updates.oauth = oauth;
+      // A wrong pair would only show up later, as a failed sign-in for customers.
+      if (oauth.google?.clientId && oauth.google.clientSecret) {
+        const check = await checkGoogleClient(oauth.google.clientId, oauth.google.clientSecret);
+        if (check === "badSecret" || check === "badClient") return Response.json({ error: googleRefusals[check] }, { status: 400 });
+      }
     }
     await saveIntegrationCredentials(updates, actor.id);
     return Response.json({ integrations: await getIntegrationStatus() }, {

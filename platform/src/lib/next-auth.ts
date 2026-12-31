@@ -108,7 +108,8 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
     providers,
     secret: process.env.NEXTAUTH_SECRET,
     session: { strategy: "jwt", maxAge: 14 * 24 * 60 * 60 },
-    pages: { signIn: "/login" },
+    // Every refusal comes back to our own page, which explains it (oauth-sign-in.tsx).
+    pages: { signIn: "/login", error: "/login" },
     callbacks: {
       // Only a customer page on this site; anything else ends in the cabinet.
       async redirect({ url, baseUrl }) {
@@ -163,12 +164,12 @@ export async function getAuthOptions(): Promise<NextAuthOptions> {
         const email = normalizedEmail(
           user.email ?? claims.email ?? claims.default_email ?? claims.preferred_username
         );
-        if (!email) throw new Error("OAuth provider did not return a usable email address.");
+        if (!email) return "/login?error=NoEmail";
 
         // A new login never creates or takes over an account whose email is in use (staff or not): see oauthSignIn.
         const existingEmail = await prisma.user.findUnique({ where: { email }, select: { id: true, role: true } });
         if (oauthSignIn(null, existingEmail) === "refuse") {
-          throw new Error("This email already has an account. Sign in with that account before linking OAuth.");
+          return "/login?error=EmailInUse";
         }
 
         const nameValue = user.name ?? claims.name ?? claims.real_name ?? claims.display_name ?? claims.login;
