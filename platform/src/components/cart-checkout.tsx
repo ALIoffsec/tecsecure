@@ -28,6 +28,10 @@ import { startOrderMotion, type ButtonMotion } from "@/lib/button-motion";
 import { deliveryOptions, deliveryTime, regionCodes, regionNames, tariffsConfigured, vatPart, type DeliveryMethod, type DeliveryTariffs, type RegionCode } from "@/lib/delivery";
 import { toUzsMinor, type CurrencyRates } from "@/lib/currency";
 import { formatNumber } from "@/lib/format";
+import { placementOrder, promoPart, visitAddress, visitProblem, type CartPart } from "@/lib/mixed-cart";
+import { serviceCartTotals, servicePriceWarning, serviceTotalText, type ServicePaymentMethod, type ServiceVisitSlot } from "@/lib/service-order-rules";
+import { clearServiceCart, refreshServiceCart, useServiceCart } from "./service-cart";
+import { newKey, serviceCheckoutWords, ServiceCheckout, ServiceConsent, ServiceLines, ServicePayment, ServiceWhen, type CatalogService, type PlacedService } from "./service-checkout";
 
 type PreviewProduct = QuotedProduct & { name: string; description: string; translations?: unknown; slug: string; category: { slug: string } | null; assets: CatalogMedia[]; stockQuantity?: number | null; shop?: { name: string; slug: string } | null };
 
@@ -41,6 +45,15 @@ type Method = "CASH" | "CARD_ON_DELIVERY" | "CARD_TRANSFER" | "WALLET" | "BANK_T
 type CheckoutConfig = { tariffs: DeliveryTariffs; vat: "NONE" | "INCLUDED"; pickupAddress: string; rates: CurrencyRates | null };
 const deliveryIcons: Record<DeliveryMethod, IconName> = { EXPRESS: "truck", COURIER: "box", PICKUP: "building" };
 export type PaymentCard = { number: string; holder: string; bank: string };
+
+/** Texts for a cart that holds products and services at once. */
+const mixedWords = {
+  uz: { toServices: "Xizmatlarga o‘tish", products: "Mahsulotlar", services: "Xizmatlar", productPay: "Mahsulotlar uchun to‘lov", both: "Mahsulot va xizmat ikkita raqam bilan qabul qilinadi: biri yetkazib beriladi, ikkinchisiga mutaxassis keladi.", productLeft: "Xizmat buyurtmasi qabul qilindi, lekin mahsulot buyurtmasi yuborilmadi. Mahsulotlar savatda turibdi.", serviceLeft: "Mahsulot buyurtmasi qabul qilindi, lekin xizmat buyurtmasi yuborilmadi. Xizmatlar savatda turibdi.", sendRest: "Qolganini yuborish" },
+  ru: { toServices: "К услугам", products: "Товары", services: "Услуги", productPay: "Оплата товаров", both: "Товары и услуги оформляются под двумя номерами: товары доставят, а для услуг приедет специалист.", productLeft: "Заказ на услуги принят, но заказ на товары не отправлен. Товары остались в корзине.", serviceLeft: "Заказ на товары принят, но заказ на услуги не отправлен. Услуги остались в корзине.", sendRest: "Отправить остальное" },
+  en: { toServices: "Go to services", products: "Products", services: "Services", productPay: "Paying for products", both: "Products and services get two numbers: the products are delivered, and a specialist comes for the services.", productLeft: "The services order was received, but the products order was not sent. The products are still in your cart.", serviceLeft: "The products order was received, but the services order was not sent. The services are still in your cart.", sendRest: "Send the rest" }
+} as const;
+type PlacedProduct = { id: string; reference: string; method: Method };
+type Placed = { product?: PlacedProduct; service?: PlacedService };
 
 const REMEMBER_KEY = "tecsecure-checkout";
 
@@ -57,7 +70,7 @@ function Steps({ current, reached, onSelect, label }: { current: number; reached
   </ol>;
 }
 
-export function CartCheckout({ canOrder = false, signedIn = false, customer, walletBalance = 0, paymentCard = null, paymeEnabled = false, bankEnabled = false }: {
+export function CartCheckout({ canOrder = false, signedIn = false, customer, walletBalance = 0, paymentCard = null, paymeEnabled = false, bankEnabled = false, services = null }: {
   canOrder?: boolean;
   signedIn?: boolean;
   customer?: { name: string; phone: string | null } | null;
@@ -65,6 +78,8 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
   paymentCard?: PaymentCard | null;
   paymeEnabled?: boolean;
   bankEnabled?: boolean;
+  /** The services on sale, to refresh the ones in the cart; null when they could not be read. */
+  services?: CatalogService[] | null;
 }) {
   const { locale } = useSitePreferences();
   const c = shopCopy[locale];
@@ -73,6 +88,16 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
   const copy = siteCopy[locale];
   const journey = journeyCopy[locale];
   const lines = useCart();
+  const sw = serviceCheckoutWords[locale];
+  const x = mixedWords[locale];
+  const serviceLines = useServiceCart();
+  const hasServices = serviceLines.length > 0;
+  const serviceTotals = serviceCartTotals(serviceLines);
+  const [visit, setVisit] = useState<{ date: string; slot: ServiceVisitSlot; method: ServicePaymentMethod; agreed: boolean }>({ date: "", slot: "09-12", method: "CASH", agreed: false });
+  const [serviceKey, setServiceKey] = useState("");
+  useEffect(() => { setServiceKey(newKey()); }, []);
+  // Prices and names follow the database; services that were switched off leave the cart.
+  useEffect(() => { if (services) refreshServiceCart(services); }, [services]);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [reached, setReached] = useState(1);
   const [form, setForm] = useState({ recipientName: customer?.name ?? "", phone: customer?.phone ?? "", city: "", address: "", note: "" });
@@ -89,7 +114,9 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ id: string; reference: string; method: Method } | null>(null);
+  const [done, setDone] = useState<(Placed & { failed?: CartPart; reason?: string }) | null>(null);
+  // What this visit has ordered already, so the last screen names both orders when they were sent one by one.
+  const [placed, setPlaced] = useState<Placed>({});
   const [preview, setPreview] = useState<PreviewProduct[] | null>(null);
   const [previewError, setPreviewError] = useState("");
   const [version, setVersion] = useState(0);
@@ -153,7 +180,11 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
   const deliveryFee = options.length > 0 ? chosenDelivery?.feeMinor ?? null : null;
   const totalMinor = itemsMinor === null || (options.length > 0 && !chosenDelivery) ? null : itemsMinor + (deliveryFee ?? 0);
   // The first-purchase discount as the server will work it out; what is paid (card, wallet, Payme) is after it.
-  const discountMinor = promoCode && promoOffer && totalMinor !== null ? previewDiscountMinor(totalMinor, promoOffer) : 0;
+  // The code works on one purchase: with services in the cart too, the part where it saves more gets it.
+  const codeOn: CartPart = hasServices && promoOffer ? promoPart(promoOffer, totalMinor, serviceTotals.totalMinor) : "PRODUCT";
+  const discountMinor = promoCode && promoOffer && codeOn === "PRODUCT" && totalMinor !== null ? previewDiscountMinor(totalMinor, promoOffer) : 0;
+  const serviceDiscountMinor = promoCode && promoOffer && codeOn === "SERVICE" ? previewDiscountMinor(serviceTotals.totalMinor, promoOffer) : 0;
+  const serviceMinor = serviceTotals.totalMinor - serviceDiscountMinor;
   const payableMinor = totalMinor === null ? null : totalMinor - discountMinor;
   const singleTotal: [string, number] | null = payableMinor !== null ? ["UZS", payableMinor] : null;
   const canPrepay = singleTotal !== null;
@@ -187,6 +218,8 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
     if (fallback && fallback !== method) setMethod(fallback);
   }, [method, canPrepay, paymentCard, walletEnough, bankEnabled, paymeEnabled, buyer.type, walletTotal, hasShopGoods]);
 
+  const visitPlace = visitAddress(region ? regionNames[locale][region] : "", form.city, form.address);
+
   function goTo(next: 1 | 2 | 3) {
     setError("");
     setStep(next);
@@ -200,6 +233,10 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
     if (step === 2) {
       if (configured && (!region || (options.length > 0 && !chosenDelivery))) { setError(d.regionNeeded); return; }
       if (!hasLocation) { setError(d.locationNeeded); return; }
+      if (hasServices) {
+        const problem = visitProblem({ address: form.address, visitDate: visit.date, phone: form.phone });
+        if (problem) { setError(problem === "ADDRESS" ? sw.addressNeeded : problem === "DATE" ? sw.dateNeeded : sw.phoneNeeded); return; }
+      }
       if (buyer.type === "COMPANY" && !/^\d{9}$/.test(buyer.companyTin)) { setError(g.tinInvalid); return; }
       goTo(3);
       return;
@@ -207,10 +244,46 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
     if (busy) return;
     if (!canOrder || !preview || unavailable) { setError(c.changed); return; }
     if (!transferReady) { setError(d.receiptRequired); return; }
+    if (hasServices && !visit.agreed) { setError(sw.consentNeeded); return; }
     setBusy(true);
     setError("");
+    let sent: Placed = placed;
+    let doneParts = 0;
     try {
       if (orderButton.current) animation.current = startOrderMotion(orderButton.current);
+      for (const part of placementOrder(true, hasServices, promoCode ? codeOn : null)) {
+        const answer = part === "PRODUCT" ? await placeProducts(preview) : await placeServices();
+        if ("error" in answer) {
+          if (doneParts === 0) { setError(answer.error); return; }
+          // One order exists already: say so, and keep only the other part in the cart.
+          finish(sent, part, answer.error);
+          return;
+        }
+        sent = { ...sent, ...answer };
+        doneParts += 1;
+      }
+      await animation.current?.complete();
+      finish(sent);
+      // The card is typed on Payme's own page, never here.
+      if (method === "ONLINE_PAYME" && sent.product) window.location.assign(`/api/orders/${sent.product.id}/payme?l=${locale}`);
+    } finally {
+      animation.current?.cancel();
+      animation.current = null;
+      setBusy(false);
+    }
+  }
+
+  /** The last screen. The carts are emptied only here, so the form stays whole while the second order is on its way. */
+  function finish(sent: Placed, failed?: CartPart, reason?: string) {
+    setPlaced(sent);
+    setPromoCode("");
+    setDone({ ...sent, failed, reason });
+    if (failed !== "PRODUCT") clearCart();
+    if (failed !== "SERVICE") { clearServiceCart(); setServiceKey(newKey()); }
+  }
+
+  async function placeProducts(products: PreviewProduct[]): Promise<{ product: PlacedProduct } | { error: string }> {
+    try {
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -222,39 +295,53 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
           companyTin: buyer.type === "COMPANY" ? buyer.companyTin : undefined,
           paymentReference: method === "CARD_TRANSFER" ? paymentReference : undefined,
           paymentProofMediaId: method === "CARD_TRANSFER" ? proof[0] : undefined,
-          expectedProducts: preview.map(({ id, priceMinor, currency, stockStatus }) => ({ id, priceMinor, currency, stockStatus })),
+          expectedProducts: products.map(({ id, priceMinor, currency, stockStatus }) => ({ id, priceMinor, currency, stockStatus })),
           ...(region ? { region } : {}),
           ...(chosenDelivery ? { deliveryMethod: chosenDelivery.method } : {}),
           expectedDeliveryFeeMinor: deliveryFee,
           expectedTotalMinor: totalMinor,
-          ...(promoCode ? { promoCode } : {}),
+          ...(promoCode && codeOn === "PRODUCT" ? { promoCode } : {}),
           latitude: coords?.[0] ?? null,
           longitude: coords?.[1] ?? null,
           items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity }))
         })
       });
       const data = await response.json();
-      if (response.status === 401) { setError(c.signInOrder); return; }
+      if (response.status === 401) return { error: c.signInOrder };
       if (!response.ok) {
         if (data.code === "PROMO_REFUSED") setPromoCode("");
-        setError(data.code === "CATALOG_CHANGED" ? c.changed : data.code === "TOTAL_CHANGED" ? d.totalChanged : data.code === "WALLET_BALANCE_TOO_LOW" ? d.walletShort : data.error ?? d.fail);
         if (response.status === 409) setVersion(value => value + 1);
-        return;
+        return { error: data.code === "CATALOG_CHANGED" ? c.changed : data.code === "TOTAL_CHANGED" ? d.totalChanged : data.code === "WALLET_BALANCE_TOO_LOW" ? d.walletShort : data.error ?? d.fail };
       }
-      if (typeof data.order?.reference !== "string" || !data.order.reference.trim()) { setError(d.fail); return; }
-      await animation.current?.complete();
+      if (typeof data.order?.reference !== "string" || !data.order.reference.trim()) return { error: d.fail };
       try { window.localStorage.setItem(REMEMBER_KEY, JSON.stringify({ phone: form.phone, city: form.city, address: form.address, region })); } catch { /* optional convenience */ }
-      clearCart();
       trackGoal("order_placed");
-      setDone({ id: data.order.id, reference: data.order.reference, method });
-      // The card is typed on Payme's own page, never here.
-      if (method === "ONLINE_PAYME") window.location.assign(`/api/orders/${data.order.id}/payme?l=${locale}`);
+      return { product: { id: data.order.id, reference: data.order.reference, method } };
     } catch {
-      setError(d.network);
-    } finally {
-      animation.current?.cancel();
-      animation.current = null;
-      setBusy(false);
+      return { error: d.network };
+    }
+  }
+
+  async function placeServices(): Promise<{ service: PlacedService } | { error: string }> {
+    try {
+      const response = await fetch("/api/service-orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lines: serviceLines.map((line) => ({ serviceId: line.serviceId, quantity: line.quantity })),
+          address: visitPlace, latitude: coords?.[0] ?? null, longitude: coords?.[1] ?? null,
+          visitDate: visit.date, visitSlot: visit.slot, phone: form.phone, note: form.note, paymentMethod: visit.method,
+          acceptTerms: visit.agreed, idempotencyKey: serviceKey, promoCode: codeOn === "SERVICE" ? promoCode : ""
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        if (data.code === "PROMO_REFUSED") setPromoCode("");
+        return { error: typeof data.error === "string" ? data.error : sw.failed };
+      }
+      return { service: { reference: data.order.request.reference, requestId: data.order.request.id } };
+    } catch {
+      return { error: d.network };
     }
   }
 
@@ -268,28 +355,49 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
   }
 
   if (done) {
+    const { product, service, failed } = done;
     return <>
-      <Steps current={4} reached={0} onSelect={() => {}} label={d.stepsLabel} />
-      <div className="panel-card stack checkout-done">
+      {product && <Steps current={4} reached={0} onSelect={() => {}} label={d.stepsLabel} />}
+      <div className="panel-card stack checkout-done" role="status">
         <svg className="order-accepted-mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" /><path d="m11 20 6 6 12-13" /></svg>
         <h2>{d.accepted}</h2>
-        <p>{d.reference}: <strong>{done.reference}</strong></p>
-        <p className="muted">{done.method === "BANK_TRANSFER" ? g.nextBank : done.method === "ONLINE_PAYME" ? g.nextOnline : d.next[done.method]}</p>
+        {product && <>
+          <p>{service ? x.products : d.reference}: <strong>{product.reference}</strong></p>
+          <p className="muted">{product.method === "BANK_TRANSFER" ? g.nextBank : product.method === "ONLINE_PAYME" ? g.nextOnline : d.next[product.method]}</p>
+        </>}
+        {service && <>
+          <p>{product ? x.services : d.reference}: <strong>{service.reference}</strong></p>
+          <p className="muted">{sw.doneHint}</p>
+        </>}
+        {failed && <div className="shop-price-notice checkout-left" role="alert">
+          <p>{failed === "PRODUCT" ? x.productLeft : x.serviceLeft}</p>
+          {done.reason && <p className="small">{done.reason}</p>}
+          <button type="button" className="button" onClick={() => setDone(null)}>{x.sendRest}</button>
+        </div>}
         <div className="checkout-done-actions">
-          {done.method === "BANK_TRANSFER" && <Link className="button" href={`/portal/orders/${done.id}/invoice`}>{g.invoice}</Link>}
-          {done.method === "ONLINE_PAYME" && <a className="button" href={`/api/orders/${done.id}/payme?l=${locale}`}>{g.onlineGo}</a>}
-          <Link className="button" href={`/portal/orders/${done.id}`}>{d.track}</Link>
-          <Link className="button ghost" href="/products">{d.continue}</Link>
+          {product?.method === "BANK_TRANSFER" && <Link className="button" href={`/portal/orders/${product.id}/invoice`}>{g.invoice}</Link>}
+          {product?.method === "ONLINE_PAYME" && <a className="button" href={`/api/orders/${product.id}/payme?l=${locale}`}>{g.onlineGo}</a>}
+          {product && <Link className="button" href={`/portal/orders/${product.id}`}>{d.track}</Link>}
+          {service && <Link className={product ? "button secondary" : "button"} href={`/portal/requests/${encodeURIComponent(service.requestId)}`}>{sw.openRequest}</Link>}
+          {!failed && product && <Link className="button ghost" href="/products">{d.continue}</Link>}
         </div>
       </div>
     </>;
+  }
+  if (lines.length === 0 && hasServices) {
+    return <ServiceCheckout canOrder={canOrder} signedIn={signedIn} defaultPhone={form.phone} paymentCard={paymentCard}
+      draft={{ address: form.address.trim() ? visitPlace : "", coords, visitDate: visit.date, visitSlot: visit.slot, phone: form.phone, note: form.note, method: visit.method, key: serviceKey }}
+      onPlaced={service => finish({ ...placed, service })} />;
   }
   if (lines.length === 0) {
     return <div className="empty-state checkout-empty">
       <UiIcon name="box" size={40} />
       <p><strong>{d.empty}</strong></p>
       <p>{d.emptyHint}</p>
-      <Link className="button" href="/products">{c.back}</Link>
+      <div className="checkout-done-actions">
+        <Link className="button" href="/products">{c.back}</Link>
+        <Link className="button secondary" href="/services">{x.toServices}</Link>
+      </div>
     </div>;
   }
 
@@ -330,6 +438,10 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
             </div>
           </div>)}
         </section>}
+        {step === 1 && hasServices && <>
+          <ServiceLines />
+          <p className="small muted checkout-both">{x.both}</p>
+        </>}
 
         {step === 2 && <>
           <section className="panel-card stack shop-address-card">
@@ -346,10 +458,10 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
                 {regionCodes.map(code => <option key={code} value={code}>{regionNames[locale][code]}</option>)}
               </select>
             </label>
-            {delivery !== "PICKUP" && <DeliveryMap value={coords} address={form.address} onChange={(point, address) => { setCoords(point); setForm((f) => ({ ...f, address: address ?? f.address })); }} />}
+            {(delivery !== "PICKUP" || hasServices) && <DeliveryMap value={coords} address={form.address} onChange={(point, address) => { setCoords(point); setForm((f) => ({ ...f, address: address ?? f.address })); }} />}
             <div className="shop-field-row">
               <label className="shop-field"><span>{d.city}</span><input required minLength={2} value={form.city} onChange={update("city")} maxLength={80} autoComplete="address-level2" /></label>
-              {delivery !== "PICKUP" && <label className="shop-field"><span>{d.address}</span><input placeholder={d.addressPlaceholder} value={form.address} onChange={update("address")} maxLength={300} autoComplete="street-address" /></label>}
+              {(delivery !== "PICKUP" || hasServices) && <label className="shop-field"><span>{d.address}</span><input required={hasServices} minLength={hasServices ? 5 : undefined} placeholder={d.addressPlaceholder} value={form.address} onChange={update("address")} maxLength={300} autoComplete="street-address" /></label>}
             </div>
           </section>
           {region && <section className="panel-card stack checkout-delivery">
@@ -367,6 +479,10 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
                   <span className="delivery-fee">{option.feeMinor === 0 ? d.free : formatMinor(option.feeMinor, "UZS", locale)}</span>
                 </label>)}
               </div>}
+          </section>}
+          {hasServices && <section className="panel-card stack">
+            <h2>{sw.visitWithProducts}</h2>
+            <ServiceWhen visitDate={visit.date} visitSlot={visit.slot} onDate={date => { setVisit(current => ({ ...current, date })); setError(""); }} onSlot={slot => setVisit(current => ({ ...current, slot }))} />
           </section>}
           <section className="panel-card stack shop-contact-card">
             <div><h2>{d.contactTitle}</h2><p className="small muted">{d.contactHint}</p></div>
@@ -390,7 +506,7 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
         </>}
 
         {step === 3 && <section className="panel-card stack checkout-payment">
-          <div><h2>{d.paymentTitle}</h2><p className="small muted">{d.paymentHint}</p>{hasShopGoods && <p className="small shop-price-notice">{shopWords[locale].prepayNote}</p>}</div>
+          <div><h2>{hasServices ? x.productPay : d.paymentTitle}</h2><p className="small muted">{d.paymentHint}</p>{hasShopGoods && <p className="small shop-price-notice">{shopWords[locale].prepayNote}</p>}</div>
           <div className="pay-methods" role="radiogroup" aria-label={d.paymentTitle}>
             {methods.map(item => <label className="pay-method" key={item.id} data-selected={method === item.id} data-disabled={item.disabled ? "true" : undefined}>
               <input type="radio" name="paymentMethod" value={item.id} checked={method === item.id} disabled={item.disabled} onChange={() => { setMethod(item.id); setError(""); }} />
@@ -423,9 +539,16 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
           {method === "WALLET" && walletTotal !== null && <p className="pay-amount">{d.afterPayment}: <strong>{formatMinor(walletBalance - walletTotal, "UZS", locale)}</strong></p>}
           {!walletEnough && <Link className="text-link small" href="/portal/wallet">{d.topUp}</Link>}
 
-          {canOrder && <PromoCodeField scope="PRODUCT" totalMinor={totalMinor} value={promoCode} onChange={setPromoCode} />}
+          {hasServices && <div className="stack checkout-service-pay">
+            <div><h2>{sw.withProducts}</h2><p className="small muted">{sw.withProductsHint}</p></div>
+            <ServicePayment method={visit.method} onChange={next => setVisit(current => ({ ...current, method: next }))} paymentCard={paymentCard} />
+            <p className="service-warning" role="note"><UiIcon name="alert" size={18} /> {servicePriceWarning[locale]}</p>
+            <ServiceConsent agreed={visit.agreed} onChange={agreed => { setVisit(current => ({ ...current, agreed })); setError(""); }} />
+          </div>}
+
+          {canOrder && <PromoCodeField scope={codeOn} totalMinor={codeOn === "SERVICE" ? serviceTotals.totalMinor : totalMinor} value={promoCode} onChange={setPromoCode} />}
           <ToastMessage message={error} variant="error" />
-          <OriginalOrderButton ref={orderButton} busy={busy} disabled={busy || !preview || unavailable || !canOrder || !transferReady} label={d.submit} pending={d.sending} success={d.accepted} />
+          <OriginalOrderButton ref={orderButton} busy={busy} disabled={busy || !preview || unavailable || !canOrder || !transferReady || (hasServices && (!visit.agreed || !serviceKey))} label={d.submit} pending={d.sending} success={d.accepted} />
           {!transferReady && <p className="small muted checkout-hint">{d.receiptRequired}</p>}
         </section>}
 
@@ -441,8 +564,10 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
         {preview && itemsMinor === null && [...subtotals].map(([currency, total]) => <div className="row" key={currency}><span>{d.itemsRow}</span><strong><CurrencyPrice amountMinor={total} currency={currency} /></strong></div>)}
         {step > 1 && region && <div className="row"><span>{d.deliveryRow}</span><strong>{options.length === 0 ? "—" : deliveryFee === null ? "—" : deliveryFee === 0 ? d.free : formatMinor(deliveryFee, "UZS", locale)}</strong></div>}
         {discountMinor > 0 && <div className="row checkout-discount"><span>{promoCode}</span><strong>−{formatMinor(discountMinor, "UZS", locale)}</strong></div>}
-        {payableMinor !== null && <div className="row checkout-total"><span>{d.totalRow}</span><strong>{formatMinor(payableMinor, "UZS", locale)}</strong></div>}
-        {payableMinor !== null && config?.vat === "INCLUDED" && <p className="small muted checkout-vat">{d.vatIncluded}: {formatMinor(vatPart(payableMinor), "UZS", locale)}</p>}
+        {hasServices && <div className="row"><span>{sw.serviceRow}</span><strong>{serviceTotalText(serviceTotals.totalMinor, serviceTotals.unpriced, locale)}</strong></div>}
+        {serviceDiscountMinor > 0 && <div className="row checkout-discount"><span>{promoCode}</span><strong>−{formatMinor(serviceDiscountMinor, "UZS", locale)}</strong></div>}
+        {payableMinor !== null && <div className="row checkout-total"><span>{d.totalRow}</span><strong>{hasServices ? serviceTotalText(payableMinor + serviceMinor, serviceTotals.unpriced, locale) : formatMinor(payableMinor, "UZS", locale)}</strong></div>}
+        {payableMinor !== null && !hasServices && config?.vat === "INCLUDED" && <p className="small muted checkout-vat">{d.vatIncluded}: {formatMinor(vatPart(payableMinor), "UZS", locale)}</p>}
         {foreign && config?.rates && <p className="small muted">{d.rateNote.replace("{rate}", formatNumber(config.rates.rates.USD, 2)).replace("{date}", config.rates.date)}</p>}
         {foreign && config && !config.rates && <p className="small">{d.noRate}</p>}
         {step > 1 && region && options.length === 0 && <p className="small muted">{d.agreed}</p>}

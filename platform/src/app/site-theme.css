@@ -23,6 +23,9 @@
 }
 [data-skin][data-card-tone="light"] { --call-paper: var(--l30); --call-ink: var(--ink30); }
 [data-skin][data-card-tone="dark"] { --call-paper: var(--ink30); --call-ink: var(--l30); }
+/* A light card on a dark page: ticks, radios and the calendar mark follow the card, or an empty tick box looks filled. */
+[data-skin][data-card-tone="light"] #app-shell :is(.panel-card, .shop-summary) :is(input, select, textarea) { color-scheme: light; }
+[data-skin][data-card-tone="dark"] #app-shell :is(.panel-card, .shop-summary) :is(input, select, textarea) { color-scheme: dark; }
 
 /* ---------- 2. The styles ---------- */
 [data-skin="mono"] {

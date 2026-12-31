@@ -47,7 +47,7 @@ export function ThemeServices({ services, label, pictures }: { services: Service
   const callNow = () => {
     if (!call) return;
     if (!cart.some(item => item.serviceId === call.id)) addServiceToCart(line(call));
-    router.push("/services/cart");
+    router.push("/cart");
   };
   return <>
     <ul className="theme-tiles" aria-label={label}>

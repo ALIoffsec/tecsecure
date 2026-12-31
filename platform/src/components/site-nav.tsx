@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSitePreferences } from "./site-preferences";
 import { UiIcon, type IconName } from "./ui-icon";
 import { CartIcon, useCart } from "./cart";
-import { serviceCartWords, useServiceCart } from "./service-cart";
+import { useServiceCart } from "./service-cart";
+import { showCartButton } from "@/lib/mixed-cart";
 import { HelpHeaderButton } from "./help-panel";
 import { siteCopy } from "@/lib/site-copy";
 import type { Locale } from "@/lib/messages";
@@ -41,26 +42,16 @@ function useHideOnScroll(locked: boolean) {
   return hidden && !locked;
 }
 
-/** Stays in reach while someone browses the shop, on the right, just above the bottom bar on phones. */
-function ShopCartButton({ typing }: { typing: boolean }) {
+/** One cart for products and services: on the right, just above the bottom bar on phones. */
+function CartButton({ pathname, typing }: { pathname: string; typing: boolean }) {
   const { locale } = useSitePreferences();
   const c = siteCopy[locale];
-  const count = useCart().reduce((sum, line) => sum + line.quantity, 0);
+  const products = useCart().reduce((sum, line) => sum + line.quantity, 0);
+  const count = useServiceCart().reduce((sum, line) => sum + line.quantity, products);
+  if (!showCartButton(pathname, count)) return null;
   return <Link className="shop-cart-fab" href="/cart" data-typing={typing} data-filled={count > 0} aria-label={`${c.nav.cart}${count ? `: ${count}` : ""}`} title={c.nav.cart}>
     <CartIcon />
     <span className="shop-cart-fab-label">{c.nav.cart}</span>
-    {count > 0 && <span className="shop-cart-fab-count" key={count}>{count}</span>}
-  </Link>;
-}
-
-/** The same floating button on the services pages, for the separate services cart. */
-function ServiceCartButton({ typing }: { typing: boolean }) {
-  const { locale } = useSitePreferences();
-  const label = serviceCartWords[locale].goToCart;
-  const count = useServiceCart().reduce((sum, line) => sum + line.quantity, 0);
-  return <Link className="shop-cart-fab" href="/services/cart" data-typing={typing} data-filled={count > 0} aria-label={`${label}${count ? `: ${count}` : ""}`} title={label}>
-    <CartIcon />
-    <span className="shop-cart-fab-label">{label}</span>
     {count > 0 && <span className="shop-cart-fab-count" key={count}>{count}</span>}
   </Link>;
 }
@@ -198,8 +189,7 @@ export function SiteNav() {
 
     <SearchPalette open={searching} onOpenChange={setSearching} />
 
-    {isActive(pathname, ["/products"]) && <ShopCartButton typing={typing} />}
-    {isActive(pathname, ["/services"]) && pathname !== "/services/cart" && <ServiceCartButton typing={typing} />}
+    <CartButton pathname={pathname} typing={typing} />
 
     {/* The admin desk has its own menu; the customer dock would cover its content on a phone. */}
     {!isActive(pathname, ["/admin"]) && <nav className="mobile-dock" aria-label={c.nav.primary} data-typing={typing} style={{ "--dock-index": Math.max(dockIndex, 0), "--dock-count": dock.length } as React.CSSProperties}>

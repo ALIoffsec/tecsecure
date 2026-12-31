@@ -27,7 +27,7 @@
 }
 #app-shell .service-cart-bar > div { display: grid; gap: 2px; min-width: 0; }
 #app-shell .service-cart-bar span { color: var(--muted); font-size: .88rem; }
-#app-shell:has(.service-cart-bar) .shop-cart-fab[href="/services/cart"] { display: none; }
+#app-shell:has(.service-cart-bar) .shop-cart-fab { display: none; }
 @media (max-width: 760px) {
   #app-shell .service-cart-bar { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
@@ -77,6 +77,12 @@
 }
 #app-shell .promo-field-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--success); }
 #app-shell .promo-field .text-link { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+/* A cart with products and services: the services' own payment, and what is left when only one order went through. */
+#app-shell .checkout-both { margin: 0; }
+#app-shell .shop-summary .row strong { text-align: right; }
+#app-shell .checkout-service-pay { padding-top: 18px; border-top: 1px solid var(--line); }
+#app-shell .checkout-service-pay h2 { margin: 0; }
+#app-shell .checkout-left { display: grid; justify-items: center; gap: 8px; max-width: 520px; }
 #app-shell .checkout-discount strong { color: var(--success); }
 #app-shell .promo-terms { display: grid; gap: 8px; margin: 0 0 16px; padding-left: 20px; line-height: 1.45; }
 #app-shell .admin-promo-scopes { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }

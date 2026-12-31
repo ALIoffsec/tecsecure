@@ -30,7 +30,7 @@ export function HomeServices({ services, label }: { services: ServiceCard[]; lab
   const callNow = () => {
     if (!call) return;
     if (!cart.some((item) => item.serviceId === call.id)) addServiceToCart(line(call));
-    router.push("/services/cart");
+    router.push("/cart");
   };
   const price = (service: ServiceCard) => <><ServiceStartingPrice priceMinor={service.startingPriceMinor} />{service.pricingType === "MONTHLY" && service.startingPriceMinor !== null ? ` ${perMonth[locale]}` : ""}</>;
   return <div className={`home-svc${call ? "" : " no-call"}`}>

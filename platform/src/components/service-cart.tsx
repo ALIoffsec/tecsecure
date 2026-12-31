@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
+import { useCart } from "./cart";
 import { useSitePreferences } from "./site-preferences";
 import { breakBeforeCurrency, formatMinor } from "@/lib/format";
 import { MAX_SERVICE_LINES, MAX_SERVICE_QUANTITY, serviceCartTotals, serviceTotalText } from "@/lib/service-order-rules";
 
-/** A line of the services cart. It is kept apart from the products cart (another key, another page). */
+/** A service in the cart. Stored under its own key, as it becomes a visit and not a delivery; the cart page shows both. */
 export type ServiceCartLine = { serviceId: string; name: string; slug: string; priceMinor: number | null; quantity: number };
 
 const KEY = "tecsecure-service-cart-v1";
@@ -90,9 +91,9 @@ export function clearServiceCart() {
 export { serviceCartTotals };
 
 export const serviceCartWords = {
-  uz: { notSure: "Bilmasangiz — mutaxassis chaqiring", call: "Chaqirish", add: "Savatga qo‘shish", inCart: "Savatda", goToCart: "Xizmatlar savati", decrease: "Kamaytirish", increase: "Ko‘paytirish", from: "dan", priceAfterVisit: "Narx kelishiladi", items: (n: number) => `${n} ta xizmat`, total: "Jami", checkout: "Rasmiylashtirish" },
-  ru: { notSure: "Не знаете, что нужно? Вызовите специалиста", call: "Вызвать", add: "В корзину", inCart: "В корзине", goToCart: "Корзина услуг", decrease: "Уменьшить", increase: "Увеличить", from: "от", priceAfterVisit: "Цена договорная", items: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "услуга" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "услуги" : "услуг"}`, total: "Итого", checkout: "Оформить" },
-  en: { notSure: "Not sure? Call a specialist", call: "Call", add: "Add to cart", inCart: "In cart", goToCart: "Services cart", decrease: "Decrease", increase: "Increase", from: "from", priceAfterVisit: "Price agreed", items: (n: number) => `${n} service${n === 1 ? "" : "s"}`, total: "Total", checkout: "Check out" }
+  uz: { notSure: "Bilmasangiz — mutaxassis chaqiring", call: "Chaqirish", add: "Savatga qo‘shish", inCart: "Savatda", cart: "Savat", products: (n: number) => `${n} ta mahsulot`, goToCart: "Savatga o‘tish", decrease: "Kamaytirish", increase: "Ko‘paytirish", from: "dan", priceAfterVisit: "Narx kelishiladi", items: (n: number) => `${n} ta xizmat`, total: "Jami", services: "Xizmatlar", checkout: "Rasmiylashtirish" },
+  ru: { notSure: "Не знаете, что нужно? Вызовите специалиста", call: "Вызвать", add: "В корзину", inCart: "В корзине", cart: "Корзина", products: (n: number) => `товаров: ${n}`, goToCart: "Перейти в корзину", decrease: "Уменьшить", increase: "Увеличить", from: "от", priceAfterVisit: "Цена договорная", items: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "услуга" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "услуги" : "услуг"}`, total: "Итого", services: "Услуги", checkout: "Оформить" },
+  en: { notSure: "Not sure? Call a specialist", call: "Call", add: "Add to cart", inCart: "In cart", cart: "Cart", products: (n: number) => `${n} product${n === 1 ? "" : "s"}`, goToCart: "Go to cart", decrease: "Decrease", increase: "Increase", from: "from", priceAfterVisit: "Price agreed", items: (n: number) => `${n} service${n === 1 ? "" : "s"}`, total: "Total", services: "Services", checkout: "Check out" }
 } as const;
 
 /** "From 100 000 so'm", or "price after the visit" when the service has no starting price. */
@@ -119,7 +120,7 @@ export function AddServiceButton({ service, compact = false }: { service: Omit<S
     return <button type="button" className="button service-add" onClick={() => addServiceToCart(service)}>{w.add}</button>;
   }
   return <div className="service-cart-action">
-    <Link className="button secondary service-add" href="/services/cart">{w.goToCart}</Link>
+    <Link className="button secondary service-add" href="/cart">{w.goToCart}</Link>
     <div className="shop-qty" role="group" aria-label={service.name}>
       <button type="button" aria-label={w.decrease} onClick={() => setServiceQuantity(service.serviceId, quantity - 1)}>−</button>
       <span aria-live="polite">{quantity}</span>
@@ -145,25 +146,27 @@ export function ServiceStepper({ service }: { service: Omit<ServiceCartLine, "qu
 
 /**
  * The bar at the bottom of the services pages: n services, total, "Check out". With an empty cart it is hidden, or,
- * when the specialist call is given, it offers that call for people who do not know what they need.
+ * when the specialist call is given, it offers that call for people who do not know what they need. Products in the
+ * cart are counted too; with only products the floating cart button shows instead.
  */
 export function ServiceCartBar({ emptyCall }: { emptyCall?: Omit<ServiceCartLine, "quantity"> | null } = {}) {
   const { locale } = useSitePreferences();
   const w = serviceCartWords[locale];
   const lines = useServiceCart();
+  const products = useCart().reduce((sum, line) => sum + line.quantity, 0);
   const { totalMinor, count, unpriced } = serviceCartTotals(lines);
-  if (count === 0 && emptyCall) {
-    return <div className="service-cart-bar is-empty" role="region" aria-label={w.goToCart}>
+  if (count === 0 && emptyCall && products === 0) {
+    return <div className="service-cart-bar is-empty" role="region" aria-label={w.cart}>
       <span>{w.notSure}</span>
       <button type="button" className="button secondary" onClick={() => addServiceToCart(emptyCall)}>{w.call}</button>
     </div>;
   }
   if (count === 0) return null;
-  return <div className="service-cart-bar" role="region" aria-label={w.goToCart}>
+  return <div className="service-cart-bar" role="region" aria-label={w.cart}>
     <div>
-      <strong>{w.items(count)}</strong>
-      <span>{w.total}: {serviceTotalText(totalMinor, unpriced, locale)}</span>
+      <strong>{w.items(count)}{products > 0 && ` + ${w.products(products)}`}</strong>
+      <span>{products > 0 ? w.services : w.total}: {serviceTotalText(totalMinor, unpriced, locale)}</span>
     </div>
-    <Link className="button" href="/services/cart">{w.checkout}</Link>
+    <Link className="button" href="/cart">{w.checkout}</Link>
   </div>;
 }
