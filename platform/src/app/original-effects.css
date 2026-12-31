@@ -11,7 +11,7 @@
 #app-shell .original-auth fieldset { display: grid; gap: 16px; border: 0; padding: 0; margin: 0; min-width: 0; }
 #app-shell .original-auth .input-box { display: grid; gap: 6px; }
 #app-shell .original-auth .input-box label { order: -1; color: var(--text); font-size: .9rem; font-weight: 600; }
-#app-shell .original-auth .input-box input { width: 100%; height: 50px; padding: 8px 14px; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; box-shadow: none; font: inherit; font-size: 1rem; }
+#app-shell .original-auth .input-box input { width: 100%; height: 50px; padding: 8px 14px; color: var(--text); background: var(--surface); border: 1px solid color-mix(in srgb, var(--text) 32%, var(--surface)); border-radius: 12px; box-shadow: none; font: inherit; font-size: 1rem; }
 #app-shell .original-auth .input-box input:-webkit-autofill { -webkit-text-fill-color: var(--text); caret-color: var(--text); box-shadow: inset 0 0 0 60px var(--surface); }
 #app-shell .original-auth .auth-submit { width: 100%; min-height: 50px; margin-top: 4px; font: inherit; font-weight: 700; cursor: pointer; }
 #app-shell .original-auth .regi-link { margin: 20px 0 0; font-size: .95rem; line-height: 1.6; }
