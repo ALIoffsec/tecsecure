@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import type { ServiceDrawing } from "@/lib/theme-pictures";
 
 /* Drawn in the neutral greys of the product photos they stand next to; the one accent is the theme's button colour. */
-const screens: Record<Exclude<ServiceDrawing, "phone" | "printer">, ReactNode> = {
+const screens: Record<Exclude<ServiceDrawing, "printer">, ReactNode> = {
   laptop: <><g fontFamily="ui-monospace, Consolas, monospace" fontSize="10.5" fill="#d9dcde">
     <text x="66" y="54"><tspan className="drawing-accent">$</tspan> whoami</text>
     <text x="66" y="69" fill="#9da2a5">student</text>
@@ -18,7 +18,7 @@ const screens: Record<Exclude<ServiceDrawing, "phone" | "printer">, ReactNode> =
   support: <g><path d="M72 50h86a8 8 0 018 8v30a8 8 0 01-8 8h-60l-16 14V96h-10a8 8 0 01-8-8V58a8 8 0 018-8z" fill="#d9dcde" /><path d="M80 66h66M80 80h42" stroke="#8b8e90" strokeWidth="5" strokeLinecap="round" /><path className="drawing-accent" d="M176 84h66a8 8 0 018 8v24a8 8 0 01-8 8h-6v14l-16-14h-44a8 8 0 01-8-8V92a8 8 0 018-8z" /><path d="M180 104l9 9 18-18" fill="none" stroke="#1d2023" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" /></g>
 };
 
-/** A laptop whose screen shows the subject, a desk phone, or a printer. */
+/** A laptop whose screen shows the subject, or a printer. */
 export function ThemeDrawing({ kind }: { kind: ServiceDrawing }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, "");
   const metal = `url(#m${id})`, dark = `url(#d${id})`, white = `url(#w${id})`;
@@ -31,12 +31,7 @@ export function ThemeDrawing({ kind }: { kind: ServiceDrawing }) {
       <radialGradient id={`s${id}`}><stop offset="0" stopColor="#000" stopOpacity=".34" /><stop offset="1" stopColor="#000" stopOpacity="0" /></radialGradient>
     </defs>
     <ellipse cx="160" cy="186" rx="150" ry="10" fill={`url(#s${id})`} />
-    {kind === "phone" ? <>
-      <path d="M70 70h180l22 104a10 10 0 01-10 12H58a10 10 0 01-10-12z" fill={dark} />
-      <rect x="150" y="82" width="88" height="34" rx="4" fill="#1d2023" /><rect className="drawing-accent" x="156" y="88" width="50" height="6" rx="3" /><rect x="156" y="100" width="66" height="5" rx="2.5" fill="#9da2a5" />
-      {[0, 1, 2].flatMap(row => [0, 1, 2, 3].map(column => <rect key={`${row}${column}`} className={row === 2 && column === 3 ? "drawing-accent" : undefined} x={151 + column * 23} y={126 + row * 17} width="17" height="11" rx="3" fill="#c9ccce" />))}
-      <path d="M62 40c0-14 60-14 66 0l4 22c1 8-6 12-14 10v82c8-2 16 2 15 10l-3 16c-6 12-64 12-70 0l-4-16c-2-8 6-12 14-10V72c-8 2-14-2-12-10z" fill={metal} />
-    </> : kind === "printer" ? <>
+    {kind === "printer" ? <>
       <path d="M100 16h120v60H100z" fill="#eceeee" /><path d="M114 34h92M114 48h64" stroke="#a9adaf" strokeWidth="5" strokeLinecap="round" />
       <rect x="44" y="66" width="232" height="92" rx="14" fill={white} /><rect x="44" y="66" width="232" height="26" rx="12" fill={dark} />
       <rect className="drawing-accent" x="228" y="74" width="32" height="10" rx="5" /><circle cx="214" cy="79" r="4" fill="#d9dcde" />
@@ -49,20 +44,5 @@ export function ThemeDrawing({ kind }: { kind: ServiceDrawing }) {
       <path d="M58 22h204v128H58z" fill={`url(#g${id})`} />
       <path d="M20 160h280v10c0 8-8 12-18 12H38c-10 0-18-4-18-12z" fill={metal} /><path d="M132 160h56c0 5-4 7-9 7h-38c-5 0-9-2-9-7z" fill="#5d6062" />
     </>}
-  </svg>;
-}
-
-/** An open toolbox: stands in the specialist-call banner until staff upload a photo of the specialist. */
-export function ToolboxDrawing() {
-  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
-  return <svg viewBox="0 0 260 200" width={260} height={200} role="presentation" aria-hidden="true">
-    <defs><linearGradient id={`b${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5d6062" /><stop offset="1" stopColor="#25282a" /></linearGradient><linearGradient id={`t${id}`} x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#8b8e90" /><stop offset=".5" stopColor="#eceeee" /><stop offset="1" stopColor="#8b8e90" /></linearGradient></defs>
-    <ellipse cx="130" cy="190" rx="120" ry="9" fill="#000" opacity=".22" />
-    <g transform="rotate(-14 70 90)"><path d="M56 6c-16 6-20 24-10 36l6 8v70h20V50l6-8c10-12 6-30-10-36v24l-6 5-6-5z" fill={`url(#t${id})`} /></g>
-    <g transform="rotate(10 128 80)"><rect x="123" y="44" width="9" height="70" fill={`url(#t${id})`} /><path d="M112 2h31l-3 42h-25z" fill="#e8eaeb" /><path d="M120 2v42M135 2v42" stroke="#8b8e90" strokeWidth="3" /></g>
-    <g transform="rotate(18 190 80)"><path d="M160 22h52c10 0 14 8 14 16h-20l-6 8h-40z" fill={`url(#t${id})`} /><rect x="176" y="44" width="15" height="80" rx="5" fill="#3a3f43" /></g>
-    <path d="M14 104h232v70a12 12 0 01-12 12H26a12 12 0 01-12-12z" fill={`url(#b${id})`} /><rect x="8" y="94" width="244" height="20" rx="7" fill="#3a3f43" />
-    <rect x="96" y="124" width="68" height="28" rx="6" fill="#eceeee" /><path d="M130 128l9 3v7c0 6-4 9-9 11-5-2-9-5-9-11v-7z" fill="#303335" />
-    <g fill="#c9ccce"><rect x="42" y="106" width="22" height="22" rx="4" /><rect x="196" y="106" width="22" height="22" rx="4" /></g>
   </svg>;
 }

@@ -1317,7 +1317,20 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
 .learn-section-title { align-items: center; }
 .learn-section-title .button { flex: 0 0 auto; }
 .learn-module-card, .learn-path-card { position: relative; padding: 0; overflow: hidden; }
-.learn-module-card-link, .learn-path-card-link { display: grid; height: 100%; gap: 12px; padding: 20px; color: inherit; }
+/* Cards of one row are equally tall: long text ends in "…", spare height goes above the price or progress. */
+.learn-module-card, .learn-path-card { grid-template-columns: minmax(0, 1fr); }
+.learn-module-card-link, .learn-path-card-link { display: flex; flex-direction: column; min-width: 0; height: 100%; gap: 12px; padding: 20px; color: inherit; }
+.learn-module-card-link > *, .learn-path-card-link > * { flex: none; }
+.learn-module-card-link > .learn-card-price, .learn-path-card-link > .learn-progress { margin-top: auto; }
+.learn-module-card-link :is(h3, p), .learn-path-card-link :is(h3, p) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.learn-module-card-link .learn-meta, .learn-path-card-link .learn-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.learning-path-details .metric strong { margin-bottom: 6px; font-size: 1.12rem; line-height: 1.3; }
+@media (max-width: 560px) {
+  .learn-module-card-link .learn-meta, .learn-path-card-link .learn-meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }
+  .learn-module-card-link .learn-card-price .muted { display: none; }
+  #app-shell .learn-path-card .learn-path-add { top: 8px; right: 8px; width: 30px; height: 30px; min-width: 0; min-height: 0; font-size: 1.15rem; }
+  .learn-path-add::after { content: ""; position: absolute; inset: -8px; }
+}
 .learn-module-card-link:hover, .learn-path-card-link:hover { color: inherit; }
 .learn-module-card-link h3, .learn-path-card-link h3 { margin: 0; }
 .learn-module-card-link p, .learn-path-card-link p { margin: 0; color: var(--muted); }
@@ -1893,7 +1906,7 @@ th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-sp
   .learn-module-card-link, .learn-path-card-link { gap: 9px; padding: 14px; }
   .learn-card-art { height: 84px; margin: -14px -14px 0; }
   .learn-module-card-link h3, .learn-path-card-link h3 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .96rem; line-height: 1.3; }
-  .learn-module-card-link p, .learn-path-card-link p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: .8rem; line-height: 1.4; }
+  .learn-module-card-link p, .learn-path-card-link p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .8rem; line-height: 1.4; }
   .learn-tags { gap: 5px; }
   .learn-tags .tag { padding: 3px 6px; font-size: .7rem; }
   .learn-progress { height: 7px; }
@@ -2289,16 +2302,17 @@ html[data-motion="off"] #app-shell :is(.learn-xp-fill, .learn-radar-shape, .lear
 #app-shell .learn-front-section-head h2 { margin: 0; font-size: clamp(1.3rem, 2.6vw, 1.7rem); letter-spacing: -.02em; }
 #app-shell .learn-today-row { display: grid; grid-auto-columns: minmax(280px, 340px); grid-auto-flow: column; gap: 16px; margin: 0; padding: 4px 2px 14px; overflow-x: auto; overscroll-behavior-x: contain; list-style: none; scroll-snap-type: x mandatory; scrollbar-width: thin; }
 #app-shell .learn-today-row > li { display: flex; scroll-snap-align: start; }
-#app-shell .learn-today-card { --tone: #2f6fd6; position: relative; display: grid; align-content: end; gap: 8px; width: 100%; min-height: 300px; padding: 22px; overflow: hidden; color: #fff; text-decoration: none; border-radius: 26px; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tone) 55%, #fff 10%), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--tone) 85%, #000), color-mix(in srgb, var(--tone) 40%, #020812)); box-shadow: inset 0 1px 0 #ffffff55, 0 22px 50px -26px #000000b0; transition: transform 220ms var(--ios-spring, ease); }
+#app-shell .learn-today-card { --tone: #2f6fd6; position: relative; display: grid; align-content: end; gap: 8px; width: 100%; min-height: 200px; padding: 20px; overflow: hidden; color: #fff; text-decoration: none; border-radius: 26px; background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tone) 55%, #fff 10%), transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--tone) 85%, #000), color-mix(in srgb, var(--tone) 40%, #020812)); box-shadow: inset 0 1px 0 #ffffff55, 0 22px 50px -26px #000000b0; transition: transform 220ms var(--ios-spring, ease); }
 #app-shell .learn-today-card:active { transform: scale(.97); }
 #app-shell .learn-today-card.is-networking { --tone: #2f6fd6; }
 #app-shell .learn-today-card.is-systems { --tone: #1f9e6a; }
 #app-shell .learn-today-card.is-security { --tone: #b4334b; }
 #app-shell .learn-today-card.is-physical { --tone: #c98a1a; }
 #app-shell .learn-today-card small { font-size: .78rem; font-weight: 700; letter-spacing: .04em; opacity: .85; }
-#app-shell .learn-today-card strong { font-size: 1.45rem; line-height: 1.15; letter-spacing: -.02em; }
-#app-shell .learn-today-for { display: -webkit-box; overflow: hidden; opacity: .9; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
-#app-shell .learn-today-meta { font-size: .85rem; font-variant-numeric: tabular-nums; opacity: .85; }
+#app-shell .learn-today-card strong { display: -webkit-box; overflow: hidden; font-size: 1.22rem; line-height: 1.2; letter-spacing: -.02em; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+#app-shell .learn-today-for { display: -webkit-box; overflow: hidden; opacity: .9; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+#app-shell .learn-front-modules .cab-group-chevron { margin-left: auto; }
+#app-shell .learn-today-meta { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .85rem; font-variant-numeric: tabular-nums; opacity: .85; }
 #app-shell .learn-front-mini { display: block; flex: none; width: 64px; height: 44px; overflow: hidden; border-radius: 10px; }
 #app-shell .learn-front-mini .learn-card-art { width: 64px; height: 44px; margin: 0; border: 0; }
 #app-shell .learn-front-cert-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
@@ -2327,7 +2341,7 @@ html[data-motion="off"] #app-shell :is(.learn-xp-fill, .learn-radar-shape, .lear
   #app-shell .learn-front-resume { grid-template-columns: 1fr; }
   #app-shell .learn-front-resume-button { width: 100%; justify-content: center; }
   #app-shell .learn-today-row { grid-auto-columns: 82%; }
-  #app-shell .learn-today-card { min-height: 250px; }
+  #app-shell .learn-today-card { min-height: 176px; }
   #app-shell .learn-front-cert-grid { grid-template-columns: 1fr; }
   #app-shell .learn-front-lab { grid-template-columns: 1fr; }
 }

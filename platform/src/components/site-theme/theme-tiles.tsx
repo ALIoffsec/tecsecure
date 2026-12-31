@@ -11,7 +11,8 @@ import { homeCopy } from "@/lib/home-copy";
 import { categoryName } from "@/lib/product-i18n";
 import { serviceDetailsHref, serviceText, SPECIALIST_CALL_SLUG, type ServiceCard } from "@/lib/service-catalog";
 import { servicePicture, type ThemePictures } from "@/lib/theme-pictures";
-import { ThemeDrawing, ToolboxDrawing } from "./drawings";
+import { staticPictures } from "@/lib/theme-picture-files";
+import { ThemeDrawing } from "./drawings";
 
 const ruPaths = Object.fromEntries(mainServices.uz.map((service, index) => [service.href, mainServices.ru[index]?.href ?? service.href]));
 const perMonth = { uz: "/ oy", ru: "/ мес.", en: "/ mo" } as const;
@@ -23,7 +24,7 @@ export function Photo({ id, sizes = "(max-width: 760px) 22vw, 140px" }: { id: st
 }
 
 /** Long Uzbek words may break only at a seam, and only when they do not fit. */
-const seams = (name: string) => name.replace(/(kiber|video)(?=[a-z]{5})/gi, "$1\u00AD").replace(/(registrator|konferensiya|xavfsizlik)(?=lar|si)/gi, "$1\u00AD");
+const seams = (name: string) => name.replace(/(kiber|video)(?=[a-z]{5})/gi, "$1\u00AD").replace(/(registrator|konferensiya|xavfsizlik)(?=lar|si)/gi, "$1\u00AD").replace(/(signali)(?=zatsiya)/gi, "$1\u00AD");
 
 function Tile({ href, picture, name, note, action }: { href: string; picture: ReactNode; name: string; note?: ReactNode; action?: ReactNode }) {
   return <li className="theme-tile">
@@ -53,7 +54,7 @@ export function ThemeServices({ services, label, pictures }: { services: Service
       {rest.map(service => {
         const picture = servicePicture(service, pictures);
         return <Tile key={service.id} href={serviceDetailsHref(service, ruPaths, locale)} name={serviceText(service, locale).name} note={price(service)}
-          picture={"imageId" in picture ? <Photo id={picture.imageId} /> : <ThemeDrawing kind={picture.drawing} />} action={<AddServiceButton compact service={line(service)} />} />;
+          picture={"imageId" in picture ? <Photo id={picture.imageId} /> : "file" in picture ? <Image {...staticPictures[picture.file]} alt="" sizes="(max-width: 760px) 22vw, 140px" /> : <ThemeDrawing kind={picture.drawing} />} action={<AddServiceButton compact service={line(service)} />} />;
       })}
     </ul>
     {call && <div className="theme-call">
@@ -61,7 +62,7 @@ export function ThemeServices({ services, label, pictures }: { services: Service
         <h3>{serviceText(call, locale).name}</h3><p>{h.callText}</p>
         <div><span className="theme-call-price">{price(call)}</span><button type="button" onClick={callNow}>{w.call}<span aria-hidden="true">→</span></button></div>
       </div>
-      <span className={`theme-call-art${call.imageId ? " is-photo" : ""}`} aria-hidden="true">{call.imageId ? <Photo id={call.imageId} sizes="280px" /> : <ToolboxDrawing />}</span>
+      <span className={`theme-call-art${call.imageId ? " is-photo" : ""}`} aria-hidden="true">{call.imageId ? <Photo id={call.imageId} sizes="280px" /> : <Image {...staticPictures.bag} alt="" sizes="(max-width: 640px) 45vw, 260px" />}</span>
     </div>}
   </>;
 }

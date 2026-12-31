@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { SiteDialog } from "./site-dialog";
 import { useSitePreferences } from "./site-preferences";
 import { formatMinor } from "@/lib/format";
+import { staticPictures } from "@/lib/theme-picture-files";
 import type { PromoScope } from "@/lib/promo-rules";
 
 export type PromoOffer = {
@@ -94,7 +95,7 @@ export function PromoTerms({ offer, onClose }: { offer: Pick<PromoOffer, "percen
  * The coupon at the top of the home and services pages: the paper part with the percent and the terms link,
  * and the yellow stub with the code. The whole stub copies the code. Hidden for buyers, staff and when off.
  */
-export function FirstPurchasePromo({ picture }: { picture?: string } = {}) {
+export function FirstPurchasePromo({ picture = false }: { /** A site theme: the wide card with a gift and one line on how the code works. */ picture?: boolean } = {}) {
   const { locale } = useSitePreferences();
   const w = words[locale];
   const offer = usePromoOffer();
@@ -102,16 +103,17 @@ export function FirstPurchasePromo({ picture }: { picture?: string } = {}) {
   const [terms, setTerms] = useState(false);
   if (!offer?.enabled || !offer.visible) return null;
   const max = formatMinor(offer.maxMinor, "UZS", locale);
-  return <section className="promo-coupon" aria-label={w.title(offer.percent, max)}>
+  return <section className={`promo-coupon${picture ? " is-wide" : ""}`} aria-label={w.title(offer.percent, max)}>
     <div className="promo-coupon-off" aria-hidden="true">−{offer.percent}%</div>
     <div className="promo-coupon-what">
       <strong>{w.first}</strong>
+      {picture && <p>{w.hint}</p>}
       <small>{w.upTo(max)} <button type="button" onClick={() => setTerms(true)}>{w.details}</button></small>
     </div>
     <button type="button" className="promo-coupon-stub" aria-label={`${w.copy}: ${offer.code}`} onClick={() => { void navigator.clipboard?.writeText(offer.code).then(() => setCopied(true)).catch(() => null); }}>
       <b>{offer.code}</b><small aria-live="polite">{copied ? w.copied : w.copy}</small>
     </button>
-    {picture && <span className="promo-coupon-picture" aria-hidden="true"><Image src={`/api/media/${picture}`} alt="" width={256} height={256} sizes="260px" /></span>}
+    {picture && <span className="promo-coupon-picture" aria-hidden="true"><Image {...staticPictures.gift} alt="" sizes="(max-width: 640px) 34vw, 240px" /></span>}
     {terms && <PromoTerms offer={offer} onClose={() => setTerms(false)} />}
   </section>;
 }

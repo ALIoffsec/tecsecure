@@ -7,19 +7,18 @@ import { useSitePreferences } from "@/components/site-preferences";
 import type { HeroProduct, HeroTexts } from "@/components/home-hero";
 import { journeyCopy } from "@/lib/journey-copy";
 import { homeCopy } from "@/lib/home-copy";
+import { staticPictures } from "@/lib/theme-picture-files";
 import { ThemeDrawing } from "./drawings";
 
 const isCamera = (product: HeroProduct) => /kamera|camera|камера/i.test(product.name);
 
 /** The first screen used with a site theme: what the company does, two actions, and three pictured doors into the site. */
-export default function ThemeHero({ texts, products }: { texts: HeroTexts; products: HeroProduct[] }) {
+export default function ThemeHero({ texts, products, picture }: { texts: HeroTexts; products: HeroProduct[]; /** A shop photo no other block of the page shows. */ picture?: string }) {
   const { locale } = useSitePreferences();
   const c = journeyCopy[locale];
   const h = homeCopy[locale];
-  // The shop shows a product, services show a camera like the ones we install; both are photos from the shop.
-  const camera = products.find(isCamera);
-  const product = products.find(item => !isCamera(item)) ?? products.find(item => item !== camera);
-  const photo = (item: HeroProduct, sizes: string) => <Image src={`/api/media/${item.imageId}`} alt="" width={320} height={320} sizes={sizes} priority />;
+  // The shop door shows a product, the services door an installer's tools.
+  const shop = picture ?? (products.find(item => !isCamera(item)) ?? products[0])?.imageId;
   return <section className="theme-hero" aria-labelledby="home-hero-title">
     <div className="container theme-hero-grid">
       <div className="theme-hero-copy">
@@ -32,11 +31,11 @@ export default function ThemeHero({ texts, products }: { texts: HeroTexts; produ
       </div>
       <nav className="theme-doors" aria-label={c.eyebrow}>
         <Link className="theme-door is-shop" href="/products">
-          <span className="theme-door-art" aria-hidden="true">{product ? photo(product, "(max-width: 640px) 30vw, 300px") : <UiIcon name="box" size={64} />}</span>
+          <span className="theme-door-art" aria-hidden="true">{shop ? <Image src={`/api/media/${shop}`} alt="" width={320} height={320} sizes="(max-width: 640px) 30vw, 300px" priority /> : <UiIcon name="box" size={64} />}</span>
           <strong>{c.shop}</strong><small>{c.shopLine}</small>
         </Link>
         <Link className="theme-door" href="/services">
-          <span className="theme-door-art" aria-hidden="true">{camera ? photo(camera, "(max-width: 640px) 30vw, 200px") : <UiIcon name="camera" size={64} />}</span>
+          <span className="theme-door-art" aria-hidden="true"><Image {...staticPictures.kit} alt="" sizes="(max-width: 640px) 30vw, 260px" priority /></span>
           <strong>{c.services}</strong><small>{c.serviceLine}</small>
         </Link>
         <Link className="theme-door" href="/learning">

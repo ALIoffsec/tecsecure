@@ -15,7 +15,7 @@ import { coverMedia } from "@/lib/catalog-utils";
 import { mainServices } from "@/lib/home-facts";
 import { homeServices } from "@/lib/service-catalog";
 import { mediaIds } from "@/lib/catalog-utils";
-import { themePictures } from "@/lib/theme-pictures";
+import { themePictures, withoutRepeats } from "@/lib/theme-pictures";
 import { SITE_THEME_KEY, parseSiteTheme } from "@/lib/site-theme";
 
 export const dynamic = "force-dynamic";
@@ -52,8 +52,8 @@ export default async function HomePage() {
   const onSale = new Set(candidates.map(product => product.id));
   const chosen = layout.shop.mode === "manual" ? layout.shop.products.filter(id => onSale.has(id)).slice(0, 8) : [];
   // Automatic: the top products (paid, pinned, then ranked); with none ranked, one per category as before.
-  const top = chosen.length ? [] : (await topOrder(onSale)).slice(0, 8).map(item => item.id);
-  const picked = chosen.length ? chosen : top.length ? top : pickShowcase(candidates, 8).map(product => product.id);
+  const top = chosen.length ? [] : (await topOrder(onSale)).slice(0, 16).map(item => item.id);
+  const picked = chosen.length ? chosen : top.length ? top : pickShowcase(candidates, 16).map(product => product.id);
   const cards = picked.length ? await loadProductCards({ id: { in: picked } }, "new", 0, picked.length) : [];
   // The small service cards: database services in admin order, without main services switched off in Site blocks.
   const shownServices = homeServices(serviceRows, Object.fromEntries(mainServices.uz.map(service => [service.id, service.href])), layout.services);
@@ -66,11 +66,20 @@ export default async function HomePage() {
       imageId: cover?.mimeType.startsWith("image/") ? cover.id : null, category: null
     };
   });
-  // Tiles of a site theme: only the photos that end up on the page are looked up.
-  const tiles = themePictures(pictured.flatMap(({ media, ...product }) => { const imageId = mediaIds(media)[0]; return imageId ? [{ ...product, imageId }] : []; }));
-  const tileIds = [...tiles.categories.map(item => item.imageId), ...Object.values(tiles.services)];
-  const images = new Set((tileIds.length ? await prisma.mediaAsset.findMany({ where: { id: { in: tileIds }, mimeType: { startsWith: "image/" } }, select: { id: true } }) : []).map(item => item.id));
-  const pictures = { categories: tiles.categories.filter(item => images.has(item.imageId)), services: Object.fromEntries(Object.entries(tiles.services).filter(([, id]) => images.has(id))) };
+  // No photo twice on this page. Some models share one photo, uploaded again for each: same type and size means same file.
+  const withPhoto = pictured.flatMap(({ media, ...product }) => { const imageId = mediaIds(media)[0]; return imageId ? [{ ...product, imageId }] : []; });
+  const photoOf = (product: (typeof cards)[number]) => product.assets.find(asset => asset.mimeType.startsWith("image/"))?.id;
+  const coverIds = serviceCards.flatMap(service => service.imageId ? [service.imageId] : []);
+  const fileIds = [...new Set([...withPhoto.map(product => product.imageId), ...cards.flatMap(card => photoOf(card) ?? []), ...coverIds])];
+  const files = new Map((fileIds.length ? await prisma.mediaAsset.findMany({ where: { id: { in: fileIds }, mimeType: { startsWith: "image/" } }, select: { id: true, mimeType: true, sizeBytes: true } }) : [])
+    .map(item => [item.id, `${item.mimeType}:${item.sizeBytes}`]));
+  const fileOf = (id: string | undefined) => id ? files.get(id) : undefined;
+  const row = withoutRepeats(picked.flatMap(id => cards.filter(card => card.id === id)), card => fileOf(photoOf(card))).slice(0, 8);
+  const pictures = themePictures(
+    withPhoto.flatMap(product => { const file = fileOf(product.imageId); return file ? [{ ...product, file }] : []; }),
+    [...row.map(photoOf), ...coverIds].flatMap(id => fileOf(id) ?? []),
+    row.find(card => !/kamera|camera|камера/i.test(card.name))?.category?.slug
+  );
   const contact: Record<string, string> = Object.fromEntries(settings.map(({ key, value }) => [key, value]));
   // Who we are for search engines: the numbers, mailbox and profiles saved in admin (the phone falls back
   // to the one the service pages already show).
@@ -85,7 +94,7 @@ export default async function HomePage() {
     <HomeContent
       contact={contact}
       work={work}
-      products={picked.flatMap(id => cards.filter(card => card.id === id))}
+      products={row}
       facts={parseHomeFacts(factsRecord?.value)}
       brands={parsePartnerBrands(brandsRecord?.value)}
       layout={layout}

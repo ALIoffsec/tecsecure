@@ -152,8 +152,8 @@ export function HomeContent({ contact, work, products, facts, brands, layout, se
 
   // A theme always opens with its own first screen, also when staff switched the original hero off.
   if (withTheme) return <div className="home-page">
-    <ThemeHero texts={heroTexts} products={heroProducts} />
-    <FirstPurchasePromo picture={pictures.services.camera} />
+    <ThemeHero texts={heroTexts} products={heroProducts} picture={pictures.hero} />
+    <FirstPurchasePromo picture />
     {layout.blocks.filter(block => block.enabled && block.id !== "hero").map(block => <Fragment key={block.id}>{blocks[block.id]()}</Fragment>)}
   </div>;
 

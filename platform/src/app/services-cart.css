@@ -248,9 +248,9 @@
   #app-shell .home-shop .showcase-carousel { --per: 5; }
 }
 /* Course card: cover 16:10, name up to two lines, price ("Free" or TEC). */
-#app-shell .home-academy .learn-module-card { gap: 8px; padding: 0 0 12px; overflow: hidden; }
-#app-shell .home-academy .learn-module-card-link { display: grid; gap: 8px; }
-#app-shell .home-academy .learn-card-art { height: auto; aspect-ratio: 16 / 10; margin: 0; }
+#app-shell#app-shell .home-academy .learn-module-card { gap: 0; padding: 0; overflow: hidden; }
+#app-shell .home-academy .learn-module-card-link { gap: 8px; padding: 0 0 12px; }
+#app-shell .home-academy .learn-card-art { height: auto; aspect-ratio: 16 / 9; margin: 0 0 2px; }
 #app-shell .home-academy .learn-module-card :is(.learn-tags, p, .learn-meta, .learn-card-price .muted, [role="progressbar"], .learn-progress) { display: none; }
 #app-shell .home-academy .learn-module-card h3 {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;

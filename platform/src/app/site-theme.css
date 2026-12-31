@@ -18,10 +18,10 @@
   --card-border: 0 solid transparent; --card-radius: 12px; --card-shadow: none; --card-filter: none;
   --button: var(--l10); --button-border: 0 solid transparent; --button-radius: 10px; --button-shadow: none; --button-press: none; --button-weight: 700;
   --second-border: 2px solid var(--on-page-line);
-  --page-art: none; --photo: #fff; --photo-ink: #000; --tile: color-mix(in srgb, var(--l10) 20%, #fff); --call-paper: #fff; --call-ink: #000;
+  --page-art: none; --photo: #fff; --photo-ink: #000; --call-paper: #fff; --call-ink: #000;
   --theme-font: system-ui, -apple-system, "Segoe UI", sans-serif; --theme-heading: var(--theme-font); --heading-weight: 800; --heading-space: -.03em; --heading-scale: 1; --small-scale: 1;
 }
-[data-skin][data-card-tone="light"] { --photo: var(--l30); --photo-ink: var(--ink30); --tile: color-mix(in srgb, var(--l10) 20%, var(--l30)); --call-paper: var(--l30); --call-ink: var(--ink30); }
+[data-skin][data-card-tone="light"] { --call-paper: var(--l30); --call-ink: var(--ink30); }
 [data-skin][data-card-tone="dark"] { --call-paper: var(--ink30); --call-ink: var(--l30); }
 
 /* ---------- 2. The styles ---------- */
@@ -194,14 +194,22 @@
 
   /* Coupon */
   & .promo-coupon { filter: none; }
-  & .promo-coupon-stub { grid-area: 2 / 2 / 3 / 3; place-self: center start; -webkit-mask: none; mask: none; min-width: 0; min-height: 48px; margin-left: 18px; padding: 6px 18px; border: 0; border-radius: var(--button-radius); background: var(--l10); color: var(--ink10); }
-  & .promo-coupon { grid-template: auto auto / auto minmax(0, 1fr) auto; column-gap: 0; overflow: hidden; width: min(100% - 28px, 1160px); min-height: 0; margin-block: 8px 4px; padding: clamp(16px, 2.4vw, 26px) clamp(18px, 4vw, 44px); border: var(--card-border); border-radius: var(--card-radius); background: var(--card-solid); box-shadow: var(--card-shadow); color: var(--card-ink); --text: var(--card-ink); --muted: var(--on-card-soft); }
+  & .promo-coupon-stub { align-self: center; -webkit-mask: none; mask: none; min-width: 0; min-height: 56px; padding: 8px 22px; border: 0; border-radius: var(--button-radius); background: var(--l10); color: var(--ink10); }
+  & .promo-coupon { align-items: center; column-gap: clamp(14px, 2vw, 26px); overflow: hidden; width: min(100% - 28px, 1160px); min-height: 0; margin-block: 8px 4px; padding: 14px 20px; border: var(--card-border); border-radius: var(--card-radius); background: var(--card-solid); box-shadow: var(--card-shadow); color: var(--card-ink); --text: var(--card-ink); --muted: var(--on-card-soft); }
   & :is(.svc-top-row, .page-shell) .promo-coupon { width: 100%; }
-  & .promo-coupon-what { grid-area: 1 / 1 / 2 / 3; padding: 0; background: none; -webkit-mask: none; mask: none; }
-  & .promo-coupon-what strong { font-size: clamp(1rem, 1.8vw, 1.3rem); }
-  & .promo-coupon-picture { grid-area: 1 / 3 / 3 / 4; align-self: center; width: clamp(96px, 17vw, 190px); padding: 8px; border-radius: calc(var(--card-radius) * .6); background: var(--photo); line-height: 0; }
+  & .svc-top-row .promo-coupon { margin: 0; }
+  & .metric strong { font-family: var(--theme-heading); }
+  /* Shop fields and the compare button follow the shape of the buttons */
+  & :is(.shop-search .search-field-box, .service-search .search-field-box, .search-field-box, .shop-filters :is(select, input:not([type="checkbox"], [type="radio"])), .shop-results-tools select, .currency-selector select, .learn-catalog-search input) { border-radius: min(var(--button-radius), 16px); }
+  & .search-field-box input[type="search"] { border-radius: 0; }
+  & .shop-compare-button { border-radius: var(--button-radius); box-shadow: none; }
+  & .promo-coupon-what { gap: 4px; padding: 0; background: none; -webkit-mask: none; mask: none; }
+  & .promo-coupon-what strong { font-size: clamp(1rem, 1.9vw, 1.45rem); line-height: 1.2; }
+  & .promo-coupon-what p { max-width: 46ch; margin: 0; color: var(--on-card-soft); font-size: .95rem; line-height: 1.4; }
+  & .promo-coupon-off { padding: 0; background: none; font-size: clamp(2.1rem, 5.6vw, 4.2rem); font-weight: 900; }
+  & .promo-coupon.is-wide { grid-template-columns: auto auto minmax(0, 1fr) auto; padding: 0 clamp(18px, 3vw, 36px) 0 0; }
+  & .promo-coupon-picture { grid-area: 1 / 1; align-self: stretch; display: grid; place-items: center; width: clamp(150px, 19vw, 230px); padding: 12px 16px; background: var(--photo); line-height: 0; }
   & .promo-coupon-picture img { width: 100%; height: auto; max-height: 150px; object-fit: contain; }
-  & .promo-coupon-off { grid-area: 2 / 1 / 3 / 2; padding: 4px 0 0; background: none; font-size: clamp(3rem, 7vw, 5.2rem); font-weight: 900; }
 
   /* Services */
   & .home-svc { gap: 20px; }
@@ -214,11 +222,7 @@
   & .service-mini-icon { background: var(--card-well); color: var(--card-ink); border: 0; box-shadow: none; }
 
   /* Course and product cards */
-  & .learn-card-art { background: var(--l60); isolation: isolate; border: 0; border-radius: calc(var(--card-radius) * .7); box-shadow: none; color: var(--ink60); }
-  & .learn-card-art::before, & .learn-card-art::after { background: none; }
-  & .learn-card-art :is(svg, img) { filter: none; }
-  & .learn-art-icon { fill: var(--l60); stroke: var(--ink60); }
-  & .learn-card-art .learn-art-point { fill: var(--l10); opacity: 1; }
+  /* The academy's own art (.learn-card-art, .learn-today-card, certificates) keeps its colours in every theme. */
   & main .tag { border: 0; border-radius: min(var(--button-radius), 10px); background: var(--surface-2); color: var(--text); box-shadow: none; }
   & .learn-free-tag { background: var(--l60); color: var(--ink60); }
   & :is(.learn-module-card, .shop-card, .learn-path-card) h3 { overflow-wrap: anywhere; }
@@ -239,8 +243,9 @@
   & .home-how-steps :is(li > span, strong) { color: var(--card-ink); }
   & .home-figures { border-top-color: var(--on-page-line); }
   & .home-figures > div:first-child dt { color: var(--on-page); text-decoration: underline; text-decoration-color: var(--l10); text-decoration-thickness: 4px; text-underline-offset: 8px; }
-  & :is(.learn-today-card, .original-auth-info) { border: var(--card-border); border-radius: var(--card-radius); background: var(--card-solid); color: var(--card-ink); box-shadow: var(--card-shadow); }
-  & :is(.learn-today-card, .original-auth-info) :is(strong, small, p, span, h2):not(.button) { color: var(--card-ink); }
+  & .learn-today-card { border-radius: min(var(--card-radius), 26px); }
+  & .original-auth-info { border: var(--card-border); border-radius: var(--card-radius); background: var(--card-solid); color: var(--card-ink); box-shadow: var(--card-shadow); }
+  & .original-auth-info :is(strong, small, p, span, h2):not(.button) { color: var(--card-ink); }
   & .brand-tile { border: var(--card-border); border-radius: calc(var(--card-radius) * .6); background: var(--photo); box-shadow: none; }
   & .brand-tile strong { color: var(--photo-ink); }
   & .hub-contact { padding: clamp(22px, 4vw, 44px); }
@@ -267,7 +272,7 @@
   & .theme-door.is-shop { grid-row: span 2; }
   & .theme-door strong { font-size: 1.3rem; line-height: 1.2; color: var(--card-ink); }
   & .theme-door small { margin-top: 4px; color: var(--on-card-soft); font-size: .92rem; line-height: 1.4; }
-  & .theme-door-art { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; margin-bottom: 12px; }
+  & .theme-door-art { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; margin-bottom: 14px; padding: 10px; border-radius: calc(var(--card-radius) * .6); background: var(--photo); }
   & .theme-door-art :is(img, svg) { display: block; width: auto; max-width: 100%; height: auto; max-height: 128px; object-fit: contain; }
   & .theme-door.is-shop .theme-door-art img { width: 100%; max-width: 250px; max-height: 270px; }
   & .drawing-accent { fill: var(--l10); }
@@ -277,11 +282,10 @@
   & .theme-tiles.is-shop { margin-bottom: 34px; }
   & .theme-tile { position: relative; min-width: 0; }
   & .theme-tile > a { display: grid; justify-items: center; gap: 3px; color: var(--on-page); text-align: center; text-decoration: none; }
-  & .theme-tile-art { display: grid; place-items: center; width: 100%; aspect-ratio: 1.12; margin-bottom: 7px; padding: 12%; border: var(--card-border); border-radius: min(var(--card-radius), 26px); background: var(--tile); box-shadow: var(--card-shadow); transition: transform 420ms cubic-bezier(.22, 1, .36, 1); }
+  & .theme-tile-art { display: grid; place-items: center; width: 100%; aspect-ratio: 1.12; margin-bottom: 7px; padding: 12%; border: var(--card-border); border-radius: min(var(--card-radius), 26px); background: var(--photo); box-shadow: var(--card-shadow); transition: transform 420ms cubic-bezier(.22, 1, .36, 1); }
   & .theme-tile > a:hover .theme-tile-art { transform: translateY(-3px); }
   & .theme-tile-art :is(img, svg) { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-  & .theme-tile-art img { mix-blend-mode: multiply; }
-  & .theme-tile strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; margin-inline: -4px; font-size: .95rem; font-weight: 650; line-height: 1.25; overflow-wrap: break-word; }
+  & .theme-tile strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; margin-inline: -4px; font-size: .95rem; font-weight: 650; line-height: 1.25; overflow-wrap: break-word; }
   & .theme-tile small, & .theme-tile small .service-price { color: var(--on-page-soft); font-size: .84rem; font-weight: 500; white-space: normal; }
   & .theme-tile .service-add-compact { position: absolute; top: -7px; right: -5px; width: 32px; height: 32px; min-height: 0; padding: 0; }
   & .theme-tile .service-add-compact::before { content: ""; position: absolute; inset: -6px; }
@@ -315,18 +319,24 @@
     & .theme-door { min-height: 128px; padding: 12px 10px; border-radius: min(var(--card-radius), 22px); }
     & .theme-door strong { font-size: clamp(.86rem, 3.9vw, 1rem); }
     & .theme-door small { display: none; }
-    & .theme-door-art { margin-bottom: 8px; }
+    & .theme-door-art { margin-bottom: 8px; padding: 5px; }
     & .theme-door-art :is(img, svg), & .theme-door.is-shop .theme-door-art img { max-height: 68px; }
     & .home-page .section { padding-block: 26px; }
     & .home-svc { gap: 12px; }
     & .theme-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 10px; }
-    & .promo-coupon-picture { grid-area: 1 / 3 / 2 / 4; width: 92px; padding: 4px; }
-    & .promo-coupon-stub { grid-column: 2 / 4; }
-    & .promo-coupon-off { font-size: 3.1rem; }
+    & .promo-coupon { padding: 12px 14px; column-gap: 10px; }
+    & .promo-coupon:not(.is-wide) .promo-coupon-stub { padding-inline: 10px; }
+    & .home-academy .learn-module-card h3 { margin-inline: 10px; font-size: calc(.92rem * var(--small-scale)); letter-spacing: -.03em; }
+    & .promo-coupon.is-wide { grid-template-columns: minmax(0, 1fr) 40%; row-gap: 12px; padding: 0 0 14px; }
+    & .is-wide .promo-coupon-off { grid-area: 1 / 1; align-self: end; padding: 14px 0 0 16px; font-size: 3.3rem; }
+    & .is-wide .promo-coupon-what { grid-area: 2 / 1; padding: 0 0 0 16px; }
+    & .is-wide .promo-coupon-what p { display: none; }
+    & .promo-coupon-picture { grid-area: 1 / 2 / 3 / 3; width: auto; padding: 10px; }
+    & .is-wide .promo-coupon-stub { grid-area: 3 / 1 / 4 / 3; grid-auto-flow: column; align-items: baseline; gap: 10px; min-height: 48px; margin-inline: 14px; }
     & .theme-tiles.is-shop { margin-bottom: 22px; }
     & .theme-tile-art { border-radius: min(var(--card-radius), 20px); }
     & .theme-tile strong { font-size: calc(.76rem * var(--small-scale)); letter-spacing: -.015em; }
-    & .theme-tile small, & .theme-tile small .service-price { font-size: .7rem; }
+    & .theme-tile small, & .theme-tile small .service-price { font-size: calc(.72rem * var(--small-scale)); letter-spacing: -.02em; }
     & .theme-tile .service-add-compact { top: -6px; right: -3px; width: 26px; height: 26px; font-size: .95rem; }
     & .theme-call { gap: 6px; margin-top: 34px; padding-inline: 18px 8px; }
     & .theme-call p { margin-bottom: 12px; font-size: .86rem; }
@@ -341,10 +351,6 @@
     & .home-shop .shop-cart-action { width: auto; flex: none; }
   }
 }
-/* A photo on white blends into a light card, so no white box shows. */
-:root[data-skin][data-card-tone="light"] #app-shell#app-shell#app-shell :is(.shop-card-media, .theme-door-art, .brand-tile, .promo-coupon-picture) img { mix-blend-mode: multiply; }
-/* Where the card itself is dark, the photo keeps a light tile of its own. */
-:root[data-skin]:is([data-card-tone="dark"], [data-skin="outline"]) #app-shell#app-shell#app-shell .theme-door-art img { padding: 8px; border-radius: calc(var(--card-radius) * .6); background: var(--photo); mix-blend-mode: normal; }
 
 /* ---------- 4. Cabinet, staff desk and Telegram apps ----------
    The same three colours on working screens: the page is the 60, panels and menus the 30, the chosen item and
@@ -442,9 +448,7 @@
 }
 html[data-skin][data-skin][data-tma] body, html[data-skin][data-skin] body:has(.tma-shell) { background: var(--l60) !important; }
 
-/* Three styles need more than values. */
-/* A photo cannot blend into a see-through card, so on glass it gets a solid tile. */
-:root[data-skin][data-skin="glass"] #app-shell#app-shell#app-shell .theme-door-art { border-radius: 16px; background: var(--photo); padding: 8px; }
+/* Two styles need more than values. */
 :root[data-skin][data-skin="mono"] #app-shell#app-shell#app-shell {
   letter-spacing: -.015em;
   & .theme-doors { gap: 2px; }

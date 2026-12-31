@@ -94,7 +94,7 @@ export function LearningHome({ resume, popular, popularFromData, certs: allCerts
           <small>{path.kind === "jobRole" ? w.jobRole : w.skill}</small>
           <strong>{pick(path.title)}</strong>
           <span className="learn-today-for">{pick(path.summary)}</span>
-          <span className="learn-today-meta">{w.modules(path.modules.length)} · {pick(path.timeEstimate)}</span>
+          <span className="learn-today-meta">{w.modules(path.modules.length)} · {pick(path.timeEstimate).split(/:| for /)[0]}</span>
         </Link>
       </li>)}</ul>
     </section>}
