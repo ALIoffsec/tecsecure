@@ -156,6 +156,10 @@ model User {
   assignedRequests     ServiceRequest[]       @relation("RequestAssignee")
   assignedConversations PortalConversation[]  @relation("ConversationAssignee")
   requestNotes         RequestNote[]
+  technicianRequests   ServiceRequest[]       @relation("RequestTechnician")
+  crmMember            CrmMember?
+  crmTasks             CrmTask[]              @relation("CrmTaskAssignee")
+  crmTasksCreated      CrmTask[]              @relation("CrmTaskCreator")
   serviceOrders        ServiceOrder[]         @relation("ServiceOrderCustomer")
   promoRedemptions     PromoRedemption[]
 }
@@ -573,6 +577,28 @@ model ServiceRequest {
   /// The staff member who looks after this request (staff Mini App "Assigned to me").
   assigneeId           String?
   assignee             User?                  @relation("RequestAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  /// Who goes to the site and does the work (the assignee stays responsible for the customer).
+  technicianId         String?
+  technician           User?                  @relation("RequestTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
+  /// Expected sum in whole so'm (internal, never shown to the customer).
+  amountSom            Int?
+  /// NORMAL or HIGH.
+  priority             String                 @default("NORMAL")
+  /// Where the request came from: see CRM_SOURCES in lib/crm-rules.ts.
+  source               String                 @default("SITE")
+  /// Why it was lost: see LOST_REASONS in lib/crm-rules.ts (internal).
+  lostReason           String?
+  assignedAt           DateTime?
+  /// The first reply is due by then; null for requests from before the CRM or when deadlines are off.
+  responseDueAt        DateTime?
+  firstResponseAt      DateTime?
+  /// When the status last changed (null: not since the CRM was added).
+  stageChangedAt       DateTime?
+  reassignCount        Int                    @default(0)
+  /// When the head was told that nobody answered in time.
+  escalatedAt          DateTime?
+  visitAt              DateTime?
+  tasks                CrmTask[]
   notes                RequestNote[]
   serviceOrder         ServiceOrder?
   history              RequestStatusHistory[]
@@ -581,6 +607,51 @@ model ServiceRequest {
   @@index([customerId, createdAt])
   @@index([organizationId, createdAt])
   @@index([status, createdAt])
+  @@index([assigneeId])
+  @@index([technicianId])
+}
+
+/// A staff member's place in the CRM: role, availability and what they take (lib/crm-rules.ts).
+model CrmMember {
+  userId         String    @id
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// HEAD, MANAGER, OPERATOR or TECHNICIAN.
+  role           String
+  /// Whether new requests are handed to this person automatically.
+  receives       Boolean   @default(true)
+  available      Boolean   @default(true)
+  awayUntil      DateTime?
+  /// Most open requests at once; 0 is no limit.
+  capacity       Int       @default(0)
+  /// Services and cities this person takes; empty lists mean all.
+  serviceIds     Json      @default("[]")
+  regions        Json      @default("[]")
+  lastAssignedAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
+}
+
+/// The next step on a request: a call, a visit, a quote to send.
+model CrmTask {
+  id          String         @id @default(cuid())
+  requestId   String
+  request     ServiceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  assigneeId  String?
+  assignee    User?          @relation("CrmTaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdById String?
+  createdBy   User?          @relation("CrmTaskCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  /// CALL, VISIT, QUOTE, MESSAGE or OTHER.
+  kind        String
+  title       String
+  dueAt       DateTime
+  doneAt      DateTime?
+  result      String?
+  remindedAt  DateTime?
+  createdAt   DateTime       @default(now())
+
+  @@index([assigneeId, doneAt, dueAt])
+  @@index([requestId, doneAt])
+  @@index([doneAt, dueAt])
 }
 
 model RequestStatusHistory {

@@ -6,7 +6,7 @@ test("every bot button lands on its admin page; the parameter fits Telegram's ru
   const id = "cmabc123def456ghi789";
   const cases = [
     [{ kind: "inbox", id }, `/admin/inbox/${id}`], [{ kind: "inbox" }, "/admin/inbox"], [{ kind: "customer", id }, `/admin/crm/customers/${id}`],
-    [{ kind: "requests" }, "/admin?section=requests"], [{ kind: "orders" }, "/admin/orders"], [{ kind: "payments" }, "/admin?section=payments"],
+    [{ kind: "requests" }, "/admin/crm/requests"], [{ kind: "request", id: "clx0000000000abcd" }, "/admin/crm/requests/clx0000000000abcd"], [{ kind: "orders" }, "/admin/orders"], [{ kind: "payments" }, "/admin?section=payments"],
     [{ kind: "wallet" }, "/admin?section=wallet"], [{ kind: "quotes" }, "/admin?section=projects"], [{ kind: "exams" }, "/admin/role-exams"],
     [{ kind: "shops" }, "/admin/shops"], [{ kind: "monitoring" }, "/admin/monitoring"], [{ kind: "today" }, "/admin/crm"]
   ] as const;

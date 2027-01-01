@@ -4,6 +4,8 @@ import { getCurrentUser, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { escapeTelegramHtml, notifyTelegramAdmins } from "@/lib/telegram";
+import { distributeRequest, loadCrmPower, requestScope, requestWatchers } from "@/lib/crm-desk";
+import { INTERNAL_REQUEST_FIELDS } from "@/lib/crm";
 import { requestSchema } from "@/lib/validation";
 import { schedulePushFlush } from "@/lib/push-server";
 
@@ -80,15 +82,12 @@ export async function POST(request: Request) {
           messages: { create: { sender: "CUSTOMER", body: details } }
         }
       });
-      const admins = await tx.user.findMany({
-        where: { role: { in: ["FOUNDER", "ADMIN", "STAFF"] }, active: true },
-        select: { id: true }
-      });
-      if (admins.length > 0) {
+      const watchers = await requestWatchers(tx);
+      if (watchers.length > 0) {
         schedulePushFlush();
         await tx.notification.createMany({
-          data: admins.map((admin) => ({
-            userId: admin.id,
+          data: watchers.map((userId) => ({
+            userId,
             channel: "IN_APP",
             event: "SERVICE_REQUEST_RECEIVED",
             status: "DELIVERED",
@@ -98,6 +97,7 @@ export async function POST(request: Request) {
       }
       return created;
     });
+    const assignee = await distributeRequest(record.id);
     const telegramBody = [
       "<b>Yangi xizmat murojaati</b>",
       `Raqam: <code>${escapeTelegramHtml(record.reference)}</code>`,
@@ -106,6 +106,7 @@ export async function POST(request: Request) {
       parsed.data.email ? `Email: ${escapeTelegramHtml(parsed.data.email)}` : "",
       `Xizmat: ${escapeTelegramHtml(serviceName)}`,
       `Tafsilot: ${escapeTelegramHtml(parsed.data.description)}`,
+      assignee ? `Mas’ul: <b>${escapeTelegramHtml(assignee.name)}</b>` : "",
       "",
       `Javob: <code>/reply ${escapeTelegramHtml(record.reference)} matn</code>`
     ].filter(Boolean).join("\n");
@@ -127,6 +128,7 @@ export async function GET(request: Request) {
   if (user.role === "CUSTOMER") {
     const requests = await prisma.serviceRequest.findMany({
       where: { customerId: user.id },
+      omit: INTERNAL_REQUEST_FIELDS,
       include: { service: { select: { name: true } }, serviceOrder: { select: { id: true, paymentMethod: true, paymentStatus: true, subtotalMinor: true, discountMinor: true, totalMinor: true, currency: true, promoCode: true, visitDate: true, visitSlot: true, items: { select: { id: true, name: true, unitPriceMinor: true, quantity: true } } } }, history: { orderBy: { createdAt: "asc" } } },
       orderBy: { createdAt: "desc" }
     });
@@ -136,7 +138,10 @@ export async function GET(request: Request) {
   if (cursor && !/^[a-zA-Z0-9_-]{1,100}$/.test(cursor)) {
     return Response.json({ error: "Arizalar sahifasi noto‘g‘ri." }, { status: 400 });
   }
+  const power = await loadCrmPower(user);
   const page = await prisma.serviceRequest.findMany({
+    where: requestScope(power, user.id),
+    ...(power.money ? {} : { omit: { amountSom: true } }),
     include: {
       service: { select: { name: true } },
       customer: { select: { id: true, name: true, email: true, phone: true } },

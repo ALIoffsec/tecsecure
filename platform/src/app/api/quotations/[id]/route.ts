@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { escapeTelegramHtml, notifyTelegramAdmins } from "@/lib/telegram";
 import { rateLimit, tooManyAttempts } from "@/lib/rate-limit";
+import { followProject } from "@/lib/crm-desk";
 import { QUOTE_REASON, quoteExpired } from "@/lib/customer-requests";
 import { z } from "zod";
 
@@ -59,6 +60,7 @@ export async function PATCH(request: Request, context: Context) {
       const claim = await tx.quotation.updateMany({ where: { id, status: "ISSUED" }, data: { status: answer.status } });
       if (claim.count === 0) return { error: "Faqat yuborilgan taklifga javob berish mumkin.", status: 409 as const };
       await tx.project.update({ where: { id: quote.project.id }, data: { status: answer.status === "ACCEPTED" ? "APPROVED" : "QUOTE_REQUESTED" } });
+      if (answer.status === "ACCEPTED") await followProject(tx, quote.project.id, "APPROVED", user.id);
       if (answer.status === "REJECTED") await writeToProject(tx, quote.project, user, `Taklif ${quote.number} rad etildi: ${answer.reason}`);
       await tx.auditLog.create({ data: { actorId: user.id, action: `QUOTATION_${answer.status}`, entity: "Quotation", entityId: id, metadata: answer.status === "REJECTED" ? { reason: answer.reason } : undefined } });
       return { quotation: { ...quote, status: answer.status }, kind: answer.status };

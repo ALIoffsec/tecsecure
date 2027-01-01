@@ -5,7 +5,7 @@
  */
 export type StaffTarget =
   | { kind: "today" } | { kind: "inbox"; id?: string } | { kind: "requests" } | { kind: "orders" } | { kind: "payments" }
-  | { kind: "wallet" } | { kind: "quotes" } | { kind: "exams" } | { kind: "shops" } | { kind: "customer"; id: string } | { kind: "monitoring" };
+  | { kind: "wallet" } | { kind: "quotes" } | { kind: "exams" } | { kind: "shops" } | { kind: "customer"; id: string } | { kind: "request"; id: string } | { kind: "monitoring" };
 
 const ID = /^[a-z0-9]{8,40}$/i;
 
@@ -14,6 +14,7 @@ export function staffStartParam(target: StaffTarget): string {
   switch (target.kind) {
     case "inbox": return target.id && ID.test(target.id) ? `c_${target.id}` : "inbox";
     case "customer": return ID.test(target.id) ? `u_${target.id}` : "today";
+    case "request": return ID.test(target.id) ? `r_${target.id}` : "rq";
     case "requests": return "rq";
     case "orders": return "or";
     case "payments": return "pay";
@@ -33,8 +34,10 @@ export function staffAppPath(param: unknown): string {
   if (conversation) return `/admin/inbox/${conversation[1]}`;
   const customer = /^u_([a-z0-9]{8,40})$/i.exec(value);
   if (customer) return `/admin/crm/customers/${customer[1]}`;
+  const request = /^r_([a-z0-9]{8,40})$/i.exec(value);
+  if (request) return `/admin/crm/requests/${request[1]}`;
   const fixed: Record<string, string> = {
-    inbox: "/admin/inbox", rq: "/admin?section=requests", or: "/admin/orders", pay: "/admin?section=payments", wal: "/admin?section=wallet",
+    inbox: "/admin/inbox", rq: "/admin/crm/requests", or: "/admin/orders", pay: "/admin?section=payments", wal: "/admin?section=wallet",
     quo: "/admin?section=projects", exam: "/admin/role-exams", shop: "/admin/shops", mon: "/admin/monitoring", today: "/admin/crm"
   };
   return fixed[value] ?? "/admin/crm";

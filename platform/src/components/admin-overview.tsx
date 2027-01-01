@@ -20,13 +20,13 @@ export type AdminOverviewData = {
   telegramLinked: boolean;
 };
 
-export function AdminOverview({ data, onOpen }: { data: AdminOverviewData; onOpen: (section: "requests" | "wallet" | "payments" | "users" | "products" | "portfolio" | "system") => void }) {
+export function AdminOverview({ data, onOpen }: { data: AdminOverviewData; onOpen: (section: "wallet" | "payments" | "users" | "products" | "portfolio" | "system") => void }) {
   const { locale } = useSitePreferences();
   const c = siteCopy[locale].admin;
   const tiles: { key: string; label: string; value: number; icon: IconName; open?: () => void; href?: string }[] = [];
   if (data.newOrders !== null) tiles.push({ key: "orders", label: c.newOrders, value: data.newOrders, icon: "box", href: "/admin/orders?status=NEW" });
   if (data.pendingWallet !== null) tiles.push({ key: "wallet", label: c.pendingWallet, value: data.pendingWallet, icon: "wallet", open: () => onOpen("wallet") });
-  if (data.newRequests !== null) tiles.push({ key: "requests", label: c.openRequests, value: data.newRequests, icon: "clipboard", open: () => onOpen("requests") });
+  if (data.newRequests !== null) tiles.push({ key: "requests", label: c.openRequests, value: data.newRequests, icon: "clipboard", href: "/admin/crm/requests" });
   if (data.pendingPayments !== null) tiles.push({ key: "payments", label: c.pendingPayments, value: data.pendingPayments, icon: "creditCard", open: () => onOpen("payments") });
   const waiting = tiles.reduce((sum, tile) => sum + tile.value, 0);
 

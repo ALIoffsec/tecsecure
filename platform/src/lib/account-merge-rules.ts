@@ -108,7 +108,11 @@ export const MERGE_KEEPS: Record<string, string> = {
   "SubscriptionEvent.actorId": "history of who did what",
   "ServiceRequest.assigneeId": "the staff member looking after it (staff are never merged)",
   "PortalConversation.assigneeId": "the staff member looking after it (staff are never merged)",
-  "RequestNote.authorId": "the staff member who wrote the internal note"
+  "RequestNote.authorId": "the staff member who wrote the internal note",
+  "ServiceRequest.technicianId": "the technician who does the work (staff are never merged)",
+  "CrmMember.userId": "a staff member's CRM role (staff are never merged)",
+  "CrmTask.assigneeId": "the staff member the step is for (staff are never merged)",
+  "CrmTask.createdById": "the staff member who planned the step"
 };
 
 /** The SQL that moves one table's rows from drop to keep, skipping rows that would break a unique key. */

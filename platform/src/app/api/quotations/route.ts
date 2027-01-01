@@ -1,8 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { getCurrentUser, isResponse, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { AMOUNT_MAX } from "@/lib/crm-rules";
 import { escapeTelegramHtml, notifyTelegramUser } from "@/lib/telegram";
 import { quotationSchema } from "@/lib/validation";
+import { followProject } from "@/lib/crm-desk";
 import { LIVE_INVOICE_STATUSES, newQuoteDecision, quoteLineFits } from "@/lib/quote-rules";
 
 export const runtime = "nodejs";
@@ -71,6 +73,9 @@ export async function POST(request: Request) {
         include: { items: true }
       });
       await tx.project.update({ where: { id: project.id }, data: { status: "QUOTED" } });
+      // The request on the CRM board moves to "quote sent" with the quote's sum.
+      const sumMinor = created.items.reduce((total, item) => total + item.quantity * item.unitPriceMinor - item.discountMinor, 0);
+      await followProject(tx, project.id, "QUOTATION_SENT", actor.id, created.currency === "UZS" ? Math.min(Math.round(sumMinor / 100), AMOUNT_MAX) : null);
       await tx.auditLog.create({ data: { actorId: actor.id, action: "QUOTATION_ISSUED", entity: "Quotation", entityId: created.id } });
       return created;
     });

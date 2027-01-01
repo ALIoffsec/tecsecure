@@ -7,6 +7,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { escapeTelegramHtml, notifyTelegramAdmins } from "@/lib/telegram";
 import { schedulePushFlush } from "@/lib/push-server";
 import { formatMinor } from "@/lib/format";
+import { distributeRequest, requestWatchers } from "@/lib/crm-desk";
 import { parseServiceOrderInput, priceServiceLines, serviceSlotLabel } from "@/lib/service-order-rules";
 import { loadPromoSettings, redeemPromo } from "@/lib/promo";
 import { promoDiscountMinor, promoRefusalText, type PromoRefusal } from "@/lib/promo-rules";
@@ -95,6 +96,7 @@ export async function POST(request: Request) {
           location: input.address,
           serviceId: lines[0]?.serviceId ?? null,
           description,
+          amountSom: Math.round(totalMinor / 100) || null,
           preferredContactTime: `${input.visitDate} ${serviceSlotLabel[input.visitSlot]}`,
           history: { create: { toStatus: "NEW", actorId: user.id } }
         },
@@ -135,11 +137,11 @@ export async function POST(request: Request) {
           messages: { create: { sender: "CUSTOMER", body: `${description}\nManzil: ${input.address}` } }
         }
       });
-      const staff = await tx.user.findMany({ where: { role: { in: ["FOUNDER", "ADMIN", "STAFF"] }, active: true }, select: { id: true } });
-      if (staff.length > 0) {
+      const watchers = await requestWatchers(tx);
+      if (watchers.length > 0) {
         await tx.notification.createMany({
-          data: staff.map((member) => ({
-            userId: member.id,
+          data: watchers.map((userId) => ({
+            userId,
             channel: "IN_APP",
             event: "SERVICE_REQUEST_RECEIVED",
             status: "DELIVERED",
@@ -153,6 +155,7 @@ export async function POST(request: Request) {
       return saved;
     });
     schedulePushFlush();
+    const assignee = await distributeRequest(order.request.id);
     await notifyTelegramAdmins([
       "<b>Yangi xizmat buyurtmasi</b>",
       `Raqam: <code>${escapeTelegramHtml(order.request.reference)}</code>`,
@@ -162,6 +165,7 @@ export async function POST(request: Request) {
       `Manzil: ${escapeTelegramHtml(input.address)}`,
       `Sana: ${escapeTelegramHtml(`${input.visitDate}, ${serviceSlotLabel[input.visitSlot]}`)}`,
       `To‘lov: ${input.paymentMethod === "CASH" ? "naqd" : "karta o‘tkazmasi"}`,
+      ...(assignee ? [`Mas’ul: <b>${escapeTelegramHtml(assignee.name)}</b>`] : []),
       "",
       `Javob: <code>/reply ${escapeTelegramHtml(order.request.reference)} matn</code>`
     ].join("\n"), order.request.reference);

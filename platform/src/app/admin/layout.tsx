@@ -1,6 +1,7 @@
 import { requireAdminPage } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { canSeeNavItem, adminNav, type AdminNavBadge } from "@/lib/admin-nav";
+import { loadCrmPower, requestScope, unreadConversations } from "@/lib/crm-desk";
 import { AdminShell } from "@/components/admin-shell";
 
 /**
@@ -12,9 +13,10 @@ export default async function AdminLayout({ children }: Readonly<{ children: Rea
   const actor = await requireAdminPage();
   const may = (badge: AdminNavBadge) => adminNav.some(item => item.badge === badge && canSeeNavItem(actor, item));
   const none = Promise.resolve(0);
+  const power = await loadCrmPower(actor);
   const [inbox, requests, payments, wallet, orders, shops] = await Promise.all([
-    may("inbox") ? prisma.$queryRaw<{ count: bigint }[]>`SELECT COUNT(*)::bigint AS count FROM "PortalConversation" WHERE status = 'OPEN' AND ("staffReadAt" IS NULL OR "lastMessageAt" > "staffReadAt")`.then(rows => Number(rows[0]?.count ?? 0)) : none,
-    may("requests") ? prisma.serviceRequest.count({ where: { status: "NEW" } }) : none,
+    may("inbox") ? unreadConversations(power, actor.id) : none,
+    may("requests") ? prisma.serviceRequest.count({ where: { status: "NEW", ...requestScope(power, actor.id) } }) : none,
     may("payments") ? prisma.payment.count({ where: { status: "PENDING" } }) : none,
     may("wallet") ? prisma.walletTransaction.count({ where: { status: "PENDING" } }) : none,
     may("orders") ? prisma.order.count({ where: { status: "NEW" } }) : none,

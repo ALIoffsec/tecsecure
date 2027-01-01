@@ -2,7 +2,6 @@
 
 import { growthCopy } from "@/lib/growth-copy";
 import { FormEvent, useMemo, useRef, useState } from "react";
-import type { RequestStatus } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSitePreferences } from "@/components/site-preferences";
@@ -25,20 +24,16 @@ import { AdminPartnerBrands } from "@/components/admin-partner-brands";
 import { MediaGallery, MediaUploader } from "@/components/media-uploader";
 import { AdminProductManager, type AdminCategory } from "@/components/admin-product-manager";
 import { LearningContentManager } from "@/components/learning-content-manager";
-import { ServiceOrderPanel, type ServiceOrderSummary } from "@/components/service-order-panel";
 import type { AdminModule } from "@/lib/auth";
 import type { MessageKey } from "@/lib/messages";
 import { isSiteDesign, type SiteDesign } from "@/lib/site-designs";
 import { AdminThemePicker } from "@/components/site-theme/admin-theme-picker";
 import { announceSavedTheme } from "@/components/site-theme/site-theme-sync";
 import { parseSiteTheme, themeCode } from "@/lib/site-theme";
-import { canTransitionRequest } from "@/lib/request-status";
-import { shortReference } from "@/lib/crm";
-import { AssignControl, DesktopOnlyNote, RequestNotes } from "./staff-work-tools";
+import { DesktopOnlyNote } from "./staff-work-tools";
 
-const mineWords = { uz: "Menga biriktirilgan", ru: "Назначены мне", en: "Assigned to me" } as const;
 import { statusText } from "@/lib/status-labels";
-import { AdminInvoiceCreate, AdminQuoteForm, OpenProjectButton, ProjectStatusActions } from "./admin-project-tools";
+import { AdminInvoiceCreate, AdminQuoteForm, ProjectStatusActions } from "./admin-project-tools";
 import { formatDate, formatDateTime, formatNumber, minorToMajorInput, parseMajorPrice } from "@/lib/format";
 
 type Service = { id: string; name: string; description: string; icon: string | null; status: string; pricingType: string; startingPriceMinor: number | null; currency: string; availability: boolean; media: unknown; sortOrder: number; seoPath: string | null; translations: unknown };
@@ -50,29 +45,6 @@ function serviceTranslation(value: unknown, locale: "ru" | "en", field: "name" |
   const text = (entry as Record<string, unknown>)[field];
   return typeof text === "string" ? text : "";
 }
-type RequestRecord = {
-  id: string;
-  reference: string;
-  name: string;
-  phone: string;
-  email: string | null;
-  organizationName: string | null;
-  city: string | null;
-  location: string | null;
-  budgetRange: string | null;
-  preferredContactTime: string | null;
-  description: string;
-  status: RequestStatus;
-  service: { name: string } | null;
-  serviceOrder?: ServiceOrderSummary | null;
-  customer: { id: string; name: string; email: string; phone: string | null } | null;
-  project?: { id: string; reference: string } | null;
-  assigneeId?: string | null;
-  assignee?: { name: string } | null;
-  history: { id: string; fromStatus: RequestStatus | null; toStatus: RequestStatus; actor: { name: string; email: string } | null; note: string | null; createdAt: Date }[];
-  createdAt: Date;
-  updatedAt: Date;
-};
 type Project = {
   id: string; reference: string; name: string; status: string; customerId: string | null; city: string | null; notes: string | null;
   customer?: { name: string; phone: string | null; email: string } | null; request?: { reference: string } | null; quotations?: { number: string; status: string }[];
@@ -101,26 +73,11 @@ type AcceptedQuote = { id: string; number: string; currency: string; project: { 
 type PendingPayment = { id: string; amountMinor: number; currency: string; method: string; reference: string; proofMediaId?: string | null; invoice: { id: string; number: string; currency: string } };
 type Plan = { id: string; name: string; interval: string; priceMinor: number | null; currency: string; trialDays: number; active: boolean; features: string[] };
 type ManagedUser = { id: string; name: string; email: string; role: "CUSTOMER" | "STAFF" | "ADMIN" | "FOUNDER"; active: boolean; permissions: string[] };
-type AdminSection = "requests" | "projects" | "services" | "products" | "news" | "company" | "users" | "invoices" | "subscriptions" | "payments" | "content" | "learning" | "portfolio" | "wallet" | "system";
+type AdminSection = "projects" | "services" | "products" | "news" | "company" | "users" | "invoices" | "subscriptions" | "payments" | "content" | "learning" | "portfolio" | "wallet" | "system";
 const sectionModules: Record<AdminSection, AdminModule> = {
-  requests: "REQUESTS", projects: "PROJECTS", services: "SERVICES", products: "PRODUCTS", news: "NEWS",
+  projects: "PROJECTS", services: "SERVICES", products: "PRODUCTS", news: "NEWS",
   company: "COMPANY", users: "USERS", invoices: "PAYMENTS", subscriptions: "SUBSCRIPTIONS", payments: "PAYMENTS",
   content: "CONTENT", learning: "CONTENT", portfolio: "PORTFOLIO", wallet: "WALLET", system: "SYSTEM"
-};
-const requestStatuses: RequestStatus[] = ["NEW", "UNDER_REVIEW", "CONTACTED", "INSPECTION_REQUIRED", "QUOTATION_SENT", "APPROVED", "IN_PROGRESS", "COMPLETED", "REJECTED", "CANCELLED"];
-const activeRequestStatuses: RequestStatus[] = ["UNDER_REVIEW", "CONTACTED", "INSPECTION_REQUIRED", "QUOTATION_SENT", "APPROVED", "IN_PROGRESS"];
-const closedRequestStatuses: RequestStatus[] = ["REJECTED", "CANCELLED"];
-const requestStatusLabelKeys: Record<RequestStatus, MessageKey> = {
-  NEW: "requestStatusNew",
-  UNDER_REVIEW: "requestStatusReview",
-  CONTACTED: "requestStatusContacted",
-  INSPECTION_REQUIRED: "requestStatusInspection",
-  QUOTATION_SENT: "requestStatusQuotation",
-  APPROVED: "requestStatusApproved",
-  IN_PROGRESS: "requestStatusInProgress",
-  COMPLETED: "requestStatusCompleted",
-  REJECTED: "requestStatusRejected",
-  CANCELLED: "requestStatusCancelled"
 };
 const publicationLabelKeys: Record<string, MessageKey> = { PUBLISHED: "publish", DRAFT: "draft", ARCHIVED: "archived" };
 const pricingLabelKeys: Record<string, MessageKey> = { QUOTE: "quoteBased", ONE_TIME: "oneTime", MONTHLY: "monthly", ANNUAL: "annual" };
@@ -147,14 +104,11 @@ function priceFromForm(data: FormData, field: string) {
   return value;
 }
 
-export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, services, requests: initialRequests, requestStats, requestTotal, productCategories, articles, settings, notifications, projects, quotations, pendingPayments, plans, users, siteBlocks, portfolioPosts, walletRequests, metrics, role, permissions, actorId, section }: {
+export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, services, productCategories, articles, settings, notifications, projects, quotations, pendingPayments, plans, users, siteBlocks, portfolioPosts, walletRequests, metrics, role, permissions, actorId, section }: {
   overview: AdminOverviewData;
   newOrderCount: number;
   pendingShopCount?: number;
   services: Service[];
-  requests: RequestRecord[];
-  requestStats: Partial<Record<RequestStatus, number>>;
-  requestTotal: number;
   productCategories: AdminCategory[];
   articles: Article[];
   settings: Record<string, string>;
@@ -189,20 +143,8 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
   const planEditorRef = useRef<HTMLDetailsElement>(null);
   // The section comes from the address (/admin?section=payments): each has its own URL and the side menu marks it.
   const activeSection = section && section in sectionModules ? section as AdminSection : null;
-  const [requestFilter, setRequestFilter] = useState("");
-  const [requestSearch, setRequestSearch] = useState("");
-  const [additionalRequests, setAdditionalRequests] = useState<RequestRecord[]>([]);
-  const [loadingMoreRequests, setLoadingMoreRequests] = useState(false);
-  const requests = useMemo(() => {
-    const unique = new Map(initialRequests.map((request) => [request.id, request]));
-    for (const request of additionalRequests) {
-      if (!unique.has(request.id)) unique.set(request.id, request);
-    }
-    return [...unique.values()];
-  }, [initialRequests, additionalRequests]);
   const isPrivileged = role === "FOUNDER" || role === "ADMIN";
   const canProjects = isPrivileged || permissions.includes("PROJECTS");
-  const canPayments = isPrivileged || permissions.includes("PAYMENTS");
   const availableSections = useMemo(() => (Object.keys(sectionModules) as AdminSection[]).filter((section) =>
     isPrivileged ? true : section !== "users" && permissions.includes(sectionModules[section])
   ), [isPrivileged, permissions]);
@@ -212,22 +154,6 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
   const forbidden = activeSection !== null && !availableSections.includes(activeSection);
   const pw = projectWords[locale];
   const sc = serviceWords[locale];
-  const filteredRequests = useMemo(() => {
-    const query = requestSearch.trim().toLocaleLowerCase();
-    return requests.filter((request) => {
-      const statusMatches = !requestFilter
-        || (requestFilter === "ACTIVE" && activeRequestStatuses.includes(request.status))
-        || (requestFilter === "CLOSED" && closedRequestStatuses.includes(request.status))
-        || (requestFilter === "MINE" && request.assigneeId === actorId)
-        || requestFilter === request.status;
-      const searchable = [
-        request.reference, request.name, request.phone, request.email, request.organizationName,
-        request.city, request.location, request.description, request.service?.name
-      ].filter(Boolean).join(" ").toLocaleLowerCase();
-      return statusMatches && (!query || searchable.includes(query));
-    });
-  }, [requests, requestFilter, requestSearch]);
-
   async function post(path: string, body: unknown) {
     const response = await fetch(path, {
       method: "POST",
@@ -371,40 +297,6 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
     finally { setBusy(false); }
   }
 
-  async function changeRequest(id: string, status: RequestStatus) {
-    setError(""); setNotice("");
-    // The note next to the status list goes into the request's history, which the customer sees.
-    const noteField = document.getElementById(`request-note-${id}`) as HTMLInputElement | null;
-    const note = noteField?.value.trim() || undefined;
-    try {
-      const response = await fetch(`/api/requests/${id}`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, note })
-      });
-      if (response.ok && noteField) noteField.value = "";
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? t("requestFailed"));
-      setNotice(t("statusUpdated")); router.refresh();
-    } catch (issue) { setError(issue instanceof Error ? issue.message : t("requestFailed")); }
-  }
-
-  async function loadMoreRequests() {
-    const cursor = requests.at(-1)?.id;
-    if (!cursor || loadingMoreRequests) return;
-    setLoadingMoreRequests(true);
-    setError("");
-    try {
-      const response = await fetch(`/api/requests?cursor=${encodeURIComponent(cursor)}`, { cache: "no-store" });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? t("requestFailed"));
-      if (!Array.isArray(result.requests)) throw new Error(t("requestFailed"));
-      setAdditionalRequests((current) => [...current, ...result.requests as RequestRecord[]]);
-    } catch (issue) {
-      setError(issue instanceof Error ? issue.message : t("requestFailed"));
-    } finally {
-      setLoadingMoreRequests(false);
-    }
-  }
-
   async function archiveService(id: string) {
     if (!window.confirm(t("archive") + "?")) return;
     const response = await fetch(`/api/services/${id}`, { method: "DELETE" });
@@ -500,76 +392,6 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
           </details>
         </section>}
 
-        {availableSections.includes("requests") && <section className={`panel-card admin-panel-section ${selectedSection === "requests" ? "active" : ""}`}>
-          <div className="request-status-grid">
-            {[
-              ["NEW", t("newRequests"), requestStats.NEW ?? 0],
-              ["ACTIVE", t("activeRequests"), activeRequestStatuses.reduce((total, status) => total + (requestStats[status] ?? 0), 0)],
-              ["COMPLETED", t("completedRequests"), requestStats.COMPLETED ?? 0],
-              ["CLOSED", t("closedRequests"), closedRequestStatuses.reduce((total, status) => total + (requestStats[status] ?? 0), 0)],
-              // The requests this staff member looks after (among the loaded ones).
-              ["MINE", mineWords[locale], requests.filter(request => request.assigneeId === actorId).length]
-            ].map(([status, label, count]) => <button className={`request-status-tile ${requestFilter === status ? "active" : ""}`} type="button" key={String(status)} onClick={() => setRequestFilter(requestFilter === status ? "" : String(status))}><span>{label}</span><strong>{count}</strong></button>)}
-          </div>
-          <div className="request-filter-bar">
-            <label className="field request-search-field">{t("searchRequests")}<input type="search" value={requestSearch} onChange={(event) => setRequestSearch(event.target.value)} placeholder={t("requestSearchPlaceholder")} /></label>
-            <label className="field">{t("filterRequestStatus")}<select value={requestFilter && requestFilter !== "ACTIVE" && requestFilter !== "CLOSED" ? requestFilter : ""} onChange={(event) => setRequestFilter(event.target.value)}><option value="">{t("anyRequestStatus")}</option>{requestStatuses.map((status) => <option key={status} value={status}>{t(requestStatusLabelKeys[status])}</option>)}</select></label>
-            {(requestFilter || requestSearch) && <button className="button ghost small" type="button" onClick={() => { setRequestFilter(""); setRequestSearch(""); }}>{t("clearRequestFilters")}</button>}
-          </div>
-          <h3>{t("allRequests")} · {filteredRequests.length} / {requestTotal}</h3>
-          {requests.length ? filteredRequests.length ? <div className="admin-request-list">{filteredRequests.map((request) => {
-            const allowedTransitions = requestStatuses.filter((status) => canTransitionRequest(request.status, status, false));
-            return <article className="admin-request-card" key={request.id}>
-              <div className="admin-request-line">
-                <span className="admin-request-ref" title={request.reference}>{shortReference(request.reference)}</span>
-                {request.assignee && <span className="admin-request-assignee">{request.assignee.name}</span>}
-                <strong className="admin-request-name">{request.name}</strong>
-                <span className="admin-request-service">{request.service?.name ?? t("advice")}</span>
-                <span className={`status ${request.status}`}>{t(requestStatusLabelKeys[request.status])}</span>
-                <time className="admin-request-date" dateTime={new Date(request.createdAt).toISOString()}>{formatDate(request.createdAt)}</time>
-                <a className="button secondary small" href={`tel:${request.phone.replace(/[^\d+]/g, "")}`}>{t("callCustomer")}</a>
-              </div>
-              <details className="admin-request-details">
-                <summary>{pw.details}</summary>
-              <p className="admin-request-description">{request.description}</p>
-              <div className="admin-request-contact">
-                <span>{request.phone}</span>
-                {request.email && <span>{request.email}</span>}
-                {request.organizationName && <span>{request.organizationName}</span>}
-                {request.city && <span>{request.city}</span>}
-              </div>
-              <div className="admin-request-actions">
-                {request.email && <a className="button secondary small" href={`mailto:${request.email}`}>{t("emailCustomer")}</a>}
-                <label className="field small">{projectWords[locale].statusNote}<input id={`request-note-${request.id}`} maxLength={1000} /></label>
-                {canProjects && <OpenProjectButton requestId={request.id} project={request.project ?? null} guest={!request.customer} />}
-                <label className="field small">{t("status")}<select disabled={!allowedTransitions.length || busy} aria-label={`${request.reference} ${t("status")}`} defaultValue="" onChange={(event) => { const nextStatus = event.currentTarget.value as RequestStatus | ""; event.currentTarget.value = ""; if (nextStatus) void changeRequest(request.id, nextStatus); }}><option value="">{allowedTransitions.length ? t("change") : t(requestStatusLabelKeys[request.status])}</option>{allowedTransitions.map((status) => <option key={status} value={status}>{t(requestStatusLabelKeys[status])}</option>)}</select></label>
-              </div>
-                <AssignControl kind="request" id={request.id} assigneeId={request.assigneeId ?? null} />
-                {request.serviceOrder && <ServiceOrderPanel order={request.serviceOrder} canManage={canPayments} />}
-                <RequestNotes requestId={request.id} />
-                <div className="admin-request-details-grid">
-                  <p><strong>{t("requestLocation")}:</strong> {[request.city, request.location].filter(Boolean).length
-                    // The address opens in a map app on the phone.
-                    ? <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([request.location, request.city].filter(Boolean).join(", "))}`} target="_blank" rel="noreferrer">{[request.city, request.location].filter(Boolean).join(" · ")}</a>
-                    : "—"}</p>
-                  <p><strong>{t("requestBudget")}:</strong> {request.budgetRange || "—"}</p>
-                  <p><strong>{t("requestContactTime")}:</strong> {request.preferredContactTime || "—"}</p>
-                  <p><strong>{t("requestCreatedAt")}:</strong> {formatDateTime(request.createdAt)}</p>
-                  <p><strong>{t("requestUpdatedAt")}:</strong> {formatDateTime(request.updatedAt)}</p>
-                  <p><strong>{t("requestAccount")}:</strong> {request.customer?.email ?? t("guestRequest")}</p>
-                </div>
-                <h4>{t("requestHistory")}</h4>
-                {request.history.length ? <ol className="admin-request-history">{request.history.map((item) => <li key={item.id}>
-                  <span>{item.fromStatus ? `${t(requestStatusLabelKeys[item.fromStatus])} → ` : ""}{t(requestStatusLabelKeys[item.toStatus])}</span>
-                  <small>{formatDateTime(item.createdAt)} · {item.actor?.name ?? "Mijoz"}</small>
-                  {item.note && <p>{item.note}</p>}
-                </li>)}</ol> : <p className="muted">{t("noRequests")}</p>}
-              </details>
-            </article>;
-          })}</div> : <AdminEmpty icon="clipboard" text={t("noRequestMatches")} /> : <AdminEmpty icon="clipboard" text={t("noRequests")} />}
-          {requests.length < requestTotal && <button className="button secondary request-load-more" type="button" disabled={loadingMoreRequests} onClick={() => void loadMoreRequests()}>{loadingMoreRequests ? t("loading") : t("requestLoadMore")} · {requests.length}/{requestTotal}</button>}
-        </section>}
-
         {availableSections.includes("company") && <section className={`panel-card admin-panel-section ${selectedSection === "company" ? "active" : ""}`}>
           <details className="admin-editor-accordion">
             <summary>{t("edit")} · {t("companyInformation")}</summary>
@@ -646,7 +468,7 @@ export function AdminWorkspace({ overview, newOrderCount, pendingShopCount = 0, 
                 <details className="admin-records-accordion"><summary>{t("issueQuote")}</summary><AdminQuoteForm projectId={project.id} /></details>
               </div>
             </div>
-          ))}</div> : <AdminEmpty icon="network" text={t("noProjects")} action={availableSections.includes("requests") ? { href: "/admin?section=requests", label: pw.openProject } : undefined} />}
+          ))}</div> : <AdminEmpty icon="network" text={t("noProjects")} action={isPrivileged || permissions.includes("REQUESTS") ? { href: "/admin/crm/requests", label: pw.openProject } : undefined} />}
         </section>}
 
         {availableSections.includes("invoices") && <section className={`panel-card admin-panel-section ${selectedSection === "invoices" ? "active" : ""}`}>

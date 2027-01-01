@@ -3,6 +3,8 @@ import { Prisma } from "@prisma/client";
 import { isResponse, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { escapeTelegramHtml, notifyTelegramUser } from "@/lib/telegram";
+import { notAllowed, reachableRequest, requestMissing } from "@/lib/crm-api";
+import { loadCrmPower } from "@/lib/crm-desk";
 
 export const runtime = "nodejs";
 
@@ -17,6 +19,10 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   const projects = await requireModuleApi("PROJECTS");
   if (isResponse(projects)) return projects;
   const { id } = await params;
+  const power = await loadCrmPower(requests);
+  if (!(await reachableRequest(power, requests.id, id))) return requestMissing();
+  // Quotes are prices: a role that does not see sums does not open them.
+  if (!power.money) return notAllowed();
   const record = await prisma.serviceRequest.findUnique({ where: { id }, select: { id: true, reference: true, customerId: true, city: true, description: true, status: true, service: { select: { name: true } }, project: { select: { id: true } } } });
   if (!record) return Response.json({ error: "Ariza topilmadi." }, { status: 404 });
   if (record.project) return Response.json({ error: "Bu arizada loyiha allaqachon bor.", code: "EXISTS" }, { status: 409 });

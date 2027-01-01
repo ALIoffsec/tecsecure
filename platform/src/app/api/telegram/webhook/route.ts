@@ -2,6 +2,7 @@ import { releaseDeletedTelegram } from "@/lib/sign-in-identity";
 import { createMergeOffer } from "@/lib/account-merge";
 import { reviewWalletTransaction, WalletReviewError, walletReviewMessages } from "@/lib/wallet-review";
 import { afterMessage } from "@/lib/conversations";
+import { markFirstResponse } from "@/lib/crm-desk";
 import { timingSafeEqual } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -157,6 +158,7 @@ async function handleAdminReply(update: TelegramUpdateBody, reference: string, b
       data: { conversationId: conversation.id, sender: "ADMIN", body }
     });
     await tx.portalConversation.update({ where: { id: conversation.id }, data: afterMessage("ADMIN") });
+    if (conversation.sourceType === "SERVICE_REQUEST") await markFirstResponse(tx, conversation.sourceId);
     if (conversation.sourceType === "PRODUCT_QUESTION") {
       await tx.productQuestion.updateMany({
         where: { id: conversation.sourceId },

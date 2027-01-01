@@ -37,5 +37,8 @@ test("the marked item follows the route, the section and the parent of a detail 
   assert.equal(activeNavItem("/admin/crm/customers/x", null)?.item.key, "crm");
   assert.equal(activeNavItem("/admin/products/x/edit", null)?.item.key, "products");
   assert.equal(activeNavItem("/admin/app", null), null);
-  assert.ok(adminSectionKeys.includes("requests") && !adminSectionKeys.includes("orders"));
+  assert.equal(activeNavItem("/admin/crm/requests", null)?.exact, true);
+  assert.equal(activeNavItem("/admin/crm/requests/x", null)?.item.key, "requests");
+  assert.equal(activeNavItem("/admin/crm/team", null)?.item.key, "crm");
+  assert.ok(adminSectionKeys.includes("payments") && !adminSectionKeys.includes("orders") && !adminSectionKeys.includes("requests"));
 });

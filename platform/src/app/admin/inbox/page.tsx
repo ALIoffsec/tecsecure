@@ -1,6 +1,7 @@
 import { requireAdminPage } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { unreadForStaff } from "@/lib/conversations";
+import { conversationScope, loadCrmPower } from "@/lib/crm-desk";
 import { AdminInboxList } from "@/components/admin-inbox";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,8 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
   const filter = status === "CLOSED" ? "CLOSED" : status === "ALL" ? "ALL" : status === "MINE" ? "MINE" : "OPEN";
   const rows = await prisma.portalConversation.findMany({
     // "Mine": open conversations this staff member looks after.
-    where: filter === "ALL" ? {} : filter === "MINE" ? { status: "OPEN", assigneeId: actor.id } : { status: filter },
+    // A CRM role that keeps a person to their own customers holds here as well.
+    where: { AND: [conversationScope(await loadCrmPower(actor), actor.id), filter === "ALL" ? {} : filter === "MINE" ? { status: "OPEN", assigneeId: actor.id } : { status: filter }] },
     orderBy: { lastMessageAt: "desc" },
     take: 200,
     select: {

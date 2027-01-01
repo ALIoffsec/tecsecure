@@ -36,9 +36,9 @@ export const adminNav: AdminNavItem[] = [
   { key: "overview", group: "home", href: "/admin", icon: "home", tone: "blue", access: "staff", label: { uz: "Umumiy holat", ru: "Обзор", en: "Overview" } },
   { key: "account", group: "home", href: "/admin/account", icon: "shield", tone: "grey", access: "staff", label: { uz: "Hisobim", ru: "Мой аккаунт", en: "My account" } },
 
-  { key: "crm", group: "crm", href: "/admin/crm", icon: "users", tone: "violet", access: "staff", label: { uz: "Bugun va voronka", ru: "Сегодня и воронка", en: "Today & pipeline" } },
+  { key: "crm", group: "crm", href: "/admin/crm", icon: "users", tone: "violet", access: "staff", label: { uz: "Ish kunim", ru: "Мой день", en: "My day" } },
   { key: "inbox", group: "crm", href: "/admin/inbox", icon: "mail", tone: "teal", access: "staff", badge: "inbox", label: { uz: "Xabarlar", ru: "Сообщения", en: "Messages" } },
-  { key: "requests", group: "crm", href: "/admin?section=requests", icon: "clipboard", tone: "teal", access: "REQUESTS", badge: "requests", label: { uz: "So‘rovlar", ru: "Заявки", en: "Requests" } },
+  { key: "requests", group: "crm", href: "/admin/crm/requests", icon: "clipboard", tone: "teal", access: "REQUESTS", badge: "requests", label: { uz: "Arizalar", ru: "Заявки", en: "Requests" } },
   { key: "projects", group: "crm", href: "/admin?section=projects", icon: "network", tone: "violet", access: "PROJECTS", label: { uz: "Takliflar", ru: "Предложения", en: "Quotes" } },
   { key: "invoices", group: "crm", href: "/admin?section=invoices", icon: "receipt", tone: "green", access: "PAYMENTS", label: { uz: "Hisob-fakturalar", ru: "Счета", en: "Invoices" } },
   { key: "payments", group: "crm", href: "/admin?section=payments", icon: "creditCard", tone: "green", access: "PAYMENTS", badge: "payments", label: { uz: "Qo‘lda to‘lovlar", ru: "Ручные оплаты", en: "Manual payments" } },
@@ -98,7 +98,8 @@ export function activeNavItem(pathname: string, section: string | null): { item:
   const routes = adminNav.filter(item => !item.href.includes("?") && item.href !== "/admin");
   const own = routes.find(item => item.href === pathname);
   if (own) return { item: own, exact: true };
-  const parent = routes.find(item => pathname.startsWith(`${item.href}/`));
+  // The closest parent wins: a request's page belongs to the requests, not to the CRM home above them.
+  const parent = routes.filter(item => pathname.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
   if (parent) return { item: parent, exact: false };
   // A product's edit page belongs to the products list.
   if (pathname.startsWith("/admin/products/")) return { item: adminNav.find(item => item.key === "products")!, exact: false };

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { conversationScope, loadCrmPower } from "@/lib/crm-desk";
 import { AdminInboxThread } from "@/components/admin-inbox";
 
 export const dynamic = "force-dynamic";
@@ -8,10 +9,10 @@ export const metadata = { title: { absolute: "Suhbat | Tecsecure" }, robots: { i
 
 /** One conversation for staff; opening it marks the customer's messages as read by staff. */
 export default async function AdminInboxThreadPage({ params }: { params: Promise<{ id: string }> }) {
-  await requireAdminPage();
+  const actor = await requireAdminPage();
   const { id } = await params;
-  const conversation = await prisma.portalConversation.findUnique({
-    where: { id },
+  const conversation = await prisma.portalConversation.findFirst({
+    where: { id, ...conversationScope(await loadCrmPower(actor), actor.id) },
     select: {
       id: true, reference: true, category: true, subject: true, customerName: true, customerPhone: true, status: true, sourceType: true, sourceId: true, assigneeId: true,
       customer: { select: { email: true, phone: true } },

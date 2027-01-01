@@ -3,6 +3,7 @@ import { isResponse, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { escapeTelegramHtml, notifyTelegramUser } from "@/lib/telegram";
 import { PROJECT_MOVES } from "@/lib/quote-rules";
+import { followProject } from "@/lib/crm-desk";
 
 export const runtime = "nodejs";
 
@@ -26,6 +27,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const claim = await tx.project.updateMany({ where: { id, status: { in: [...PROJECT_MOVES[parsed.data.status]] as never[] } }, data: { status: parsed.data.status } });
     if (claim.count === 0) return "STATE" as const;
     if (parsed.data.status === "CANCELLED") await tx.quotation.updateMany({ where: { projectId: id, status: { in: ["DRAFT", "ISSUED"] } }, data: { status: "CANCELLED" } });
+    if (parsed.data.status !== "CANCELLED") await followProject(tx, id, parsed.data.status, actor.id);
     await tx.auditLog.create({ data: { actorId: actor.id, action: "PROJECT_STATUS_CHANGED", entity: "Project", entityId: id, metadata: { from: project.status, to: parsed.data.status, note: parsed.data.note ?? null } } });
     return project;
   });

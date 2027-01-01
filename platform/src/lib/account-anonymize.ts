@@ -75,6 +75,7 @@ export async function closeAccountInTx(tx: Prisma.TransactionClient, user: { id:
     where: { OR: [{ target: { in: contacts } }, { target: { startsWith: `${userId}:` } }, { target: { startsWith: `reauth:${userId}:` } }, { target: { startsWith: `verify:${userId}:` } }] }
   });
   if (phone) await tx.phoneVerification.deleteMany({ where: { phone } });
+  await tx.crmTask.deleteMany({ where: { request: { customerId: userId } } });
   await tx.serviceRequest.updateMany({
     where: { customerId: userId },
     data: { customerId: null, name: "Deleted account", phone: "", email: null, organizationName: null, city: null, location: null, description: "[Request details removed after account deletion]", budgetRange: null, preferredContactTime: null }

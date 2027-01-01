@@ -7,6 +7,9 @@ import { z } from "zod";
 import { statusText } from "@/lib/status-labels";
 import { releasePromo } from "@/lib/promo";
 import { schedulePushFlush } from "@/lib/push-server";
+import { LOST_REASONS, canSeeRequest, lossCheck } from "@/lib/crm-rules";
+import { closeTasks, loadCrmPower } from "@/lib/crm-desk";
+import { INTERNAL_REQUEST_FIELDS } from "@/lib/crm";
 
 export const runtime = "nodejs";
 
@@ -15,7 +18,9 @@ const transitionSchema = z.object({
     "UNDER_REVIEW", "CONTACTED", "INSPECTION_REQUIRED", "QUOTATION_SENT",
     "APPROVED", "IN_PROGRESS", "COMPLETED", "REJECTED", "CANCELLED"
   ]),
-  note: z.string().trim().max(1000).optional()
+  note: z.string().trim().max(1000).optional(),
+  /** Why it was lost: staff must say when they reject or cancel (the customer never sees it). */
+  lostReason: z.enum(LOST_REASONS).optional()
 });
 type Context = { params: Promise<{ id: string }> };
 
@@ -36,12 +41,18 @@ export async function PATCH(request: Request, context: Context) {
   if (!parsed.success) return Response.json({ error: "Status noto‘g‘ri." }, { status: 400 });
   const { id } = await context.params;
   const admin = user.role !== "CUSTOMER";
+  const power = admin ? await loadCrmPower(user) : null;
+  const loss = lossCheck(parsed.data.status, parsed.data.lostReason);
+  if (admin && !loss.ok) return Response.json({ error: "Ariza nega yo‘qotilganini tanlang.", code: "LOST_REASON" }, { status: 400 });
 
   try {
     const result = await prisma.$transaction(async (tx) => {
       const record = await tx.serviceRequest.findUnique({ where: { id } });
       if (!record) return { error: "Ariza topilmadi.", status: 404 as const };
       if (!admin && record.customerId !== user.id) return { error: "Bu arizaga ruxsat yo‘q.", status: 403 as const };
+      if (power && !canSeeRequest(power, user.id, record)) return { error: "Ariza topilmadi.", status: 404 as const };
+      // A free request is taken first, then worked on: otherwise nobody answers for it.
+      if (power && (!power.statuses.includes(parsed.data.status) || (power.scope === "OWN" && record.assigneeId === null))) return { error: power.statuses.includes(parsed.data.status) ? "Avval arizani o‘zingizga oling." : "CRM rolingiz bu amalga ruxsat bermaydi.", status: 403 as const };
       if (!canTransitionRequest(record.status, parsed.data.status, !admin)) {
         if (!admin && parsed.data.status !== "CANCELLED") {
           return { error: "Mijoz faqat o‘z arizasini bekor qilishi mumkin.", status: 403 as const };
@@ -58,8 +69,12 @@ export async function PATCH(request: Request, context: Context) {
           await tx.quotation.updateMany({ where: { projectId: project.id, status: { in: ["ISSUED", "DRAFT"] } }, data: { status: "CANCELLED" } });
         }
       }
+      const now = new Date();
       // Two staff members, or a customer and staff, at once: only the first move from this status counts.
-      const claim = await tx.serviceRequest.updateMany({ where: { id, status: record.status }, data: { status: parsed.data.status } });
+      const claim = await tx.serviceRequest.updateMany({ where: { id, status: record.status }, data: {
+        status: parsed.data.status, stageChangedAt: now, lostReason: admin && loss.ok ? loss.reason : null,
+        ...(admin && !record.firstResponseAt ? { firstResponseAt: now } : {})
+      } });
       if (claim.count === 0) return { error: "Ariza holati allaqachon o‘zgargan. Sahifani yangilang.", status: 409 as const };
       await tx.requestStatusHistory.create({ data: { requestId: id, fromStatus: record.status, toStatus: parsed.data.status, actorId: user.id, note: parsed.data.note } });
       // A cancelled or rejected request from the services cart cancels its unpaid order and gives the promo code back.
@@ -67,14 +82,15 @@ export async function PATCH(request: Request, context: Context) {
         const unpaid = await tx.serviceOrder.updateMany({ where: { requestId: id, paymentStatus: "UNPAID" }, data: { paymentStatus: "CANCELLED", cancelledAt: new Date() } });
         if (unpaid.count > 0) await releasePromo(tx, record.reference);
       }
-      const updated = await tx.serviceRequest.findUniqueOrThrow({ where: { id } });
+      if (["COMPLETED", "REJECTED", "CANCELLED"].includes(parsed.data.status)) await closeTasks(tx, id, now);
+      const updated = await tx.serviceRequest.findUniqueOrThrow({ where: { id }, omit: INTERNAL_REQUEST_FIELDS });
       await tx.auditLog.create({
         data: {
           actorId: user.id,
           action: "REQUEST_STATUS_CHANGED",
           entity: "ServiceRequest",
           entityId: id,
-          metadata: { from: record.status, to: parsed.data.status }
+          metadata: { from: record.status, to: parsed.data.status, ...(admin && loss.ok && loss.reason ? { lostReason: loss.reason } : {}) }
         }
       });
       if (record.customerId) {

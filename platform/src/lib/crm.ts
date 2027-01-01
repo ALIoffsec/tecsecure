@@ -36,6 +36,12 @@ export function moveTarget(from: RequestStatus, stage: PipelineStage): RequestSt
   return stageStatuses[stage].find(to => canTransitionRequest(from, to, false)) ?? null;
 }
 
+/** The staff's own fields on a request: left out of everything a customer receives. */
+export const INTERNAL_REQUEST_FIELDS = {
+  assigneeId: true, technicianId: true, amountSom: true, priority: true, source: true, lostReason: true, assignedAt: true, responseDueAt: true,
+  firstResponseAt: true, stageChangedAt: true, reassignCount: true, escalatedAt: true, visitAt: true
+} as const;
+
 /** One line of a customer's history, newest first. */
 export type TimelineEntry = { at: string; kind: "request" | "status" | "quote" | "invoice" | "payment" | "order" | "message"; title: string; detail?: string; href?: string };
 

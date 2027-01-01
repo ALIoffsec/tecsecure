@@ -282,6 +282,30 @@ export async function notifyTelegramUser(userId: string, text: string): Promise<
   }
 }
 
+/**
+ * A message to one staff member, with a button into the staff Mini App. It goes out through the staff bot;
+ * someone who only ever opened the customer bot gets it there. False when they have no Telegram linked.
+ */
+export async function notifyStaffMember(userId: string, text: string, param: string): Promise<boolean> {
+  try {
+    const user = await prisma.user.findFirst({ where: { id: userId, active: true, deletedAt: null, role: { not: "CUSTOMER" } }, select: { telegramChatId: true } });
+    if (!user?.telegramChatId) return false;
+    const chatId = user.telegramChatId;
+    const credentials = await getTelegramCredentials();
+    const button = miniAppButton(param, chatId, process.env.NEXT_PUBLIC_APP_URL, credentials.staffBotUsername);
+    const options = button ? { replyMarkup: { inline_keyboard: [[button]] } } : {};
+    try {
+      await withTelegramBot("staff", () => sendTelegramMessage(chatId, text, options));
+    } catch {
+      await withTelegramBot("customer", () => sendTelegramMessage(chatId, text, options));
+    }
+    return true;
+  } catch (error) {
+    console.error("Telegram staff notification failed", error instanceof Error ? error.message : "UnknownError");
+    return false;
+  }
+}
+
 export type TelegramConnection = {
   botName: string;
   staffBotName: string;

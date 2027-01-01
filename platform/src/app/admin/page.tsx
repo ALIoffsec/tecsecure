@@ -3,6 +3,7 @@ import { AdminSecurityBoundary } from "@/components/admin-security-boundary";
 import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { loadCrmPower, requestScope } from "@/lib/crm-desk";
 import { getTelegramCredentials } from "@/lib/integration-credentials";
 
 export const dynamic = "force-dynamic";
@@ -12,23 +13,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const { section: rawSection } = await searchParams;
   const section = typeof rawSection === "string" ? rawSection : null;
   if (actor.role === "CUSTOMER") redirect("/portal");
+  // Requests have their own pages in the CRM; old links and bookmarks still arrive here.
+  if (section === "requests") redirect("/admin/crm/requests");
   const privileged = actor.role === "FOUNDER" || actor.role === "ADMIN";
   const can = (module: string) => privileged || actor.permissions.includes(module as typeof actor.permissions[number]);
-  const [services, requests, requestStatusGroups, productCategories, newOrderCount, articles, settings, notifications, users, projects, projectCount, invoices, quotations, pendingPayments, plans, siteBlocks, portfolioPosts, walletRequests] = await Promise.all([
+  const [services, newRequestCount, productCategories, newOrderCount, articles, settings, notifications, users, projects, projectCount, invoices, quotations, pendingPayments, plans, siteBlocks, portfolioPosts, walletRequests] = await Promise.all([
     can("SERVICES") ? prisma.service.findMany({ orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }], take: 200 }) : [],
-    can("REQUESTS") ? prisma.serviceRequest.findMany({
-      include: {
-        service: { select: { name: true } },
-        customer: { select: { id: true, name: true, email: true, phone: true } },
-        assignee: { select: { name: true } },
-        project: { select: { id: true, reference: true } },
-        serviceOrder: { select: { id: true, paymentMethod: true, paymentStatus: true, subtotalMinor: true, discountMinor: true, totalMinor: true, currency: true, promoCode: true, visitDate: true, visitSlot: true, items: { select: { id: true, name: true, unitPriceMinor: true, quantity: true } } } },
-        history: { include: { actor: { select: { name: true, email: true } } }, orderBy: { createdAt: "asc" } }
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 100
-    }) : [],
-    can("REQUESTS") ? prisma.serviceRequest.groupBy({ by: ["status"], _count: { _all: true } }) : [],
+    can("REQUESTS") ? prisma.serviceRequest.count({ where: { status: "NEW", ...requestScope(await loadCrmPower(actor), actor.id) } }) : 0,
     can("PRODUCTS") ? prisma.productCategory.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, _count: { select: { products: true } } } }) : [],
     can("PRODUCTS") ? prisma.order.count({ where: { status: "NEW" } }) : 0,
     can("NEWS") ? prisma.newsArticle.findMany({ orderBy: { updatedAt: "desc" }, take: 100 }) : [],
@@ -80,7 +71,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const overview = {
     newOrders: can("PRODUCTS") ? newOrderCount : null,
     pendingWallet: can("WALLET") ? walletRequests.length : null,
-    newRequests: can("REQUESTS") ? requestStatusGroups.find((item) => item.status === "NEW")?._count._all ?? 0 : null,
+    newRequests: can("REQUESTS") ? newRequestCount : null,
     pendingPayments: can("PAYMENTS") ? pendingPayments.length : null,
     customers: customerCount,
     monthRevenueMinor: monthRevenue ? monthRevenue._sum.totalMinor ?? 0 : null,
@@ -96,8 +87,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     ...plan,
     features: Array.isArray(plan.features) ? plan.features.filter((value): value is string => typeof value === "string") : []
   }));
-  const requestStats = Object.fromEntries(requestStatusGroups.map((item) => [item.status, item._count._all]));
-  const requestTotal = requestStatusGroups.reduce((total, item) => total + item._count._all, 0);
   // Everything on the shops page that waits for staff: applications, listings, payouts, buyers' complaints.
   const pendingShopCount = privileged ? (await Promise.all([
     prisma.shop.count({ where: { status: "PENDING" } }),
@@ -105,5 +94,5 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     prisma.shopPayout.count({ where: { status: "REQUESTED" } }),
     prisma.shopOrder.count({ where: { disputedAt: { not: null }, disputeResolvedAt: null } })
   ])).reduce((sum, count) => sum + count, 0) : 0;
-  return <><AdminSecurityBoundary /><AdminWorkspace section={section} overview={overview} newOrderCount={newOrderCount} pendingShopCount={pendingShopCount} services={services} requests={requests} requestStats={requestStats} requestTotal={requestTotal} productCategories={productCategories} articles={articles} settings={Object.fromEntries(settings.map((item) => [item.key, item.value]))} notifications={notifications} projects={projects} quotations={quotations} pendingPayments={pendingPayments} plans={managedPlans} users={managedUsers} siteBlocks={siteBlocks} portfolioPosts={portfolioPosts} walletRequests={walletRequests} metrics={{ users: managedUsers.length, projects: projectCount, invoices }} role={actor.role} permissions={actor.permissions} actorId={actor.id} /></>;
+  return <><AdminSecurityBoundary /><AdminWorkspace section={section} overview={overview} newOrderCount={newOrderCount} pendingShopCount={pendingShopCount} services={services} productCategories={productCategories} articles={articles} settings={Object.fromEntries(settings.map((item) => [item.key, item.value]))} notifications={notifications} projects={projects} quotations={quotations} pendingPayments={pendingPayments} plans={managedPlans} users={managedUsers} siteBlocks={siteBlocks} portfolioPosts={portfolioPosts} walletRequests={walletRequests} metrics={{ users: managedUsers.length, projects: projectCount, invoices }} role={actor.role} permissions={actor.permissions} actorId={actor.id} /></>;
 }

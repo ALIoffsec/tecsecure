@@ -1,24 +1,23 @@
 import { requireAdminPage } from "@/lib/auth";
-import { crmCan, crmPipeline, crmSearch, crmToday } from "@/lib/crm-server";
-import { AdminCrm } from "@/components/admin-crm";
+import { crmSearch, crmToday } from "@/lib/crm-server";
+import { loadCrmPower } from "@/lib/crm-desk";
+import { crmChoices, crmDay } from "@/lib/crm-requests";
+import { AdminCrmDay } from "@/components/crm/crm-day";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: { absolute: "CRM | Tecsecure" }, robots: { index: false, follow: false } };
 
-const day = (value: unknown, end = false) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T${end ? "23:59:59" : "00:00:00"}+05:00`) : undefined;
-
-/** CRM: today's queue, customer search and the request pipeline, each part as far as the person may see. */
+/** The working day: what waits for this person, the other queues and the customer search. */
 export default async function AdminCrmPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const actor = await requireAdminPage();
   const params = await searchParams;
-  const q = typeof params.q === "string" ? params.q.slice(0, 80) : "";
-  const from = typeof params.from === "string" ? params.from : "";
-  const to = typeof params.to === "string" ? params.to : "";
-  const seeRequests = crmCan(actor, "REQUESTS");
-  const [tiles, cards, customers] = await Promise.all([
-    crmToday(actor),
-    seeRequests ? crmPipeline({ q, from: day(from), to: day(to, true) }) : Promise.resolve([]),
-    q ? crmSearch(actor, q) : Promise.resolve([])
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 80) : "";
+  const power = await loadCrmPower(actor);
+  const [tiles, customers, day, choices] = await Promise.all([
+    crmToday(actor, power),
+    q ? crmSearch(actor, power, q) : [],
+    power.scope === "NONE" ? null : crmDay(power, actor.id, params.team === "1"),
+    power.create ? crmChoices() : null
   ]);
-  return <AdminCrm tiles={tiles} cards={cards} customers={customers} query={{ q, from, to }} canMove={seeRequests} />;
+  return <AdminCrmDay day={day} tiles={tiles} customers={customers} q={q} power={power} me={actor.id} choices={choices} now={new Date().toISOString()} />;
 }
