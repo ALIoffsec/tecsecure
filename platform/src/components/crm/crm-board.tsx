@@ -108,14 +108,14 @@ export function AdminCrmRequests({ cards, total, filter, power, me, choices, now
       <p className="small muted">{total} {l.found}</p>
       {cards.length === 0 ? <p className="muted">{l.none}</p> : <div className="crm-table-scroll" tabIndex={0} aria-label={l.list}><table className="crm-table">
         <thead><tr><th>{w.create.name}</th><th>{w.one.stage}</th><th>{l.service}</th><th>{w.one.responsible}</th>{power.money && <th className="is-number">{w.one.money}</th>}<th>{w.one.next}</th></tr></thead>
-        <tbody>{cards.map(card => <tr key={card.id}>
+        <tbody>{cards.map(card => { const stage = stageOf(card.status), exact = statusText("request", card.status, locale); return <tr key={card.id}>
           <td><Link className="text-link" href={`/admin/crm/requests/${card.id}`}>{card.name || w.noName}</Link><small>{card.phone} · {formatDate(card.createdAt)}</small></td>
-          <td>{statusText("request", card.status, locale)}{card.lostReason && <small>{w.lost[card.lostReason as keyof typeof w.lost] ?? card.lostReason}</small>}<Marks card={card} /></td>
+          <td>{stage ? <>{w.stages[stage]}{exact !== w.stages[stage] && <small>{exact}</small>}</> : exact}{card.lostReason && <small>{w.lost[card.lostReason as keyof typeof w.lost] ?? card.lostReason}</small>}<Marks card={card} /></td>
           <td>{card.service ?? "—"}{card.place && <small>{card.place}</small>}</td>
           <td><Person person={card.assignee} empty={w.nobody} /></td>
           {power.money && <td className="is-number">{card.amountSom ? sumText(card.amountSom, w) : "—"}</td>}
           <td>{card.nextTask ? <>{card.nextTask.title}<small>{dueText(card.nextTask.dueAt, now, w).text}</small></> : "—"}</td>
-        </tr>)}</tbody>
+        </tr>; })}</tbody>
       </table></div>}
       {total > PAGE && <nav className="crm-inline" aria-label={l.list}>
         {filter.page > 1 && <Link className="button secondary small" href={address(filter, { page: filter.page - 1 })}>{l.prev}</Link>}

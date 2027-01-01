@@ -8,7 +8,7 @@ import { escapeTelegramHtml, notifyTelegramAdmins } from "@/lib/telegram";
 import { schedulePushFlush } from "@/lib/push-server";
 import { formatMinor } from "@/lib/format";
 import { distributeRequest, requestWatchers } from "@/lib/crm-desk";
-import { parseServiceOrderInput, priceServiceLines, serviceSlotLabel } from "@/lib/service-order-rules";
+import { parseServiceOrderInput, priceServiceLines, serviceSlotLabel, visitStart } from "@/lib/service-order-rules";
 import { loadPromoSettings, redeemPromo } from "@/lib/promo";
 import { promoDiscountMinor, promoRefusalText, type PromoRefusal } from "@/lib/promo-rules";
 
@@ -98,6 +98,7 @@ export async function POST(request: Request) {
           description,
           amountSom: Math.round(totalMinor / 100) || null,
           preferredContactTime: `${input.visitDate} ${serviceSlotLabel[input.visitSlot]}`,
+          visitAt: visitStart(input.visitDate, input.visitSlot),
           history: { create: { toStatus: "NEW", actorId: user.id } }
         },
         select: { id: true, reference: true }

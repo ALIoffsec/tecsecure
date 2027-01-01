@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { parseServiceOrderInput, priceServiceLines, serviceCartTotals, servicePaymentTransitionAllowed, servicePriceWarning, tashkentDay, visitDateAllowed } from "./service-order-rules";
+import { parseServiceOrderInput, priceServiceLines, serviceCartTotals, servicePaymentTransitionAllowed, servicePriceWarning, tashkentDay, visitDateAllowed, visitStart } from "./service-order-rules";
 
 const now = new Date("2026-12-07T10:00:00Z");
 const valid = {
@@ -47,6 +47,11 @@ test("the visit day is today (Tashkent) up to 60 days ahead", () => {
   assert.equal(visitDateAllowed("2027-02-05", now), true);
   assert.equal(visitDateAllowed("2027-02-06", now), false);
   assert.equal(visitDateAllowed("2026-02-30", now), false);
+});
+
+test("the visit starts when its window opens in Tashkent", () => {
+  assert.equal(visitStart("2026-12-08", "09-12").toISOString(), "2026-12-08T04:00:00.000Z");
+  assert.equal(visitStart("2026-12-08", "18-21").toISOString(), "2026-12-08T13:00:00.000Z");
 });
 
 test("prices come from the database, and a missing service fails the order", () => {

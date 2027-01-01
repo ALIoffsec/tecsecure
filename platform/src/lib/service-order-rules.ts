@@ -80,6 +80,11 @@ export function tashkentDay(now: Date): string {
   return new Date(now.getTime() + 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
+/** The moment the chosen visit window opens (Tashkent time). */
+export function visitStart(day: string, slot: ServiceVisitSlot): Date {
+  return new Date(`${day}T${slot.slice(0, 2)}:00:00+05:00`);
+}
+
 /** Whether a visit day is today or later (Tashkent time) and not too far ahead. */
 export function visitDateAllowed(day: string, now: Date): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false;
