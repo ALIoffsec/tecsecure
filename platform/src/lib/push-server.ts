@@ -1,34 +1,35 @@
 import { after } from "next/server";
 import webpush from "web-push";
+import { getWebPushKeys } from "./integration-credentials";
 import { prisma } from "./prisma";
 import { isCustomerEvent, notificationLinks, notificationText, notificationView } from "./notifications";
 import { pushAllowed } from "./push-rules";
 
 /**
- * Phone and computer notifications (Web Push). Off unless the server has VAPID keys
- * (VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and optionally VAPID_SUBJECT).
+ * Phone and computer notifications (Web Push). The keys come from the server's settings (VAPID_PUBLIC_KEY,
+ * VAPID_PRIVATE_KEY) when they are there; otherwise the site makes its own pair once and keeps it encrypted.
  *
  * Delivery works like an outbox: news is written as a Notification row as before, and shortly after the
  * request (once its transaction has committed) the rows not pushed yet are sent and marked, each once.
  * A row from a transaction that was rolled back never exists, so it is never pushed.
  */
-export function pushPublicKey(): string | null {
-  return process.env.VAPID_PUBLIC_KEY?.trim() || null;
+let ready: string | null = null;
+async function configure(): Promise<string | null> {
+  if (ready) return ready;
+  try {
+    const publicKey = process.env.VAPID_PUBLIC_KEY?.trim(), privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
+    const keys = publicKey && privateKey ? { publicKey, privateKey } : await getWebPushKeys();
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT?.trim() || "mailto:tecsecure.uz@gmail.com", keys.publicKey, keys.privateKey);
+    return (ready = keys.publicKey);
+  } catch (error) {
+    console.error("Web Push keys are not usable", error instanceof Error ? error.message : "UnknownError");
+    return null;
+  }
 }
 
-let configured: boolean | null = null;
-function configure(): boolean {
-  if (configured !== null) return configured;
-  const publicKey = pushPublicKey();
-  const privateKey = process.env.VAPID_PRIVATE_KEY?.trim();
-  if (!publicKey || !privateKey) return (configured = false);
-  try {
-    webpush.setVapidDetails(process.env.VAPID_SUBJECT?.trim() || "mailto:tecsecure.uz@gmail.com", publicKey, privateKey);
-    return (configured = true);
-  } catch (error) {
-    console.error("Web Push keys are not valid", error instanceof Error ? error.message : "UnknownError");
-    return (configured = false);
-  }
+/** The public key browsers subscribe with; null when notifications cannot work on this server. */
+export function pushPublicKey(): Promise<string | null> {
+  return configure();
 }
 
 const WINDOW_MS = 15 * 60 * 1000;
@@ -36,9 +37,10 @@ let running = false;
 
 /** Sends the news not pushed yet (from the last 15 minutes), each exactly once. */
 export async function flushPushOutbox(): Promise<void> {
-  if (running || !configure()) return;
+  if (running) return;
   running = true;
   try {
+    if (!(await configure())) return;
     const rows = await prisma.notification.findMany({
       where: { pushedAt: null, channel: "IN_APP", userId: { not: null }, createdAt: { gte: new Date(Date.now() - WINDOW_MS) } },
       orderBy: { createdAt: "asc" }, take: 50,
@@ -72,10 +74,9 @@ export async function flushPushOutbox(): Promise<void> {
 
 /**
  * Asks for the outbox to be sent a moment after this request, when its transaction has committed.
- * Safe to call anywhere, any number of times; it costs nothing when push is not set up.
+ * Safe to call anywhere, any number of times.
  */
 export function schedulePushFlush(): void {
-  if (!pushPublicKey()) return;
   const run = () => new Promise<void>(resolve => setTimeout(resolve, 1500)).then(flushPushOutbox);
   try {
     after(run);

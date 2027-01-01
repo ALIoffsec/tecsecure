@@ -14,7 +14,7 @@ export async function GET() {
     prisma.user.findUnique({ where: { id: user.id }, select: { pushEvents: true } }),
     prisma.pushSubscription.count({ where: { userId: user.id } })
   ]);
-  return Response.json({ available: Boolean(pushPublicKey()), groups: parsePushEvents(account?.pushEvents) ?? [...PUSH_GROUPS], devices });
+  return Response.json({ available: Boolean(await pushPublicKey()), groups: parsePushEvents(account?.pushEvents) ?? [...PUSH_GROUPS], devices });
 }
 
 const schema = z.object({ groups: z.array(z.enum(PUSH_GROUPS)).max(PUSH_GROUPS.length) });

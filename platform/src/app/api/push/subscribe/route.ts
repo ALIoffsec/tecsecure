@@ -12,7 +12,7 @@ export const runtime = "nodejs";
  * it to that account (a guest's subscription joins the account after sign-in), a signed-out one unties it.
  */
 export async function POST(request: Request) {
-  if (!pushPublicKey()) return Response.json({ error: "Bildirishnomalar hozircha o‘chiq." }, { status: 409 });
+  if (!(await pushPublicKey())) return Response.json({ error: "Bildirishnomalar hozircha o‘chiq." }, { status: 409 });
   if (!(await checkRateLimit("push-subscribe", clientIp(request), 30, 60 * 60 * 1000))) return Response.json({ error: "Juda ko‘p urinish." }, { status: 429 });
   const body = await request.json().catch(() => null) as { subscription?: unknown; locale?: unknown } | null;
   const subscription = readSubscription(body?.subscription);

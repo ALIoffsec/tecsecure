@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { MESSAGE_MAX, STAFF_SENDER, afterMessage } from "@/lib/conversations";
 import { escapeTelegramHtml, sendTelegramMessage } from "@/lib/telegram";
 import { schedulePushFlush } from "@/lib/push-server";
+import { mailReply } from "@/lib/reply-mail";
 import { canAssign } from "@/lib/assignment";
 import { conversationScope, loadCrmPower, markFirstResponse } from "@/lib/crm-desk";
 import { canHandOver } from "@/lib/crm-rules";
@@ -62,6 +63,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
     await tx.auditLog.create({ data: { actorId: actor.id, action: "CONVERSATION_REPLIED", entity: "PortalConversation", entityId: id } });
   });
+  if (conversation.customerId) mailReply(conversation.customerId, conversation.reference, body);
   const chatId = conversation.customer && !conversation.customer.deletedAt ? conversation.customer.telegramChatId : null;
   if (chatId) await sendTelegramMessage(chatId, `<b>Tecsecure javobi</b> · <code>${escapeTelegramHtml(conversation.reference)}</code>\n\n${escapeTelegramHtml(body)}`).catch(() => undefined);
   return Response.json({ ok: true });

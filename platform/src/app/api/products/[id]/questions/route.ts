@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { escapeTelegramHtml, notifyTelegramAdmins, notifyTelegramUser } from "@/lib/telegram";
 import { schedulePushFlush } from "@/lib/push-server";
+import { mailReply } from "@/lib/reply-mail";
 
 export const runtime = "nodejs";
 
@@ -114,6 +115,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     });
     if (!result) return Response.json({ error: "Savol topilmadi." }, { status: 404 });
     if (result.reference) {
+      mailReply(result.userId, result.reference, parsed.data.answer);
       await notifyTelegramUser(
         result.userId,
         `<b>Tecsecure: mahsulot savolingizga javob keldi</b>\nRaqam: <code>${escapeTelegramHtml(result.reference)}</code>\n\n${escapeTelegramHtml(parsed.data.answer)}`

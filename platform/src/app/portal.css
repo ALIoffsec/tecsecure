@@ -397,3 +397,8 @@ html[data-motion="off"] #app-shell :is(.activity-bar, .learn-xp-fill, .learn-rad
   #app-shell .lp-level { order: 1; } #app-shell .lp-going { order: 2; } #app-shell .lp-skills { order: 3; } #app-shell .lp-goal { order: 4; }
   #app-shell .lp-finished { order: 5; } #app-shell .lp-practice { order: 6; } #app-shell .lp-paths { order: 7; } #app-shell .lp-xp { order: 8; }
 }
+
+/* The offer to switch notifications on, above messages and requests. */
+.push-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 16px; padding: 16px 20px; }
+.push-offer p { flex: 1 1 260px; margin: 0; }
+.push-offer-actions { display: flex; flex-wrap: wrap; gap: 8px; }

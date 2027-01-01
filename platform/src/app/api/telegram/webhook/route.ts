@@ -23,6 +23,7 @@ import {
 import { getTelegramCredentials } from "@/lib/integration-credentials";
 import { onPhoneCheckStart, onSharedContact, PHONE_START_PREFIX } from "@/lib/phone-telegram";
 import { schedulePushFlush } from "@/lib/push-server";
+import { mailReply } from "@/lib/reply-mail";
 
 export const runtime = "nodejs";
 
@@ -179,6 +180,7 @@ async function handleAdminReply(update: TelegramUpdateBody, reference: string, b
     }
     return {
       status: "saved" as const,
+      customerId: conversation.customerId,
       customerChatId: conversation.customer?.telegramChatId ?? null
     };
   });
@@ -186,6 +188,7 @@ async function handleAdminReply(update: TelegramUpdateBody, reference: string, b
     await sendTelegramMessage(adminChatId, `Murojaat raqami topilmadi: <code>${escapeTelegramHtml(reference)}</code>`);
     return;
   }
+  if (saved.customerId) mailReply(saved.customerId, reference, body);
   if (saved.customerChatId) {
     try {
       await sendTelegramMessage(

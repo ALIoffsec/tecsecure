@@ -28,7 +28,7 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ "&": 
  * Sends one message from the company mailbox (Gmail SMTP by default). Plain text plus a simple HTML copy
  * with the code large and selectable; no images or tracking.
  */
-export async function sendMail(to: string, subject: string, text: string, highlight?: string): Promise<void> {
+export async function sendMail(to: string, subject: string, text: string, highlight?: string, link?: { label: string; url: string }): Promise<void> {
   const config = await mailConfig();
   if (!config) throw new MailSendError("not configured");
   const transport = nodemailer.createTransport({
@@ -45,10 +45,11 @@ export async function sendMail(to: string, subject: string, text: string, highli
     <p style="margin:0 0 16px;font-size:18px;font-weight:bold">Tecsecure</p>
     ${highlight ? `<p style="margin:0 0 16px;font-size:30px;font-weight:bold;letter-spacing:4px">${escapeHtml(highlight)}</p>` : ""}
     ${paragraphs}
+    ${link ? `<p style="margin:20px 0 0"><a href="${escapeHtml(link.url)}" style="display:inline-block;padding:11px 18px;border-radius:8px;background:#111;color:#fff;text-decoration:none;font-weight:bold">${escapeHtml(link.label)}</a></p>` : ""}
     <p style="margin:24px 0 0;color:#666;font-size:12px">tecsecure.uz</p>
   </div>`;
   try {
-    await transport.sendMail({ from: { name: config.senderName || "Tecsecure", address: config.address }, to, subject, text, html });
+    await transport.sendMail({ from: { name: config.senderName || "Tecsecure", address: config.address }, to, subject, text: link ? `${text}\n${link.label}: ${link.url}` : text, html });
   } catch (error) {
     const detail = error instanceof Error ? error.message.slice(0, 300) : "unknown error";
     throw new MailSendError(detail);

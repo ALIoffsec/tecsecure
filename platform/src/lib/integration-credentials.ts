@@ -1,3 +1,4 @@
+import webpush from "web-push";
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -62,6 +63,8 @@ const mailSchema = z.object({
   senderName: z.string().max(80)
 }).strict();
 
+const webPushSchema = z.object({ publicKey: z.string().min(1).max(200), privateKey: z.string().min(1).max(200) }).strict();
+
 const gatewaySchema = z.object({ token: z.string().max(1024) }).strict();
 
 const credentialStorageKeys = {
@@ -70,6 +73,7 @@ const credentialStorageKeys = {
   telegram: "integration:telegram",
   yandexMaps: "integration:yandex-maps",
   sms: "integration:sms",
+  webPush: "integration:web-push",
   oauth: (provider: OAuthProviderId) => `integration:oauth:${provider}`
 } as const;
 
@@ -200,6 +204,22 @@ export async function getMailCredentials(): Promise<MailCredentials> {
     port: Number(process.env.SMTP_PORT) || 465,
     senderName: process.env.SMTP_SENDER_NAME || "Tecsecure"
   });
+}
+
+/**
+ * The site's own key pair for phone/computer notifications. Made once, on first use, and kept encrypted like
+ * the other keys. It is never replaced: browsers that subscribed with it would stop getting news.
+ */
+export async function getWebPushKeys(): Promise<{ publicKey: string; privateKey: string }> {
+  const key = credentialStorageKeys.webPush;
+  const saved = await readStoredConfig<{ publicKey: string; privateKey: string } | null>(key, webPushSchema, null);
+  if (saved) return saved;
+  const value = encryptIntegrationCredential(JSON.stringify(webpush.generateVAPIDKeys()), key, getMasterSecret());
+  // Two first visitors at once: one pair is saved, and both read that one back.
+  await prisma.siteSetting.createMany({ data: [{ key, value }], skipDuplicates: true });
+  const stored = await readStoredConfig<{ publicKey: string; privateKey: string } | null>(key, webPushSchema, null);
+  if (!stored) throw new Error("Web Push keys could not be saved.");
+  return stored;
 }
 
 export async function getGatewayCredentials(): Promise<GatewayCredentials> {
