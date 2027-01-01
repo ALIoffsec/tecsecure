@@ -98,7 +98,7 @@
 #app-shell .svc-search { position: relative; display: block; max-width: 560px; color: var(--muted); }
 #app-shell .svc-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; }
 #app-shell .svc-search input { width: 100%; min-height: 48px; padding: 0 14px 0 42px; border-radius: 14px; color: var(--text); font: inherit; font-size: 16px; }
-#app-shell .svc-top-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: stretch; }
+#app-shell .svc-top-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; align-items: stretch; }
 #app-shell .svc-top-row .promo-coupon { width: 100%; margin: 0; }
 #app-shell .service-call-card {
   display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px;

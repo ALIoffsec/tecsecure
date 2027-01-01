@@ -241,7 +241,7 @@ export function SiteFooter({ effect = true }: { effect?: boolean }) {
           </nav>}
           <nav aria-label={f.footerExplore}>
             <h2>{f.footerExplore}</h2>
-            <Link href="/services">{c.services}</Link><Link href="/learning">{c.learning}</Link><Link href="/products">{c.shop}</Link><Link href="/work">{t("sitePortfolioTitle")}</Link>
+            <Link href="/services">{c.services}</Link><Link href="/learning">{c.learning}</Link><Link href="/products">{c.shop}</Link><Link href="/work">{t("sitePortfolioTitle")}</Link><Link href="/about">{{ uz: "Biz haqimizda", ru: "О компании", en: "About us" }[locale]}</Link>
           </nav>
           <nav aria-label={f.footerHelp}>
             <h2>{f.footerHelp}</h2>

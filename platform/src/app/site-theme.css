@@ -201,6 +201,13 @@
   & .promo-coupon { align-items: center; column-gap: clamp(14px, 2vw, 26px); overflow: hidden; width: min(100% - 28px, 1160px); min-height: 0; margin-block: 8px 4px; padding: 14px 20px; border: var(--card-border); border-radius: var(--card-radius); background: var(--card-solid); box-shadow: var(--card-shadow); color: var(--card-ink); --text: var(--card-ink); --muted: var(--on-card-soft); }
   & :is(.svc-top-row, .page-shell) .promo-coupon { width: 100%; }
   & .svc-top-row .promo-coupon { margin: 0; }
+  /* Half a row wide here: sizes meant for the full width pushed the text under the code button. */
+  & .svc-top-row .promo-coupon-off { font-size: clamp(2rem, 3.4vw, 3.2rem); }
+  & .svc-top-row .promo-coupon-what strong { font-size: clamp(1rem, 1.3vw, 1.25rem); }
+  @media (max-width: 420px) {
+    & .svc-top-row .promo-coupon { grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; }
+    & .svc-top-row .promo-coupon-stub { grid-column: 1 / -1; grid-auto-flow: column; align-items: baseline; gap: 10px; min-height: 44px; }
+  }
   & .metric strong { font-family: var(--theme-heading); }
   /* Shop fields and the compare button follow the shape of the buttons */
   & :is(.shop-search .search-field-box, .service-search .search-field-box, .search-field-box, .shop-filters :is(select, input:not([type="checkbox"], [type="radio"])), .shop-results-tools select, .currency-selector select, .learn-catalog-search input) { border-radius: min(var(--button-radius), 16px); }

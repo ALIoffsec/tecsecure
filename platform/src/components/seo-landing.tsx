@@ -84,6 +84,7 @@ export async function SeoLanding({ language, slug }: { language: Language; slug:
       {page.faq.map(item => <details className="panel-card" key={item.q}><summary>{item.q}</summary><p>{item.a}</p></details>)}
     </section>
     <nav className="seo-others" aria-label={language === "uz" ? "Boshqa xizmatlar" : "Другие услуги"}>
+      {language === "ru" && <Link className="shop-chip" href="/ru">Все направления</Link>}
       {others.map(item => <Link className="shop-chip" href={`${baseOf(language)}/${item.slug}`} key={item.slug}>{item.serviceName}</Link>)}
       <Link className="shop-chip" href={`${baseOf(otherOf(language))}/${page.twin}`} hrefLang={otherOf(language)}>{language === "uz" ? "Русский" : "O‘zbekcha"}</Link>
     </nav>
