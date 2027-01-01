@@ -4,7 +4,8 @@ import { pageMetadata } from "@/lib/structured-data";
 export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
-  path: "/learning/practice/labs",
+  // The same labs list as /learning/labs, which is the address the menu uses.
+  path: "/learning/labs",
   title: "Amaliy laboratoriyalar",
   description: "Kurslarga bog‘langan terminal laboratoriyalari: vazifalar soni, davomiyligi va darajasi bilan."
 });

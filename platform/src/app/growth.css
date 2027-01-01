@@ -121,6 +121,12 @@ html[data-tma="customer"] #app-shell .contact-dock { display: none; }
 #app-shell .seo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
 #app-shell .seo-grid h2 { margin-top: 0; font-size: 1.15rem; }
 #app-shell .seo-grid :is(ul, ol) { display: grid; gap: 8px; margin: 0; padding-inline-start: 20px; }
+#app-shell .seo-landing .panel-card > h2 { margin-top: 0; font-size: 1.15rem; }
+#app-shell .seo-landing .panel-card > ul { display: grid; gap: 8px; margin: 0; padding-inline-start: 20px; }
+#app-shell .seo-guide { display: grid; gap: 14px; max-width: 760px; }
+#app-shell .seo-guide :is(h2, h3, p) { margin: 0; }
+#app-shell .seo-guide h3 { margin-bottom: 4px; font-size: 1.05rem; }
+#app-shell .seo-guide p { line-height: 1.6; }
 #app-shell .seo-faq { display: grid; gap: 10px; }
 #app-shell .seo-faq h2 { margin: 8px 0 2px; }
 #app-shell .seo-faq summary { font-weight: 600; cursor: pointer; }

@@ -11,6 +11,7 @@ import { catalogMedia } from "@/lib/catalog-media";
 import { coverMedia } from "@/lib/catalog-utils";
 import { siteContact } from "@/lib/site-contact-server";
 import { siteOrigin } from "@/lib/site-origin";
+import { landingPathOf } from "@/lib/seo-pages";
 import { businessAddress, jsonLd, pageMetadata, snippet } from "@/lib/structured-data";
 import { AddServiceButton, ServiceCartBar } from "@/components/service-cart";
 import { ServicePriceWarning } from "@/components/service-price-warning";
@@ -31,7 +32,7 @@ const publishedService = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await publishedService((await params).slug);
   if (!found) return { title: "Xizmat topilmadi", robots: { index: false } };
-  return pageMetadata({ path: `/services/${found.service.slug}`, title: found.service.name, description: snippet(found.service.description), image: found.image });
+  return pageMetadata({ path: landingPathOf(found.service.slug) ?? `/services/${found.service.slug}`, title: found.service.name, description: snippet(found.service.description), image: found.image });
 }
 
 export default async function ServiceDetailPage({ params }: Props) {

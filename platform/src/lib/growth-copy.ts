@@ -223,13 +223,17 @@ export const seoFooterLinks: Record<Locale, { href: string; title: string }[]> =
     { href: "/xizmat/toshkentda-videokuzatuv-ornatish", title: "Videokuzatuv o‘rnatish" },
     { href: "/xizmat/ofis-tarmogi-va-wifi-ornatish", title: "Ofis tarmog‘i va Wi-Fi" },
     { href: "/xizmat/kiberxavfsizlik-auditi", title: "Kiberxavfsizlik auditi" },
-    { href: "/xizmat/kompaniyalar-uchun-it-yordam", title: "Oylik IT yordam" }
+    { href: "/xizmat/kompaniyalar-uchun-it-yordam", title: "Oylik IT yordam" },
+    { href: "/xizmat/kirish-nazorati-va-face-id-ornatish", title: "Kirish nazorati va Face ID" },
+    { href: "/xizmat/domofon-ornatish", title: "Domofon o‘rnatish" }
   ],
   ru: [
     { href: "/ru/uslugi/ustanovka-videonablyudeniya-tashkent", title: "Установка видеонаблюдения" },
     { href: "/ru/uslugi/lokalnaya-set-i-wifi-dlya-ofisa", title: "Локальная сеть и Wi-Fi" },
     { href: "/ru/uslugi/audit-kiberbezopasnosti", title: "Аудит кибербезопасности" },
-    { href: "/ru/uslugi/it-podderzhka-dlya-kompanii", title: "Ежемесячная IT-поддержка" }
+    { href: "/ru/uslugi/it-podderzhka-dlya-kompanii", title: "Ежемесячная IT-поддержка" },
+    { href: "/ru/uslugi/ustanovka-skud-i-face-id", title: "СКУД и Face ID" },
+    { href: "/ru/uslugi/ustanovka-domofona", title: "Установка домофона" }
   ],
   en: []
 };

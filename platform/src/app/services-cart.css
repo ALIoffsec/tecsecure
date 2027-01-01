@@ -125,7 +125,7 @@
 #app-shell .svc-row:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 #app-shell .svc-row-open {
   display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; align-self: stretch;
-  padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer;
 }
 #app-shell .svc-row-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
 #app-shell .svc-media { flex: none; width: 60px; height: 60px; border-radius: 14px; object-fit: contain; background: #fff; }

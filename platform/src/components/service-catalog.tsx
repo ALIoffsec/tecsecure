@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSitePreferences } from "./site-preferences";
 import { UiIcon, type IconName } from "./ui-icon";
 import { SiteDialog } from "./site-dialog";
@@ -58,19 +58,32 @@ function Price({ service }: { service: ServiceCard }) {
   </span>;
 }
 
+/**
+ * Opens the details in place. It is a real link to the service's page, so search engines can follow it and a
+ * visitor can open it in a new tab.
+ */
+function ServiceOpenLink({ service, onOpen, children }: { service: ServiceCard; onOpen: (service: ServiceCard) => void; children: ReactNode }) {
+  const { locale } = useSitePreferences();
+  return <a className="svc-row-open" href={serviceDetailsHref(service, ruPaths, locale)} aria-haspopup="dialog" onClick={(event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpen(service);
+  }}>{children}</a>;
+}
+
 /** One service: the card opens the details; "+" only puts it in the cart. */
 function ServiceRow({ service, onOpen }: { service: ServiceCard; onOpen: (service: ServiceCard) => void }) {
   const { locale } = useSitePreferences();
   const text = serviceText(service, locale);
   return <article className="svc-row">
-    <button type="button" className="svc-row-open" aria-haspopup="dialog" onClick={() => onOpen(service)}>
+    <ServiceOpenLink service={service} onOpen={onOpen}>
       <Media service={service} size={60} />
       <span className="svc-row-text">
         <strong>{text.name}</strong>
         <span className="svc-row-note">{shortDescription(text.description, 90)}</span>
         <Price service={service} />
       </span>
-    </button>
+    </ServiceOpenLink>
     <ServiceStepper service={cartLine(service)} />
   </article>;
 }
@@ -148,10 +161,10 @@ export function ServiceCatalog({ services }: { services: ServiceCard[] }) {
     <div className="svc-top-row">
       <FirstPurchasePromo />
       {call && callText && <article className="service-call-card">
-        <button type="button" className="svc-row-open" aria-haspopup="dialog" onClick={() => setOpen(call)}>
+        <ServiceOpenLink service={call} onOpen={setOpen}>
           <Media service={call} size={56} />
           <span className="svc-row-text"><strong>{callText.name}</strong><Price service={call} /></span>
-        </button>
+        </ServiceOpenLink>
         <ServiceStepper service={cartLine(call)} />
       </article>}
     </div>

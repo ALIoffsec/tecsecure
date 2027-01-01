@@ -22,7 +22,7 @@ import { Localized, LocalizedSpecs, LocalizedText } from "@/components/localized
 import { categoryName, perLocale, productVariants } from "@/lib/product-i18n";
 import type { Locale } from "@/lib/messages";
 import { LOW_STOCK } from "@/lib/marketplace";
-import { SITE_OG_IMAGE, jsonLd } from "@/lib/structured-data";
+import { SITE_OG_IMAGE, jsonLd, snippet } from "@/lib/structured-data";
 import { siteOrigin } from "@/lib/site-origin";
 
 export const dynamic = "force-dynamic";
@@ -36,16 +36,34 @@ const schemaAvailability: Record<string, string> = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const product = await prisma.product.findFirst({ where: { slug, status: "PUBLISHED" }, select: { name: true, description: true, media: true } });
-  if (!product) return { title: { absolute: "Tecsecure" } };
+  const product = await prisma.product.findFirst({ where: { slug, status: "PUBLISHED" }, select: { name: true, description: true, media: true, priceMinor: true } });
+  if (!product) return { title: { absolute: "Mahsulot topilmadi | Tecsecure" }, robots: { index: false } };
   const cover = coverMedia((await catalogMedia([product]))(product.media));
-  const description = product.description.slice(0, 160);
+  const description = snippet(product.description);
   return {
-    title: { absolute: `${product.name} — Tecsecure` },
+    // People search "<model> narxi"; the word is used only when the page really shows a price.
+    title: { absolute: product.priceMinor !== null ? `${product.name} narxi, Toshkent | Tecsecure` : `${product.name} | Tecsecure` },
     description,
     alternates: { canonical: `/products/${slug}` },
     openGraph: { title: product.name, description, type: "website", images: cover?.mimeType.startsWith("image/") ? [`/api/media/${cover.id}`] : [SITE_OG_IMAGE] }
   };
+}
+
+const relatedInclude = { category: { select: { name: true, slug: true } }, shop: { select: { name: true, slug: true } } } as const;
+const RELATED = 4;
+
+/**
+ * The next products of the category by name, going round to the start at the end. Neighbours by name are close
+ * models, and every product gets a plain link from the ones before it: the catalogue itself loads further
+ * products while scrolling, which a search engine does not do.
+ */
+async function relatedProducts(categoryId: string, product: { id: string; name: string }) {
+  const where = { status: "PUBLISHED" as const, categoryId, id: { not: product.id } };
+  const orderBy = [{ name: "asc" as const }, { id: "asc" as const }];
+  const after = await prisma.product.findMany({ where: { ...where, OR: [{ name: { gt: product.name } }, { name: product.name, id: { gt: product.id } }] }, include: relatedInclude, orderBy, take: RELATED });
+  if (after.length === RELATED) return after;
+  const first = await prisma.product.findMany({ where: { ...where, id: { notIn: [product.id, ...after.map((item) => item.id)] } }, include: relatedInclude, orderBy, take: RELATED - after.length });
+  return [...after, ...first];
 }
 
 function maskName(name: string) {
@@ -62,18 +80,15 @@ export default async function ProductDetailPage({ params }: Props) {
   const { slug } = await params;
   const product = await prisma.product.findFirst({ where: { slug, status: "PUBLISHED" }, include: { category: true, shop: { select: { name: true, slug: true, city: true } } } });
   if (!product) notFound();
-  // Views feed the shop's statistics; counting never holds up the page.
-  void prisma.product.updateMany({ where: { id: product.id }, data: { viewCount: { increment: 1 } } }).catch(() => undefined);
+  // Views feed the shop's statistics; counting never holds up the page. Plain SQL, because Prisma would also move
+  // updatedAt, and the sitemap's lastmod would then say "changed" after every visit.
+  void prisma.$executeRaw`UPDATE "Product" SET "viewCount" = "viewCount" + 1 WHERE "id" = ${product.id}`.catch(() => undefined);
   const user = await getCurrentUser();
   const isCustomer = user?.role === "CUSTOMER";
   const canAnswer = Boolean(user && (user.role === "FOUNDER" || user.role === "ADMIN" || (user.role === "STAFF" && user.permissions.includes("PRODUCTS"))));
 
   const [related, reviews, questions, canReview, alreadyReviewed] = await Promise.all([
-    product.categoryId ? prisma.product.findMany({
-      where: { status: "PUBLISHED", id: { not: product.id }, categoryId: product.categoryId },
-      include: { category: { select: { name: true, slug: true } }, shop: { select: { name: true, slug: true } } },
-      take: 4
-    }) : [],
+    product.categoryId ? relatedProducts(product.categoryId, product) : [],
     prisma.productReview.findMany({ where: { productId: product.id }, orderBy: { createdAt: "desc" }, take: 50, include: { user: { select: { name: true } } } }),
     prisma.productQuestion.findMany({
       where: { productId: product.id, ...(canAnswer ? {} : { OR: [{ answer: { not: null } }, ...(user ? [{ userId: user.id }] : [])] }) },
@@ -113,6 +128,7 @@ export default async function ProductDetailPage({ params }: Props) {
     url: pageUrl,
     description: product.description,
     ...(product.sku ? { sku: product.sku } : {}),
+    ...(product.brand && product.model ? { mpn: product.model } : {}),
     ...(product.brand ? { brand: { "@type": "Brand", name: product.brand } } : {}),
     ...(cover?.mimeType.startsWith("image/") ? { image: `${origin}/api/media/${cover.id}` } : {}),
     ...(reviews.length ? { aggregateRating: { "@type": "AggregateRating", ratingValue: average.toFixed(1), reviewCount: reviews.length } } : {}),

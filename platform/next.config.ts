@@ -43,6 +43,15 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // The server deploy builds into a side folder (NEXT_DIST_DIR) and swaps it in, so the live site keeps serving during a build.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // One address per page: www.tecsecure.uz served a full second copy of the site. The API is left alone so a webhook
+  // or a payment callback registered on www keeps working. nginx caches the two hosts separately, so this cannot loop.
+  async redirects() {
+    return [
+      { source: "/:path((?!api/).*)", has: [{ type: "host", value: "www.tecsecure.uz" }], destination: "https://tecsecure.uz/:path", permanent: true },
+      { source: "/ru/uslugi", destination: "/ru", permanent: true },
+      { source: "/xizmat", destination: "/services", permanent: true }
+    ];
+  },
   async headers() {
     return [
       {

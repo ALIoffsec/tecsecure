@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { siteOrigin } from "@/lib/site-origin";
-import { SEO_RU_BASE, SEO_UZ_BASE, seoPagesRu, seoPagesUz } from "@/lib/seo-pages";
+import { SEO_RU_BASE, SEO_UZ_BASE, landingPathOf, seoPagesRu, seoPagesUz } from "@/lib/seo-pages";
 import { getAdminLearningDocuments } from "@/lib/learning-content";
 
 // Generated on request: the catalog changes from the admin panel, without a redeploy.
@@ -11,8 +11,8 @@ export const dynamic = "force-dynamic";
 // are marked noindex too).
 const staticPaths = [
   "", "/services", "/cybersecurity", "/consultation", "/request-service", "/support-plans", "/estimate", "/security-check", "/sample-report",
-  "/products", "/work", "/news", "/about", "/contact", "/careers", "/privacy", "/terms",
-  "/learning", "/learning/modules", "/learning/paths", "/learning/practice", "/learning/practice/labs", "/learning/certifications", "/learning/labs", "/learning/ctf", "/learning/business"
+  "/ru", "/products", "/work", "/news", "/about", "/contact", "/careers", "/privacy", "/terms",
+  "/learning", "/learning/modules", "/learning/paths", "/learning/certifications", "/learning/labs", "/learning/ctf", "/learning/business"
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -37,7 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...work.map((item) => ({ url: `${origin}/work/${item.slug}`, lastModified: item.updatedAt })),
     ...categories.map((item) => ({ url: `${origin}/products?category=${encodeURIComponent(item.slug)}` })),
     ...products.map((item) => ({ url: `${origin}/products/${item.slug}`, lastModified: item.updatedAt })),
-    ...services.map((item) => ({ url: `${origin}/services/${item.slug}`, lastModified: item.updatedAt })),
+    // A service with its own landing page names that page as canonical, so only the landing page is listed.
+    ...services.filter((item) => !landingPathOf(item.slug)).map((item) => ({ url: `${origin}/services/${item.slug}`, lastModified: item.updatedAt })),
     ...news.map((item) => ({ url: `${origin}/news/${item.slug}`, lastModified: item.updatedAt })),
     ...shops.map((item) => ({ url: `${origin}/s/${item.slug}`, lastModified: item.updatedAt })),
     ...courses.map((item) => ({ url: `${origin}/learning/${item.slug}`, ...(item.updatedAt ? { lastModified: item.updatedAt } : {}) })),
