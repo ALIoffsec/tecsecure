@@ -56,7 +56,7 @@ export async function flushPushOutbox(): Promise<void> {
         const locale = subscription.locale === "ru" || subscription.locale === "en" ? subscription.locale : "uz";
         const body = JSON.stringify({ title: "Tecsecure", body: notificationText(view, locale), url: notificationLinks[view.event], tag: row.event });
         try {
-          await webpush.sendNotification({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } }, body, { TTL: 24 * 60 * 60 });
+          await webpush.sendNotification({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } }, body, { TTL: 24 * 60 * 60, urgency: "high" });
         } catch (error) {
           const status = (error as { statusCode?: number }).statusCode;
           // The browser dropped this address: forget it.
@@ -69,6 +69,24 @@ export async function flushPushOutbox(): Promise<void> {
     console.error("Web Push outbox failed", error instanceof Error ? error.message : "UnknownError");
   } finally {
     running = false;
+  }
+}
+
+/** A trial notification to one device of this person: "sent", "unknown" (not registered), "expired" or the service's refusal. */
+export async function pushTest(userId: string, endpoint: string): Promise<string> {
+  if (!(await configure())) return "off";
+  const device = await prisma.pushSubscription.findFirst({ where: { userId, endpoint } });
+  if (!device) return "unknown";
+  const text = { uz: "Bildirishnomalar ishlayapti.", ru: "Уведомления работают.", en: "Notifications work." }[device.locale === "ru" || device.locale === "en" ? device.locale : "uz"];
+  try {
+    await webpush.sendNotification({ endpoint: device.endpoint, keys: { p256dh: device.p256dh, auth: device.auth } }, JSON.stringify({ title: "Tecsecure", body: text, url: "/portal/messages", tag: "TEST" }), { TTL: 600, urgency: "high", timeout: 15000 });
+    return "sent";
+  } catch (error) {
+    const status = (error as { statusCode?: number }).statusCode;
+    console.error("Web Push test failed", status ?? (error instanceof Error ? error.message : "UnknownError"));
+    if (status !== 404 && status !== 410) return `refused ${status ?? "network"}`;
+    await prisma.pushSubscription.delete({ where: { id: device.id } }).catch(() => undefined);
+    return "expired";
   }
 }
 

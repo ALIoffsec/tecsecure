@@ -23,6 +23,8 @@ self.addEventListener("push", (event) => {
     icon: "/icon-192.png",
     badge: "/favicon-32x32.png",
     tag: typeof data.tag === "string" ? data.tag : undefined,
+    // A newer one of the same kind takes the old one’s place, but still sounds.
+    renotify: typeof data.tag === "string" && data.tag !== "",
     data: { url }
   }));
 });

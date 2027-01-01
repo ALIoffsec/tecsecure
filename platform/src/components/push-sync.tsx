@@ -15,9 +15,10 @@ export function PushSync() {
   const { locale } = useSitePreferences();
   useEffect(() => {
     if (!pushSupported() || Notification.permission !== "granted") return;
-    const key = `tecsecure-push-sync:${pathname.startsWith("/portal") ? "portal" : "site"}`;
-    try { if (window.sessionStorage.getItem(key)) return; window.sessionStorage.setItem(key, "1"); } catch { /* sync anyway */ }
-    void syncPushSubscription(locale).catch(() => false);
+    const key = `tecsecure-push-linked:${pathname.startsWith("/portal") ? "portal" : "site"}`;
+    try { if (window.sessionStorage.getItem(key)) return; } catch { /* sync anyway */ }
+    // Remembered only once it worked, so a failed try is repeated on the next page.
+    void syncPushSubscription(locale).then(ok => { if (ok) try { window.sessionStorage.setItem(key, "1"); } catch { /* it is synced again */ } });
   }, [pathname, locale]);
   return null;
 }

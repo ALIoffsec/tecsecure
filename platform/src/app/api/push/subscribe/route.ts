@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   if (!subscription) return Response.json({ error: "Obuna ma’lumoti noto‘g‘ri." }, { status: 400 });
   const locale = body?.locale === "ru" || body?.locale === "en" ? body.locale : "uz";
   const user = await getCurrentUser();
-  const userId = user && user.role === "CUSTOMER" ? user.id : null;
+  const userId = user?.id ?? null;
   await prisma.pushSubscription.upsert({
     where: { endpoint: subscription.endpoint },
     create: { ...subscription, locale, userId },
