@@ -11,7 +11,7 @@ import { companyKnowledge } from "@/lib/ai-knowledge";
 import { schedulePushFlush } from "@/lib/push-server";
 import { siteOrigin } from "@/lib/site-origin";
 import { escapeTelegramHtml, notifyTelegramAdmins } from "@/lib/telegram";
-import { hidePersonal, messageLocale, replyProblem, type AiSettings } from "@/lib/ai-rules";
+import { hidePersonal, inLanguage, messageLocale, replyProblem, type AiSettings } from "@/lib/ai-rules";
 import { askAi, loadAiSettings } from "@/lib/ai-server";
 
 const HOUR = 60 * 60 * 1000;
@@ -102,8 +102,9 @@ export async function answerChat(lines: ChatLine[], settings: AiSettings, agent:
   const locale = messageLocale(recent[recent.length - 1]?.body ?? "");
   const facts = await loadFacts(asked, locale);
   const transcript = recent.map(line => `${line.sender === CUSTOMER_SENDER ? "Customer" : "Tecsecure"}: ${hidePersonal(line.body).slice(0, 1200)}`).join("\n");
-  const answer = await askAi(agent, settings, { system, schema: answerSchema, check: answerCheck, backup: true, timeoutMs: CHAT_WAIT_MS, user: `FACTS\n${facts.text}${about ? `\n\n${about}` : ""}\n\nCONVERSATION\n${transcript}\n\nANSWER LANGUAGE: ${answerLanguage[locale]}${locale === "uz" ? /[а-яёўқғҳ]/i.test(recent[recent.length - 1]?.body ?? "") ? ", in Cyrillic letters" : ", in Latin letters" : ""}` });
-  const text = answer.reply.trim();
+  const answer = await askAi(agent, settings, { system, schema: answerSchema, check: answerCheck.refine(value => inLanguage(value.reply, locale)), backup: true, timeoutMs: CHAT_WAIT_MS, user: `FACTS\n${facts.text}${about ? `\n\n${about}` : ""}\n\nCONVERSATION\n${transcript}\n\nANSWER LANGUAGE: ${answerLanguage[locale]}${locale === "uz" ? /[а-яёўқғҳ]/i.test(recent[recent.length - 1]?.body ?? "") ? ", in Cyrillic letters" : ", in Latin letters" : ""}` });
+  // The codes are ours; a customer reads the product's name.
+  const text = answer.reply.trim().replace(/\bP\d{1,2}\b/g, code => facts.products.find(product => product.code === code)?.name ?? code);
   const chosen = facts.products.filter(product => answer.products.includes(product.code)).slice(0, 3);
   return {
     text, locale, handoff: answer.handoff,

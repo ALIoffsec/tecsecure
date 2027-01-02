@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { aiDefaults, contentNeeds, hidePersonal, jsonFrom, messageLocale, needsContent, numbersIn, oddPrice, parseAiSettings, replyProblem, unknownNumbers } from "./ai-rules";
+import { aiDefaults, contentNeeds, hidePersonal, inLanguage, jsonFrom, messageLocale, needsContent, numbersIn, oddPrice, parseAiSettings, replyProblem, unknownNumbers } from "./ai-rules";
 import { prepareSearchDocument, rankForSentence } from "./search-text";
 
 test("the helpers are off until someone turns them on, and broken settings mean off", () => {
@@ -92,4 +92,10 @@ test("in stock is said only when the facts say so, and the chat has its own fast
   assert.equal(replyProblem("Bu kamera omborda bor.", "P1. Kamera | STOCK UNKNOWN, staff confirm it"), "promise");
   assert.equal(replyProblem("Bu kamera omborda bor.", "P1. Kamera | omborda bor"), null);
   assert.equal(parseAiSettings('{"chat":"DRAFT","model":"gemini-3.8-flash"}').chatModel, "gemini-3.5-flash-lite");
+});
+
+test("a Russian question is not answered in Uzbek", () => {
+  assert.equal(inLanguage("Hovli uchun ColorVu kamerasi mos keladi.", "ru"), false);
+  assert.equal(inLanguage("Для двора подойдёт Hikvision DS-2CD1027G2-L (ColorVu).", "ru"), true);
+  assert.equal(inLanguage("Hovli uchun mos keladi.", "uz"), true);
 });

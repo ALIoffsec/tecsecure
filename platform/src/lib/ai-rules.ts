@@ -97,6 +97,12 @@ export function messageLocale(text: string): "uz" | "ru" | "en" {
   return /\b(the|is|are|how|what|hello|price|need|please|want|do you)\b/i.test(text) ? "en" : "uz";
 }
 
+/** A Russian question gets Russian letters back, an English one no Cyrillic; otherwise the next model is asked. */
+export function inLanguage(reply: string, locale: "uz" | "ru" | "en"): boolean {
+  const cyrillic = (reply.match(/[а-яё]/gi) ?? []).length, latin = (reply.match(/[a-z]/gi) ?? []).length;
+  return locale === "ru" ? cyrillic > latin / 3 : locale === "en" ? cyrillic <= latin : true;
+}
+
 /** The model's JSON, also when it wraps it in a code fence or adds a word around it. */
 export function jsonFrom(text: string): unknown {
   const from = text.indexOf("{"), to = text.lastIndexOf("}");
