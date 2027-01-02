@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChatText } from "./chat-parts";
 import { useSitePreferences } from "./site-preferences";
 import { ToastMessage } from "./toast-provider";
 import { AI_CHAT_MODES, AI_KNOWLEDGE_MAX, CONTENT_FIELDS, type AiSettings, type ContentTexts } from "@/lib/ai-rules";
@@ -166,7 +167,7 @@ export function AdminAi({ settings, knowledge, hasKey, today, lastRun, report, w
       {trial.length > 0 && <ol className="admin-ai-trial" aria-live="polite">{trial.map((line, index) => <li key={index} className={line.ai ? "is-ai" : ""}>
         <strong className="small">{line.ai ? w.ai : w.you}</strong>
         {line.problem && <small className="admin-ai-error">{w.tryHeld} {w.problems[line.problem]}</small>}
-        <p>{line.body}</p>
+        {line.ai ? <ChatText body={line.body} /> : <p>{line.body}</p>}
         {line.handoff && <small className="muted">{w.tryHandoff}</small>}
       </li>)}</ol>}
       <form className="form" onSubmit={async event => {

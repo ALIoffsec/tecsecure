@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChatText } from "./chat-parts";
 import { useSitePreferences } from "./site-preferences";
 import { ToastMessage } from "./toast-provider";
 import { formatDateTime } from "@/lib/format";
@@ -81,7 +82,7 @@ export function AdminInboxThread({ conversation, suggestion = null }: { conversa
     <section className="panel-card">
       <ol className="admin-thread">{conversation.messages.map(item => <li key={item.id} className={item.sender === "CUSTOMER" ? "is-customer" : "is-staff"}>
         <small className="muted">{item.sender === "CUSTOMER" ? w.customer : item.sender === AI_SENDER ? aiWords[locale].sender : w.staff} · {formatDateTime(item.createdAt)}</small>
-        <p>{item.body}</p>
+        {item.sender === "CUSTOMER" ? <p>{item.body}</p> : <ChatText body={item.body} />}
         {item.mediaId && <a href={`/api/media/${item.mediaId}`} target="_blank" rel="noreferrer"><img className="admin-thread-photo" src={`/api/media/${item.mediaId}?w=480`} alt="" loading="lazy" /></a>}
       </li>)}</ol>
       <AssignControl kind="conversation" id={conversation.id} assigneeId={conversation.assigneeId ?? null} />

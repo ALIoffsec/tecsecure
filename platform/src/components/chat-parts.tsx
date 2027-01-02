@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import { useSitePreferences } from "./site-preferences";
+import { ChatCards } from "./chat-cards";
+import { splitChatMessage } from "@/lib/chat-cards";
 import { CHAT_POLL_FAST_MS, chatPollDelay } from "@/lib/chat-poll";
 
 export const chatStartWords = {
@@ -24,9 +26,10 @@ export function ChatAiNote() {
 }
 
 const OWN_LINK = /(https:\/\/(?:www\.)?tecsecure\.uz\/[^\s<>"]+)/;
-/** A message as plain text; only links to this site's own pages can be pressed. */
+/** A message as plain text. Products, services and lessons it points at follow as pictured cards; other links to this site can be pressed. */
 export function ChatText({ body }: { body: string }) {
-  return <p>{body.split(OWN_LINK).map((part, index) => index % 2 ? <a key={index} className="text-link" href={part}>{part.replace(/^https:\/\/(www\.)?/, "")}</a> : part)}</p>;
+  const { text, cards } = splitChatMessage(body);
+  return <>{text && <p>{text.split(OWN_LINK).map((part, index) => index % 2 ? <a key={index} className="text-link" href={part}>{part.replace(/^https:\/\/(www\.)?/, "")}</a> : part)}</p>}{cards.length > 0 && <ChatCards links={cards} />}</>;
 }
 
 /** An empty chat: a greeting bubble and three ready questions. A question fills the box; it is not sent by itself. */

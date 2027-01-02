@@ -177,3 +177,27 @@
 #app-shell .chat-phone-ask .button:not(#chat-plain)::before, #app-shell .chat-phone-ask .button:not(#chat-plain)::after { content: none; }
 #app-shell .chat-phone-ask .button:not(#chat-plain) { border-color: #0b5fb8; color: #0b5fb8; }
 :root[data-theme="dark"] #app-shell .chat-phone-ask .button:not(#chat-plain) { border-color: #89c8ff; color: #89c8ff; }
+
+/* Pages a chat message points at: picture, name, price. The height is fixed so a picture that arrives late moves nothing. */
+#app-shell .chat-cards { display: grid; gap: 8px; width: 100%; margin: 6px 0 2px; padding: 0; list-style: none; }
+#app-shell .chat-cards li { display: block; max-width: none; margin: 0; padding: 0; border: 0; background: none; }
+#app-shell .chat-card { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; height: 108px; padding: 6px 12px 6px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); text-decoration: none; }
+#app-shell .chat-card:hover { border-color: var(--accent); }
+#app-shell .chat-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#app-shell .chat-card-art { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; width: 96px; height: 94px; overflow: hidden; border-radius: 8px; background: #fff; color: #4b5563; }
+#app-shell .chat-card-art > :is(img, svg) { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+#app-shell .chat-card-art > img { width: auto; height: auto; }
+#app-shell .chat-card-art > svg[viewBox="0 0 320 200"] { width: 88px; height: 55px; }
+#app-shell .chat-card-art .drawing-accent { fill: var(--accent); }
+/* The lesson drawing is wide; its subject in the middle fits whole, the empty sides run out of the tile. */
+#app-shell .chat-card-art .learn-card-art { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; }
+#app-shell .chat-card-art .learn-card-art svg { position: absolute; top: 50%; left: 50%; width: 158px; height: 55px; max-width: none; transform: translate(-50%, -50%); }
+#app-shell .chat-card-art :is(.learn-art-glow, .learn-art-orbit) { display: none; }
+#app-shell .chat-card-art .learn-art-icon { stroke-width: 4; }
+#app-shell .chat-card-text { display: grid; gap: 3px; min-width: 0; }
+#app-shell .chat-card-text strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: .9rem; line-height: 1.3; overflow-wrap: anywhere; }
+#app-shell .chat-card-text small { overflow: hidden; justify-self: stretch; color: var(--muted); font-size: .78rem; opacity: 1; text-overflow: ellipsis; white-space: nowrap; }
+#app-shell .chat-card-price { overflow: hidden; color: var(--accent); font-size: .88rem; font-weight: 700; white-space: nowrap; text-overflow: ellipsis; }
+#app-shell .chat-card-price .currency-price { display: inline-flex; align-items: baseline; gap: 6px; }
+#app-shell .chat-card-price small { font-weight: 400; }
+#app-shell .chat-bubble.from-staff:has(.chat-cards) { width: 92%; max-width: 440px; }
