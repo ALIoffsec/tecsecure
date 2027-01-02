@@ -12,6 +12,7 @@ import { supportedCurrencies } from "@/lib/currency";
 import { formatMinor, minorToMajorInput, parseMajorPrice } from "@/lib/format";
 import type { Locale } from "@/lib/messages";
 import { formatProductDetails, parseProductDetails } from "@/lib/product-details";
+import { STOCK_STATUSES, type StockStatus } from "@/lib/product-stock";
 import { REVIEW_FILTERS, needsCheck, reviewChips, type ProductReview, type ReviewTone } from "@/lib/product-review";
 
 export type AdminProduct = {
@@ -34,6 +35,7 @@ const copy = {
     filter_conflict: "Rasmiy ma’lumotdan farqlilar", filter_supplier: "Faqat ta’minotchi ma’lumoti", filter_verified: "Rasmiy tekshirilganlar", filter_staff: "Xodim tekshirganlar", filter_discontinued: "Ta’minotchida yo‘qlar",
     add: "Mahsulot qo‘shish", search: "Nomi, brend, model yoki SKU", allStatus: "Barcha holatlar", allCategories: "Barcha kategoriyalar", attention: "Faqat to‘ldirilmaganlar",
     PUBLISHED: "Saytda", DRAFT: "Qoralama", ARCHIVED: "Arxivda", IN_STOCK: "Omborda bor", OUT_OF_STOCK: "Omborda yo‘q", ON_REQUEST: "Buyurtma asosida", UNKNOWN: "Noma’lum",
+    stockYes: "Bor", stockOrder: "Buyurtmaga", stockNo: "Yo‘q", allStock: "Ombor: barchasi", stockHint: "Ombor holatini shu yerda bosing, darhol saqlanadi.", pick: "Tanlash", pickPage: "Sahifadagilarni tanlash", pickAll: "Filtrdagi hammasini tanlash", picked: "ta tanlandi", unpick: "Tanlovni bekor qilish", confirmBulk: "ta mahsulotning ombor holati o‘zgaradi:", changed: "ta mahsulot o‘zgardi", unchanged: "Bu mahsulotlar allaqachon shu holatda.",
     noPhoto: "Rasm yo‘q", noPrice: "Narx yo‘q", noSpecs: "Xususiyat yo‘q", noCategory: "Kategoriya yo‘q", noResults: "Mos mahsulot topilmadi.", empty: "Hali mahsulot qo‘shilmagan.",
     edit: "Tahrirlash", view: "Saytda ko‘rish", archive: "Arxivlash", restore: "Qoralamaga qaytarish", publish: "Nashr qilish", unpublish: "Saytdan olish", seller: "Do‘kon", sellerHint: "Do‘kon mahsuloti: saytga chiqishini moderatsiya va sotuvchi boshqaradi.", confirmArchive: "Arxivlansinmi",
     name: "Nomi", sku: "SKU (ixtiyoriy)", brand: "Brend", model: "Model", category: "Kategoriya", noneCategory: "Kategoriya tanlanmagan", description: "Tavsif",
@@ -50,6 +52,7 @@ const copy = {
     filter_conflict: "Расходятся с официальными", filter_supplier: "Только данные поставщика", filter_verified: "Сверенные официально", filter_staff: "Проверенные сотрудником", filter_discontinued: "Нет у поставщика",
     add: "Добавить товар", search: "Название, бренд, модель или SKU", allStatus: "Все статусы", allCategories: "Все категории", attention: "Только незаполненные",
     PUBLISHED: "На сайте", DRAFT: "Черновик", ARCHIVED: "В архиве", IN_STOCK: "В наличии", OUT_OF_STOCK: "Нет в наличии", ON_REQUEST: "Под заказ", UNKNOWN: "Неизвестно",
+    stockYes: "Есть", stockOrder: "Под заказ", stockNo: "Нет", allStock: "Наличие: все", stockHint: "Нажмите наличие прямо здесь, оно сохранится сразу.", pick: "Выбрать", pickPage: "Выбрать на странице", pickAll: "Выбрать все по фильтру", picked: "выбрано", unpick: "Снять выбор", confirmBulk: "товаров сменят наличие:", changed: "товаров изменено", unchanged: "У этих товаров уже такое наличие.",
     noPhoto: "Нет фото", noPrice: "Нет цены", noSpecs: "Нет характеристик", noCategory: "Нет категории", noResults: "Подходящих товаров нет.", empty: "Товары ещё не добавлены.",
     edit: "Изменить", view: "На сайте", archive: "В архив", restore: "Вернуть в черновик", publish: "Опубликовать", unpublish: "Снять с сайта", seller: "Магазин", sellerHint: "Товар магазина: публикацией управляют модерация и продавец.", confirmArchive: "Отправить в архив",
     name: "Название", sku: "SKU (необязательно)", brand: "Бренд", model: "Модель", category: "Категория", noneCategory: "Без категории", description: "Описание",
@@ -66,6 +69,7 @@ const copy = {
     filter_conflict: "Differ from official data", filter_supplier: "Supplier data only", filter_verified: "Officially checked", filter_staff: "Checked by staff", filter_discontinued: "Dropped by supplier",
     add: "Add product", search: "Name, brand, model or SKU", allStatus: "All statuses", allCategories: "All categories", attention: "Incomplete only",
     PUBLISHED: "Live", DRAFT: "Draft", ARCHIVED: "Archived", IN_STOCK: "In stock", OUT_OF_STOCK: "Out of stock", ON_REQUEST: "On request", UNKNOWN: "Unknown",
+    stockYes: "In stock", stockOrder: "On request", stockNo: "Out", allStock: "Stock: all", stockHint: "Press a stock state right here; it saves at once.", pick: "Select", pickPage: "Select this page", pickAll: "Select all in the filter", picked: "selected", unpick: "Clear selection", confirmBulk: "products will change stock to:", changed: "products changed", unchanged: "These products already have this state.",
     noPhoto: "No photo", noPrice: "No price", noSpecs: "No specs", noCategory: "No category", noResults: "No matching products.", empty: "No products yet.",
     edit: "Edit", view: "View on site", archive: "Archive", restore: "Restore to draft", publish: "Publish", unpublish: "Unpublish", seller: "Shop", sellerHint: "A shop listing: moderation and the seller decide whether it is live.", confirmArchive: "Archive",
     name: "Name", sku: "SKU (optional)", brand: "Brand", model: "Model", category: "Category", noneCategory: "No category", description: "Description",
@@ -84,7 +88,10 @@ const legend: [string, ReviewTone][] = [
   ["discontinued", "muted"], ["supplierOnly", "supplier"], ["verified", "verified"], ["staffChecked", "verified"]
 ];
 
-const stockOptions = ["IN_STOCK", "ON_REQUEST", "OUT_OF_STOCK", "UNKNOWN"] as const;
+/** The one-tap states; "unknown" stays in the editor and the filter. */
+const stockSwitch = [["IN_STOCK", "stockYes"], ["ON_REQUEST", "stockOrder"], ["OUT_OF_STOCK", "stockNo"]] as const;
+/** Above this many products a bulk change asks once more. */
+const CONFIRM_FROM = 20;
 const statusOptions = ["PUBLISHED", "DRAFT", "ARCHIVED"] as const;
 const mediaOf = (product: Pick<AdminProduct, "media">) => Array.isArray(product.media) ? product.media.filter((id): id is string => typeof id === "string") : [];
 const hasDetails = (value: unknown) => Boolean(value) && typeof value === "object" && Object.keys(value as object).length > 0;
@@ -112,12 +119,16 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [categoryId, setCategoryId] = useState("");
+  const [stock, setStock] = useState("");
   const [attention, setAttention] = useState(false);
   const [reviewFilter, setReviewFilter] = useState("");
   const [editing, setEditing] = useState<AdminProduct | "new" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busyId, setBusyId] = useState("");
+  // Kept across pages and filters, so products found by several searches can be changed together.
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const [products, setProducts] = useState<AdminProduct[]>([]);
   const [total, setTotal] = useState(0);
@@ -128,19 +139,17 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
   const listTop = useRef<HTMLDivElement>(null);
   const failedText = c.failed;
 
+  const filterQuery = new URLSearchParams(Object.entries({ q: query.trim(), status, categoryId, stock, attention: attention ? "1" : "", review: reviewFilter }).filter(([, value]) => value)).toString();
+
   const reload = useCallback(() => setVersion((value) => value + 1), []);
   // A new filter starts again from the first page.
-  useEffect(() => { setPage(1); }, [query, status, categoryId, attention, reviewFilter]);
+  useEffect(() => { setPage(1); }, [query, status, categoryId, stock, attention, reviewFilter]);
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setLoading(true);
-      const params = new URLSearchParams({ page: String(page) });
-      if (query.trim()) params.set("q", query.trim());
-      if (status) params.set("status", status);
-      if (categoryId) params.set("categoryId", categoryId);
-      if (attention) params.set("attention", "1");
-      if (reviewFilter) params.set("review", reviewFilter);
+      const params = new URLSearchParams(filterQuery);
+      params.set("page", String(page));
       try {
         const response = await fetch(`/api/admin/products?${params}`, { signal: controller.signal });
         const result = await response.json();
@@ -156,7 +165,7 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
       setLoading(false);
     }, query ? 300 : 0);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [query, status, categoryId, attention, reviewFilter, page, version, failedText]);
+  }, [query, filterQuery, page, version, failedText]);
 
   function goToPage(next: number) {
     setPage(next);
@@ -165,6 +174,50 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const firstShown = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const lastShown = Math.min(page * pageSize, total);
+
+  const report = (issue: unknown) => setError(issue instanceof Error && issue.message ? issue.message : c.failed);
+
+  /** Saves at once and paints the rows in place: the list keeps its order and scroll position. */
+  async function setStockOf(ids: string[], next: StockStatus) {
+    setError(""); setNotice("");
+    const result = await send("/api/admin/products/stock", "PATCH", { ids, stockStatus: next });
+    const changedIds = new Set(ids);
+    setProducts((list) => list.map((item) => changedIds.has(item.id) && !item.shop ? { ...item, stockStatus: next } : item));
+    return result.changed as number;
+  }
+  async function setOneStock(product: AdminProduct, next: StockStatus) {
+    if (product.stockStatus === next) return;
+    setBusyId(product.id);
+    try { await setStockOf([product.id], next); setNotice(`${product.name}: ${c[next]}`); }
+    catch (issue) { report(issue); }
+    finally { setBusyId(""); }
+  }
+  async function setPickedStock(next: StockStatus) {
+    const ids = [...picked];
+    if (ids.length >= CONFIRM_FROM && !window.confirm(`${ids.length} ${c.confirmBulk} «${c[next]}»`)) return;
+    setBulkBusy(true);
+    try {
+      const changed = await setStockOf(ids, next);
+      setNotice(changed === 0 ? c.unchanged : `${changed} ${c.changed}: ${c[next]}`);
+      setPicked(new Set());
+    } catch (issue) { report(issue); }
+    finally { setBulkBusy(false); }
+  }
+  function pick(ids: string[], on: boolean) {
+    setPicked((current) => { const next = new Set(current); for (const id of ids) { if (on) next.add(id); else next.delete(id); } return next; });
+  }
+  async function pickAllFound() {
+    setBulkBusy(true); setError("");
+    try {
+      const response = await fetch(`/api/admin/products?${filterQuery ? `${filterQuery}&` : ""}ids=1`);
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "");
+      pick(result.ids, true);
+    } catch (issue) { report(issue); }
+    finally { setBulkBusy(false); }
+  }
+  const pageIds = products.filter((product) => !product.shop).map((product) => product.id);
+  const pagePicked = pageIds.length > 0 && pageIds.every((id) => picked.has(id));
 
   async function quickUpdate(product: AdminProduct, next: string) {
     if (next === "ARCHIVED" && !window.confirm(`${c.confirmArchive}: ${product.name}?`)) return;
@@ -204,6 +257,10 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
         <option value="">{c.allCategories}</option>
         {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
       </select>
+      <select aria-label={c.stock} value={stock} onChange={(event) => setStock(event.target.value)}>
+        <option value="">{c.allStock}</option>
+        {STOCK_STATUSES.map((value) => <option key={value} value={value}>{c[value]}</option>)}
+      </select>
       <select aria-label={c.reviewLegend} value={reviewFilter} onChange={(event) => setReviewFilter(event.target.value)}>
         <option value="">{c.reviewAll}</option>
         {REVIEW_FILTERS.map((value) => <option key={value} value={value}>{c[`filter_${value}` as keyof Copy]}</option>)}
@@ -214,14 +271,23 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
       {legend.map(([key, tone]) => <li key={key}><i className={`admin-review-chip is-${tone}`}>{c[`chip_${key}` as keyof Copy]}</i></li>)}
     </ul>
 
+    {pageIds.length > 0 && <div className="admin-pick-head">
+      <label className="admin-products-toggle"><input type="checkbox" checked={pagePicked} onChange={(event) => pick(pageIds, event.target.checked)} /> {c.pickPage}</label>
+      {pages > 1 && <button className="button secondary small" type="button" disabled={bulkBusy || loading} onClick={() => void pickAllFound()}>{c.pickAll}</button>}
+      <span className="small muted">{c.stockHint}</span>
+    </div>}
+
+    {/* One block for the list and the bar: the bar sticks to the screen only inside a shared parent. */}
+    <div className="admin-products-body">
     {loading && products.length === 0
       ? <div className="empty-state" role="status">{c.loading}</div>
       : products.length === 0
-      ? <div className="empty-state">{query || status || categoryId || attention ? c.noResults : c.empty}</div>
+      ? <div className="empty-state">{filterQuery ? c.noResults : c.empty}</div>
       : <ul className="admin-product-list" aria-busy={loading}>{products.map((product) => {
         const ids = mediaOf(product);
         const chips = reviewChips(product, product.review);
-        return <li className="admin-product-row" key={product.id}>
+        return <li className="admin-product-row" key={product.id} data-picked={picked.has(product.id) || undefined}>
+          <label className="admin-product-pick">{!product.shop && <input type="checkbox" aria-label={`${c.pick}: ${product.name}`} checked={picked.has(product.id)} onChange={(event) => pick([product.id], event.target.checked)} />}</label>
           <div className="admin-product-thumb">
             {/* Admin thumbnails need no optimizer: staff may be reviewing just-uploaded originals. */}
             {ids[0] ? <img src={`/api/media/${ids[0]}`} alt="" loading="lazy" /> : <ProductVisual categorySlug={product.category?.slug} productSlug={product.slug} name={product.name} />}
@@ -234,9 +300,14 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
           </div>
           <div className="admin-product-facts">
             <strong>{product.priceMinor === null ? "—" : formatMinor(product.priceMinor, product.currency, locale)}</strong>
-            <span className="small muted">{c[product.stockStatus as keyof Copy] ?? product.stockStatus}</span>
+            <span className={`admin-status-pill is-${product.status.toLowerCase()}`}>{c[product.status as keyof Copy] ?? product.status}</span>
           </div>
-          <span className={`admin-status-pill is-${product.status.toLowerCase()}`}>{c[product.status as keyof Copy] ?? product.status}</span>
+          <div className="admin-product-tools">
+          {product.shop
+            ? <span className="admin-stock-text small muted">{c[product.stockStatus as keyof Copy] ?? product.stockStatus}</span>
+            : <div className="admin-stock-switch" role="group" aria-label={`${c.stock}: ${product.name}`}>
+              {stockSwitch.map(([value, label]) => <button key={value} type="button" data-stock={value} aria-pressed={product.stockStatus === value} disabled={busyId === product.id || bulkBusy} onClick={() => void setOneStock(product, value)}>{c[label]}</button>)}
+            </div>}
           <div className="admin-product-actions">
             <button className="button secondary small" type="button" onClick={() => setEditing(product)}>{c.edit}</button>
             {needsCheck(product.review) && <button className="button ghost small" type="button" title={c.markCheckedHint} disabled={busyId === product.id} onClick={() => void markChecked(product)}>✓ {c.markChecked}</button>}
@@ -247,8 +318,19 @@ export function AdminProductManager({ categories }: { categories: AdminCategory[
               ? <button className="button ghost small" type="button" disabled={busyId === product.id} onClick={() => void quickUpdate(product, "DRAFT")}>{c.restore}</button>
               : <button className="button danger small" type="button" disabled={busyId === product.id} onClick={() => void quickUpdate(product, "ARCHIVED")}>{c.archive}</button>}
           </div>
+          </div>
         </li>;
       })}</ul>}
+
+    {picked.size > 0 && <div className="admin-bulk-bar" role="group" aria-label={c.stock}>
+      <strong role="status">{picked.size} {c.picked}</strong>
+      <div className="admin-stock-switch">
+        {stockSwitch.map(([value]) => <button key={value} type="button" data-stock={value} disabled={bulkBusy} onClick={() => void setPickedStock(value)}>{c[value]}</button>)}
+      </div>
+      <button className="button secondary small" type="button" aria-label={c.unpick} disabled={bulkBusy} onClick={() => setPicked(new Set())}>{c.cancel}</button>
+    </div>}
+
+    </div>
 
     {pages > 1 && <nav className="admin-products-pager" aria-label={c.search}>
       <button className="button secondary small" type="button" disabled={page <= 1 || loading} onClick={() => goToPage(page - 1)}>← {c.prev}</button>
@@ -304,7 +386,7 @@ function ProductEditor({ product, categories, c, onClose, onSaved }: { product: 
       <div className="form-row admin-form-3"><div className="field"><label>{c.brand}</label><input name="brand" defaultValue={product?.brand ?? ""} maxLength={100} /></div><div className="field"><label>{c.model}</label><input name="model" defaultValue={product?.model ?? ""} maxLength={120} /></div><div className="field"><label>{c.sku}</label><input name="sku" defaultValue={product?.sku ?? ""} maxLength={80} /></div></div>
       <div className="form-row admin-form-price"><div className="field"><label>{c.price}</label><input name="price" inputMode="decimal" autoComplete="off" defaultValue={minorToMajorInput(product?.priceMinor)} placeholder="1250000" /></div><div className="field"><label>{c.currency}</label><select name="currency" defaultValue={product?.currency ?? "UZS"}>{product && !supportedCurrencies.some((code) => code === product.currency) && <option value={product.currency}>{product.currency}</option>}{supportedCurrencies.map((code) => <option key={code} value={code}>{code}</option>)}</select></div></div>
       <p className="small muted">{c.priceHint}</p>
-      <div className="form-row"><div className="field"><label>{c.stock}</label><select name="stockStatus" defaultValue={product?.stockStatus ?? "IN_STOCK"}>{stockOptions.map((value) => <option key={value} value={value}>{c[value]}</option>)}</select></div><div className="field"><label>{c.status}</label><select name="status" defaultValue={product?.status ?? "DRAFT"}>{statusOptions.map((value) => <option key={value} value={value}>{c[value]}</option>)}</select></div></div>
+      <div className="form-row"><div className="field"><label>{c.stock}</label><select name="stockStatus" defaultValue={product?.stockStatus ?? "IN_STOCK"}>{STOCK_STATUSES.map((value) => <option key={value} value={value}>{c[value]}</option>)}</select></div><div className="field"><label>{c.status}</label><select name="status" defaultValue={product?.status ?? "DRAFT"}>{statusOptions.map((value) => <option key={value} value={value}>{c[value]}</option>)}</select></div></div>
       {product?.shop && <p className="small muted">{c.sellerHint} {c.seller}: {product.shop.name}</p>}
       <div className="field"><label>{c.description}</label><textarea name="description" rows={4} defaultValue={product?.description ?? ""} required minLength={5} maxLength={5000} /></div>
       <div className="form-row"><div className="field"><label>{c.specs}</label><textarea name="specifications" rows={5} defaultValue={formatProductDetails(product?.specifications)} placeholder={"Portlar: 8\nTezlik: 1 Gbit/s"} /><small className="muted">{c.specsHint}</small></div><div className="field"><label>{c.compat}</label><textarea name="compatibility" rows={5} defaultValue={formatProductDetails(product?.compatibility)} placeholder={"Windows\nLinux"} /><small className="muted">{c.compatHint}</small></div></div>

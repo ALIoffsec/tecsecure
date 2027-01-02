@@ -3,6 +3,7 @@ import { isResponse, requireModuleApi } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { REVIEW_FILTERS, matchesReviewFilter, type ReviewFilter } from "@/lib/product-review";
 import { loadProductReviews } from "@/lib/product-review-server";
+import { isStockStatus } from "@/lib/product-stock";
 
 export const runtime = "nodejs";
 
@@ -16,6 +17,7 @@ export async function GET(request: Request) {
   const needle = (params.get("q") ?? "").trim().slice(0, 120);
   const status = params.get("status");
   const categoryId = params.get("categoryId");
+  const stock = params.get("stock");
   const page = Math.max(1, Number.parseInt(params.get("page") ?? "1", 10) || 1);
   const reviews = await loadProductReviews();
   const reviewFilter = params.get("review");
@@ -26,6 +28,7 @@ export async function GET(request: Request) {
   const where: Prisma.ProductWhereInput = {
     status: status === "PUBLISHED" || status === "DRAFT" || status === "ARCHIVED" ? status : { not: "ARCHIVED" },
     ...(categoryId ? { categoryId } : {}),
+    ...(isStockStatus(stock) ? { stockStatus: stock } : {}),
     ...(reviewIds ? { id: { in: reviewIds } } : {}),
     ...(needle ? { OR: (["name", "brand", "model", "sku"] as const).map((field) => ({ [field]: { contains: needle, mode: "insensitive" as const } })) } : {}),
     ...(params.get("attention") === "1" ? {
@@ -42,6 +45,11 @@ export async function GET(request: Request) {
       }]
     } : {})
   };
+  // "Select everything the filter finds": only the ids, without shop listings (their seller keeps the stock).
+  if (params.get("ids") === "1") {
+    const rows = await prisma.product.findMany({ where: { ...where, shopId: null }, select: { id: true }, take: 5000 });
+    return Response.json({ ids: rows.map((row) => row.id) }, { headers: { "Cache-Control": "private, no-store" } });
+  }
   const [products, total] = await Promise.all([
     prisma.product.findMany({
       where,
