@@ -18,6 +18,8 @@ const HOUR = 60 * 60 * 1000;
 /** Open chats are read whole; of other conversations only what readable() lets through. */
 const CHAT_SOURCES = ["GUEST_CHAT", "CUSTOMER_MESSAGE"];
 const AI_REPLIES_PER_DAY = 20;
+/** A waiting customer is not kept longer than this by a slow model: the faster backup answers instead. */
+const CHAT_WAIT_MS = 20_000;
 
 const handoffText = {
   uz: "Savolingizni operatorga yetkazdim. Javob shu suhbatga yoziladi.",
@@ -95,7 +97,7 @@ export async function answerChat(lines: ChatLine[], settings: AiSettings, agent:
   const locale = messageLocale(recent[recent.length - 1]?.body ?? "");
   const facts = await loadFacts(asked, locale);
   const transcript = recent.map(line => `${line.sender === CUSTOMER_SENDER ? "Customer" : "Tecsecure"}: ${hidePersonal(line.body).slice(0, 1200)}`).join("\n");
-  const answer = await askAi(agent, settings, { system, schema: answerSchema, check: answerCheck, backup: true, user: `FACTS\n${facts.text}${about ? `\n\n${about}` : ""}\n\nCONVERSATION\n${transcript}` });
+  const answer = await askAi(agent, settings, { system, schema: answerSchema, check: answerCheck, backup: true, timeoutMs: CHAT_WAIT_MS, user: `FACTS\n${facts.text}${about ? `\n\n${about}` : ""}\n\nCONVERSATION\n${transcript}` });
   const text = answer.reply.trim();
   const chosen = facts.products.filter(product => answer.products.includes(product.code)).slice(0, 3);
   return {

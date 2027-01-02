@@ -23,7 +23,7 @@ export const runsToday = (agent: AiAgent) => prisma.aiRun.count({ where: { agent
  * One question to the model, answered in the given shape. Counts against the agent's daily limit and is logged
  * without its text. Throws AiError; callers decide what silence means for them.
  */
-export async function askAi<T>(agent: AiAgent, settings: AiSettings, input: { system: string; user: string; schema: Record<string, unknown>; check: z.ZodType<T>; backup?: boolean }): Promise<T> {
+export async function askAi<T>(agent: AiAgent, settings: AiSettings, input: { system: string; user: string; schema: Record<string, unknown>; check: z.ZodType<T>; backup?: boolean; timeoutMs?: number }): Promise<T> {
   const { apiKey } = await getAiCredentials();
   if (!apiKey) throw new AiError("no-key");
   const limit = agent === "CHAT" ? settings.chatPerDay : agent === "CONTENT" ? settings.contentPerDay : 200;
@@ -33,7 +33,7 @@ export async function askAi<T>(agent: AiAgent, settings: AiSettings, input: { sy
     const started = Date.now();
     let answer: AiAnswer | null = null;
     try {
-      answer = await askGemini({ apiKey, model, system: input.system, user: input.user, schema: input.schema });
+      answer = await askGemini({ apiKey, model, system: input.system, user: input.user, schema: input.schema, timeoutMs: model === settings.model ? input.timeoutMs : undefined });
       const parsed = input.check.safeParse(jsonFrom(answer.text));
       if (!parsed.success) throw new AiError("failed", "unexpected answer shape");
       await log("OK", answer);
