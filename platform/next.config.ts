@@ -10,7 +10,7 @@ const isDev = process.env.NODE_ENV === "development";
  * and Google Fonts keep working.
  */
 const baseScripts = ["'self'", "'unsafe-inline'", "blob:", "https://mc.yandex.ru", "https://mc.yandex.com", "https://yastatic.net", "https://telegram.org", ...(isDev ? ["'unsafe-eval'"] : [])];
-/** Yandex Maps 2.1 (checkout only) loads further scripts from its own hosts and needs eval for its templates. */
+/** Yandex Maps 2.1 (only its own frame page, see lib/map-frame) loads further scripts from its own hosts and needs eval for its templates. */
 const mapScripts = [...baseScripts, "https://api-maps.yandex.ru", "https://yandex.ru", "https://*.yandex.ru", "https://*.yandex.net", ...(isDev ? [] : ["'unsafe-eval'"])];
 
 /** Telegram Web (web.telegram.org) shows Mini Apps in a frame; the phone apps use their own view. */
@@ -66,8 +66,8 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: csp(baseScripts) }
         ]
       },
-      // Later rules win for the same header: the checkout map gets the wider script list.
-      { source: "/cart", headers: [{ key: "Content-Security-Policy", value: csp(mapScripts) }] },
+      // Later rules win for the same header: the map's frame page gets the wider script list, no site page does.
+      { source: "/api/public/map-frame", headers: [{ key: "Content-Security-Policy", value: csp(mapScripts) }] },
       // The Mini Apps may be framed by Telegram Web. frame-ancestors overrides X-Frame-Options in browsers that know it.
       { source: "/tg/:path*", headers: [{ key: "Content-Security-Policy", value: csp(baseScripts, telegramFrames) }] },
     ];

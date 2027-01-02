@@ -2,47 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { SiteDialog } from "./site-dialog";
+import { MAP_FRAME_PATH, MAP_MESSAGE, readMapEvent, type MapCoords } from "@/lib/map-frame";
 
-type Coords = [number, number];
-type GeoResult = { geoObjects: { get: (i: number) => { getAddressLine?: () => string } | undefined } };
-type YMaps = {
-  ready: (cb: () => void) => void;
-  Map: new (el: HTMLElement, opts: Record<string, unknown>) => YMap;
-  Placemark: new (coords: Coords, props?: Record<string, unknown>, opts?: Record<string, unknown>) => YPlacemark;
-  geocode: (query: Coords | string) => Promise<GeoResult>;
-};
-type YMap = {
-  events: { add: (name: string, cb: (e: { get: (k: string) => Coords }) => void) => void };
-  geoObjects: { add: (o: YPlacemark) => void };
-  setCenter: (c: Coords, z?: number) => void;
-  destroy: () => void;
-};
-type YPlacemark = { geometry: { setCoordinates: (c: Coords) => void } };
-declare global { interface Window { ymaps?: YMaps } }
-
-const TASHKENT: Coords = [41.311081, 69.240562];
-
-let loader: Promise<YMaps> | null = null;
-function loadYandex(apiKey: string): Promise<YMaps> {
-  if (window.ymaps) return new Promise((resolve) => window.ymaps!.ready(() => resolve(window.ymaps!)));
-  loader ??= new Promise<YMaps>((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = `https://api-maps.yandex.ru/2.1/?apikey=${encodeURIComponent(apiKey ?? "")}&lang=uz_UZ`;
-    script.async = true;
-    script.onload = () => window.ymaps!.ready(() => resolve(window.ymaps!));
-    script.onerror = () => { loader = null; reject(new Error("Yandex Maps yuklanmadi")); };
-    document.head.appendChild(script);
-  });
-  return loader;
-}
+type Coords = MapCoords;
 
 export function DeliveryMap({ value, address, onChange }: {
   value: Coords | null;
   address: string;
   onChange: (coords: Coords, address?: string) => void;
 }) {
-  const container = useRef<HTMLDivElement>(null);
+  const container = useRef<HTMLIFrameElement>(null);
   const onChangeRef = useRef(onChange);
+  const valueRef = useRef(value);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [apiKey, setApiKey] = useState("");
@@ -50,11 +21,10 @@ export function DeliveryMap({ value, address, onChange }: {
   const [apiKeyError, setApiKeyError] = useState(false);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
-  const [mapReadyCount, setMapReadyCount] = useState(0);
-  const placeRef = useRef<((coords: Coords, reverse: boolean) => Promise<void>) | null>(null);
-  const mapRef = useRef<YMap | null>(null);
+  /** Raised by "try again": a new frame starts from nothing. */
+  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => { onChangeRef.current = onChange; }, [onChange]);
+  useEffect(() => { onChangeRef.current = onChange; valueRef.current = value; }, [onChange, value]);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,48 +45,25 @@ export function DeliveryMap({ value, address, onChange }: {
     return () => { cancelled = true; };
   }, []);
 
+  const tellMap = (type: "show" | "pick", coords: Coords) => container.current?.contentWindow?.postMessage({ source: MAP_MESSAGE, type, coords }, window.location.origin);
+
   useEffect(() => {
-    if (!open || !apiKey || !container.current) return;
-    let cancelled = false;
+    if (!open || !apiKey) return;
     setState("loading");
     setError("");
-    loadYandex(apiKey).then((ymaps) => {
-      if (cancelled || !container.current) return;
-      const map = new ymaps.Map(container.current, {
-        center: value ?? TASHKENT,
-        zoom: value ? 16 : 11,
-        controls: ["zoomControl", "searchControl", "typeSelector"]
-      });
-      mapRef.current = map;
-      let mark: YPlacemark | null = null;
-      const place = async (coords: Coords, reverse: boolean) => {
-        setError("");
-        if (mark) mark.geometry.setCoordinates(coords);
-        else {
-          mark = new ymaps.Placemark(coords, {}, { preset: "islands#redDotIcon" });
-          map.geoObjects.add(mark);
-        }
-        map.setCenter(coords, 16);
-        let selectedAddress: string | undefined;
-        if (reverse) {
-          try { selectedAddress = (await ymaps.geocode(coords)).geoObjects.get(0)?.getAddressLine?.(); }
-          catch { if (!cancelled) setError("Nuqta tanlandi, lekin ko‘cha nomini aniqlab bo‘lmadi. Manzilni qo‘lda to‘ldiring."); }
-        }
-        if (reverse && !cancelled) onChangeRef.current(coords, selectedAddress);
-      };
-      placeRef.current = place;
-      if (value) void place(value, false);
-      map.events.add("click", (event) => void place(event.get("coords"), true));
-      setState("ready");
-      setMapReadyCount((n) => n + 1);
-    }).catch(() => { if (!cancelled) setState("error"); });
-    return () => {
-      cancelled = true;
-      mapRef.current?.destroy();
-      mapRef.current = null;
-      placeRef.current = null;
+    const listen = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || !container.current || event.source !== container.current.contentWindow) return;
+      const message = readMapEvent(event.data);
+      if (!message) return;
+      if (message.type === "point") { setError(""); onChangeRef.current(message.coords, message.address ?? undefined); return; }
+      setState(message.type);
+      if (message.type === "ready" && valueRef.current) tellMap("show", valueRef.current);
     };
-  }, [open, apiKey]);
+    window.addEventListener("message", listen);
+    // A frame that never answers (no internet, a blocked host) must not say "loading" for ever.
+    const timer = setTimeout(() => setState(current => current === "loading" ? "error" : current), 30_000);
+    return () => { window.removeEventListener("message", listen); clearTimeout(timer); };
+  }, [open, apiKey, attempt]);
 
   function useMyLocation() {
     setError("");
@@ -133,7 +80,7 @@ export function DeliveryMap({ value, address, onChange }: {
           setError("Tanlangan manzil O‘zbekiston hududidan tashqarida.");
           return;
         }
-        if (mapReadyCount) void placeRef.current?.(coords, true);
+        tellMap("pick", coords);
       },
       (issue) => {
         setLocating(false);
@@ -167,9 +114,9 @@ export function DeliveryMap({ value, address, onChange }: {
         <div className="shop-map-toolbar">
           <p className="small muted">Xaritada nuqtani bosing yoki qidiruvdan foydalaning.</p>
         </div>
-        {state === "error" && <p className="shop-map-error" role="alert">Xarita yuklanmadi. Sahifani yangilang yoki manzilni qo‘lda yozing.</p>}
+        {state === "error" && <p className="shop-map-error" role="alert">Xarita yuklanmadi. Manzilni qo‘lda yozsangiz ham bo‘ladi. <button className="text-link" type="button" onClick={() => setAttempt(count => count + 1)}>Qayta urinish</button></p>}
         <div className="shop-map-canvas-wrap">
-          <div ref={container} className="shop-map-canvas" aria-label="Yetkazish manzilini tanlash xaritasi" />
+          <iframe key={attempt} ref={container} src={MAP_FRAME_PATH} className="shop-map-canvas" title="Yetkazish manzilini tanlash xaritasi" />
           <button className="shop-map-locate" type="button" onClick={useMyLocation} disabled={locating || state !== "ready"} aria-label="Mening joylashuvim" title="Mening joylashuvim">
             {locating ? <span className="shop-map-spinner" aria-hidden="true" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v3m0 14v3M2 12h3m14 0h3M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 3v4m-2-2h4" /></svg>}
           </button>
