@@ -22,6 +22,8 @@ export function DeliveryMap({ value, address, onChange }: {
   /** Counts chosen points, so a slow answer for an earlier one is dropped. */
   const turn = useRef(0);
   const [found, setFound] = useState("");
+  /** The last point is in another country: it is not taken and cannot be confirmed. */
+  const [abroad, setAbroad] = useState(false);
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [apiKey, setApiKey] = useState("");
@@ -59,19 +61,26 @@ export function DeliveryMap({ value, address, onChange }: {
     if (!open || !apiKey) return;
     setState("loading");
     setError("");
+    setAbroad(false);
+    let refused = false;
     void loadUzMap().catch(() => undefined);
     const choose = (coords: Coords) => {
       const mine = ++turn.current;
       setError("");
       setFound("");
-      onChangeRef.current(coords);
+      setAbroad(false);
+      refused = false;
       loadUzMap().then(map => {
         if (mine !== turn.current) return;
         const place = placeAt(map, coords[0], coords[1], localeRef.current);
-        if (!place) { setError("Bu nuqta O‘zbekiston hududida emas. Boshqa nuqtani tanlang."); return; }
+        if (!place) { refused = true; setAbroad(true); setError("Bu nuqta O‘zbekiston hududida emas. Boshqa nuqtani tanlang."); return; }
         setFound(place.label);
         onChangeRef.current(coords, undefined, place);
-      }, () => { if (mine === turn.current) setError("Viloyat va tumanni aniqlab bo‘lmadi. Ularni qo‘lda kiriting."); });
+      }, () => {
+        if (mine !== turn.current) return;
+        onChangeRef.current(coords);
+        setError("Viloyat va tumanni aniqlab bo‘lmadi. Ularni qo‘lda kiriting.");
+      });
     };
     const listen = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || !container.current || event.source !== container.current.contentWindow) return;
@@ -79,7 +88,8 @@ export function DeliveryMap({ value, address, onChange }: {
       if (!message) return;
       if (message.type === "point") {
         // The frame sends a point at once, and a second time if Yandex knows its street.
-        if (message.address) onChangeRef.current(message.coords, message.address); else choose(message.coords);
+        if (!message.address) choose(message.coords);
+        else if (!refused) onChangeRef.current(message.coords, message.address);
         return;
       }
       setState(message.type);
@@ -150,8 +160,8 @@ export function DeliveryMap({ value, address, onChange }: {
           {error && <p className="shop-map-status" role="alert">{error}</p>}
         </div>
         <footer className="shop-map-dialog-foot">
-          <span className="small muted">{value ? (found || "Tanlangan nuqtani tekshirib tasdiqlang.") : "Nuqta tanlanmaguncha tasdiqlash mumkin emas."}</span>
-          <button className="button" type="button" disabled={!value} onClick={() => setOpen(false)}>Manzilni tasdiqlash</button>
+          <span className="small muted">{value && !abroad ? (found || "Tanlangan nuqtani tekshirib tasdiqlang.") : "Nuqta tanlanmaguncha tasdiqlash mumkin emas."}</span>
+          <button className="button" type="button" disabled={!value || abroad} onClick={() => setOpen(false)}>Manzilni tasdiqlash</button>
         </footer>
     </SiteDialog>}
   </>;

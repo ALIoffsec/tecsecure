@@ -182,6 +182,12 @@
   /* Menu, search, dialogs */
   & :is(.portal-sheet, .portal-mega, .search-palette, dialog:has(> .site-dialog-heading), .cookie-consent) { background: var(--raised); color: var(--on-page); border: 1px solid var(--on-page-line); box-shadow: 0 30px 60px -20px var(--dark); }
   & :is(.portal-sheet, .search-palette, dialog:has(> .site-dialog-heading), .cookie-consent) { border-radius: min(var(--card-radius), 26px); }
+  /* A dialog opened from inside a card stands on the page's colour, so it must not keep the card's ink. */
+  & dialog:has(> .site-dialog-heading) {
+    --text: var(--on-page); --muted: var(--on-page-soft); --line: var(--on-page-line); --surface: var(--raised); --surface-2: color-mix(in srgb, var(--ink60) 12%, var(--l60)); --accent: var(--on-page); --accent-dark: var(--surface-2);
+    --glass-fill: var(--raised); --glass-overlay: var(--raised); --glass-control: var(--raised); --glass-edge: var(--on-page-line);
+    --success: color-mix(in srgb, green 42%, var(--on-page)); --danger: color-mix(in srgb, crimson 42%, var(--on-page)); --warning: color-mix(in srgb, darkorange 38%, var(--on-page));
+  }
   & .menu-join { border: 0; border-radius: min(var(--card-radius), 20px); background: var(--l30); color: var(--ink30); box-shadow: none; }
   & .menu-join :is(strong, small, svg, span) { color: var(--ink30); }
   & .menu-join-icon { background: color-mix(in srgb, var(--ink30) 9%, var(--l30)); }
@@ -384,6 +390,7 @@
   & :is(.panel-card, .order-card, .cab-side, .crm-column) :is(.admin-product-row, .admin-request-card, .order-card, .list-row, .metric, .request-status-tile, .admin-tile, .admin-empty, .admin-editor-accordion, .admin-records-accordion, .crm-tile, .crm-card, .cab-tile, .cab-group, .cab-notice) { border-radius: min(var(--card-radius), 16px); }
   & :is(.panel-card, .admin-nav, .cab-side, .cab-id-card, .cab-head, .cab-tile, .admin-tile, .order-card, .list-row, .metric, .admin-request-card)::before, & :is(.panel-card, .admin-nav, .cab-side, .cab-id-card, .cab-head, .cab-tile, .admin-tile, .order-card, .metric, .admin-request-card)::after { background: none; box-shadow: none; }
   & :is(.panel-card, .order-card, .admin-request-card, .list-row, .admin-product-row, .crm-column, .cab-side, .cab-order-row, .admin-editor-accordion, .admin-records-accordion) :is(.button.secondary, .button.ghost) { border-color: var(--on-card-soft); color: var(--card-ink); }
+  & dialog:has(> .site-dialog-heading) :is(.button.secondary, .button.ghost) { border-color: var(--muted); color: var(--text); }
 
   /* Fields: a clear edge on the page and on cards */
   & :is(.admin-area, .cab-portal, .tma-shell) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):not(.chat-composer *) { border: 1px solid color-mix(in srgb, var(--text) 42%, var(--surface)); border-radius: min(var(--button-radius), 12px); background: var(--surface); color: var(--text); box-shadow: none; }
