@@ -391,6 +391,7 @@
   & :is(.panel-card, .admin-nav, .cab-side, .cab-id-card, .cab-head, .cab-tile, .admin-tile, .order-card, .list-row, .metric, .admin-request-card)::before, & :is(.panel-card, .admin-nav, .cab-side, .cab-id-card, .cab-head, .cab-tile, .admin-tile, .order-card, .metric, .admin-request-card)::after { background: none; box-shadow: none; }
   & :is(.panel-card, .order-card, .admin-request-card, .list-row, .admin-product-row, .crm-column, .cab-side, .cab-order-row, .admin-editor-accordion, .admin-records-accordion) :is(.button.secondary, .button.ghost) { border-color: var(--on-card-soft); color: var(--card-ink); }
   & dialog:has(> .site-dialog-heading) :is(.button.secondary, .button.ghost) { border-color: var(--muted); color: var(--text); }
+  & :is(.panel-card, .shop-summary) .shop-map-picker { background: var(--surface-2); }
 
   /* Fields: a clear edge on the page and on cards */
   & :is(.admin-area, .cab-portal, .tma-shell) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea):not(.chat-composer *) { border: 1px solid color-mix(in srgb, var(--text) 42%, var(--surface)); border-radius: min(var(--button-radius), 12px); background: var(--surface); color: var(--text); box-shadow: none; }
