@@ -23,11 +23,13 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
       messages: { orderBy: { createdAt: "desc" }, take: 20, select: { sender: true, body: true, createdAt: true } }
     }
   });
+  // Open conversations where the AI helper asked for a person.
+  const waiting = new Set((await prisma.aiDraft.findMany({ where: { agent: "CHAT", status: "PENDING", targetId: { in: rows.filter(row => row.status === "OPEN").map(row => row.id) }, payload: { path: ["handoff"], equals: true } }, select: { targetId: true } })).map(draft => draft.targetId));
   const conversations = rows.map(row => ({
     id: row.id, reference: row.reference, category: row.category, subject: row.subject, customerName: row.customerName, status: row.status,
-    lastMessageAt: row.lastMessageAt, unread: unreadForStaff(row.messages, row.staffReadAt), preview: row.messages[0]?.body.slice(0, 140) ?? "", assignee: row.assignee?.name ?? null
+    lastMessageAt: row.lastMessageAt, unread: unreadForStaff(row.messages, row.staffReadAt), preview: row.messages[0]?.body.slice(0, 140) ?? "", assignee: row.assignee?.name ?? null, needsPerson: waiting.has(row.id)
   }));
-  // Unread conversations first, then the newest.
-  conversations.sort((a, b) => Number(b.unread > 0) - Number(a.unread > 0));
+  // Those waiting for a person first, then unread ones, then the newest.
+  conversations.sort((a, b) => Number(b.needsPerson) - Number(a.needsPerson) || Number(b.unread > 0) - Number(a.unread > 0));
   return <AdminInboxList conversations={conversations} filter={filter} canEditTemplates={actor.role === "ADMIN" || actor.role === "FOUNDER"} />;
 }

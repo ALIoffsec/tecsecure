@@ -23,7 +23,7 @@ export const runsToday = (agent: AiAgent) => prisma.aiRun.count({ where: { agent
  * One question to the model, answered in the given shape. Counts against the agent's daily limit and is logged
  * without its text. Throws AiError; callers decide what silence means for them.
  */
-export async function askAi<T>(agent: AiAgent, settings: AiSettings, input: { system: string; user: string; schema: Record<string, unknown>; check: z.ZodType<T> }): Promise<T> {
+export async function askAi<T>(agent: AiAgent, settings: AiSettings, input: { system: string; user: string; schema: Record<string, unknown>; check: z.ZodType<T>; backup?: boolean }): Promise<T> {
   const { apiKey } = await getAiCredentials();
   if (!apiKey) throw new AiError("no-key");
   const limit = agent === "CHAT" ? settings.chatPerDay : agent === "CONTENT" ? settings.contentPerDay : 200;
@@ -52,7 +52,7 @@ export async function askAi<T>(agent: AiAgent, settings: AiSettings, input: { sy
     return await ask(settings.model);
   } catch (error) {
     // The test button must report the chosen model itself, never the backup's success.
-    const retry = error instanceof AiError && (error.kind === "limit" || error.kind === "failed") && agent !== "TEST" && settings.model !== AI_BACKUP_MODEL;
+    const retry = error instanceof AiError && ["limit", "busy", "failed"].includes(error.kind) && (input.backup ?? agent !== "TEST") && settings.model !== AI_BACKUP_MODEL;
     if (!retry) throw error;
     try { return await ask(AI_BACKUP_MODEL); } catch { throw error; }
   }

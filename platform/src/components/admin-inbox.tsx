@@ -18,14 +18,14 @@ const words = {
 } as const;
 
 const aiWords = {
-  uz: { sender: "AI yordamchi", title: "AI tayyorlagan javob", use: "Javobga qo‘yish", check: "Narx, va’da yoki havolani tekshirib yuboring.", handoff: "AI bu savolga xodim javob bersin deb hisobladi." },
-  ru: { sender: "AI-помощник", title: "Ответ, подготовленный AI", use: "Вставить в ответ", check: "Проверьте цену, обещание или ссылку перед отправкой.", handoff: "AI считает, что на этот вопрос должен ответить сотрудник." },
-  en: { sender: "AI helper", title: "Reply prepared by AI", use: "Use as reply", check: "Check the price, promise or link before sending.", handoff: "AI thinks a person should answer this." }
+  uz: { sender: "AI yordamchi", person: "Operator kerak", title: "AI tayyorlagan javob", use: "Javobga qo‘yish", check: "Narx, va’da yoki havolani tekshirib yuboring.", handoff: "AI bu savolga xodim javob bersin deb hisobladi." },
+  ru: { sender: "AI-помощник", person: "Нужен оператор", title: "Ответ, подготовленный AI", use: "Вставить в ответ", check: "Проверьте цену, обещание или ссылку перед отправкой.", handoff: "AI считает, что на этот вопрос должен ответить сотрудник." },
+  en: { sender: "AI helper", person: "Needs a person", title: "Reply prepared by AI", use: "Use as reply", check: "Check the price, promise or link before sending.", handoff: "AI thinks a person should answer this." }
 } as const;
 
 const mine = { uz: "Menga", ru: "Мои", en: "Mine" } as const;
 
-type Row = { id: string; reference: string; category: string; subject: string; customerName: string; status: string; lastMessageAt: Date | string; unread: number; preview: string; assignee?: string | null };
+type Row = { id: string; reference: string; category: string; subject: string; customerName: string; status: string; lastMessageAt: Date | string; unread: number; preview: string; assignee?: string | null; needsPerson?: boolean };
 
 export function AdminInboxList({ conversations, filter, canEditTemplates = false }: { conversations: Row[]; filter: "OPEN" | "CLOSED" | "ALL" | "MINE"; canEditTemplates?: boolean }) {
   const { locale } = useSitePreferences();
@@ -40,6 +40,7 @@ export function AdminInboxList({ conversations, filter, canEditTemplates = false
         <p className="small muted">{row.reference} · {row.customerName} · {formatDateTime(row.lastMessageAt)}{row.assignee ? ` · ${row.assignee}` : ""}</p>
         <p className="small">{row.preview}</p>
       </div>
+      {row.needsPerson && <span className="order-status is-cancelled">{aiWords[locale].person}</span>}
       {row.unread > 0 && <span className="order-status is-review">{w.unread(row.unread)}</span>}
     </li>)}</ul>}
     {canEditTemplates && <ReplyTemplatesEditor />}

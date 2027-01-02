@@ -8,6 +8,10 @@ import { z } from "zod";
 export const AI_CHAT_MODES = ["OFF", "DRAFT", "AUTO"] as const;
 export type AiChatMode = (typeof AI_CHAT_MODES)[number];
 
+/** The owner's own notes for the helper (SiteSetting). */
+export const AI_KNOWLEDGE_KEY = "ai:knowledge";
+export const AI_KNOWLEDGE_MAX = 6000;
+
 export const AI_DEFAULT_MODEL = "gemini-3.8-flash";
 
 export const aiSettingsSchema = z.object({
@@ -56,6 +60,11 @@ export function unknownNumbers(text: string, sources: string[]): string[] {
   return [...new Set(numbersIn(text))].filter(number => !known.has(number));
 }
 
+/** Picture sizes are everyday words about cameras, not facts about our goods. */
+const COMMON_NUMBERS = ["1080", "1440", "2160"];
+/** A promise goes out only when the facts speak of the same thing. */
+const PROMISES = [/chegirma|skidka|скидк|discount/i, /bepul|tekin|бесплатн|for free|free of charge/i, /kafolat beraman|kafolatlayman|гарантирую|i guarantee/i];
+
 const MONEY = /(\d[\d\s\u00a0.,]*)\s*(mln|million|ming|mingta|тыс|млн|thousand|so[‘’ʻ'`]?m|сум|uzs|usd|dollar|доллар|\$|%|foiz|процент)/gi;
 
 /**
@@ -63,16 +72,16 @@ const MONEY = /(\d[\d\s\u00a0.,]*)\s*(mln|million|ming|mingta|тыс|млн|thou
  * in the facts the model was given; money in words ("1,5 mln") cannot be checked, so it waits for a person.
  */
 export function replyProblem(reply: string, facts: string): "empty" | "link" | "number" | "promise" | null {
-  const text = reply.trim();
+  const text = reply.trim().replace(/(^|[\s("])(?:https:\/\/)?(?:www\.)?tecsecure\.uz(?![\w/@-])/gi, "$1Tecsecure");
   if (text.length < 2) return "empty";
   if (/https?:|www\.|[a-z0-9-]+\.(uz|com|ru|net|org|me)\b/i.test(text)) return "link";
-  const known = new Set(numbersIn(facts));
+  const known = new Set([...numbersIn(facts), ...COMMON_NUMBERS]);
   if (numbersIn(text).some(number => number.replace(/\D/g, "").length >= 4 && !known.has(number))) return "number";
   for (const match of text.matchAll(MONEY)) {
     if (/^(mln|million|ming|mingta|тыс|млн|thousand)$/i.test(match[2])) return "number";
     if (numbersIn(match[1]).some(number => !known.has(number))) return "number";
   }
-  if (/chegirma|skidka|скидк|discount|kafolat beraman|гарантирую|bepul|бесплатн|for free/i.test(text) && !/chegirma|скидк|discount|bepul|бесплатн|free/i.test(facts)) return "promise";
+  if (PROMISES.some(promise => promise.test(text) && !promise.test(facts))) return "promise";
   return null;
 }
 

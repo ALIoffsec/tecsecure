@@ -83,7 +83,7 @@ export async function runContentRound(now = Date.now()): Promise<void> {
   try {
     if (!(await prepareNextProduct())) nextAt = now + HOUR;
   } catch (error) {
-    nextAt = now + (error instanceof AiError && error.kind !== "failed" ? HOUR : 10 * 60 * 1000);
+    nextAt = now + (error instanceof AiError && error.kind !== "failed" && error.kind !== "busy" ? HOUR : 10 * 60 * 1000);
     if (!(error instanceof AiError && (error.kind === "daily-limit" || error.kind === "no-key"))) throw error;
   }
 }

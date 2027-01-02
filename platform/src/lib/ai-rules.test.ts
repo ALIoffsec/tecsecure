@@ -72,3 +72,18 @@ test("a whole question finds the right products in Uzbek and Russian", () => {
   assert.equal(rankForSentence("нужен коммутатор", docs, 5)[0], "sw");
   assert.deepEqual(rankForSentence("rahmat", docs, 5), []);
 });
+
+test("a discount, a free offer and a guarantee each need their own ground in the facts", () => {
+  const facts = "Code YANGI20: 20% off the first purchase (chegirma), at most 200 000 so‘m";
+  assert.equal(replyProblem("Birinchi xaridga 20% chegirma bor.", facts), null);
+  assert.equal(replyProblem("Yetkazish bepul bo‘ladi.", facts), "promise");
+  assert.equal(replyProblem("30% chegirma beramiz.", facts), "number");
+  assert.equal(replyProblem("1080p kamera yetarli.", facts), null);
+});
+
+test("our own address may be named, another one may not", () => {
+  assert.equal(replyProblem("Saytimiz tecsecure.uz, u yerdan tanlang.", ""), null);
+  assert.equal(replyProblem("tecsecure.uz/products/yoq-narsa sahifasini oching", ""), "link");
+  assert.equal(replyProblem("olx.uz dan oling", ""), "link");
+  assert.equal(replyProblem("soxta-tecsecure.uz ga kiring", ""), "link");
+});
