@@ -14,7 +14,7 @@ import { ShopText as S } from "@/components/shop-text";
 import { catalogMedia } from "@/lib/catalog-media";
 import { coverMedia, detailRows } from "@/lib/catalog-utils";
 import { inquiryHref } from "@/lib/journey-copy";
-import { AnswerForm, QuestionForm, ReviewForm } from "@/components/product-feedback";
+import { AnswerComing, AnswerForm, HelperAnswer, QuestionForm, ReviewForm } from "@/components/product-feedback";
 import { ExpandableText, ProductDetailTabs } from "@/components/product-detail-tabs";
 import { CurrencyPrice, CurrencySelector } from "@/components/currency-context";
 import { formatDate } from "@/lib/format";
@@ -24,6 +24,8 @@ import type { Locale } from "@/lib/messages";
 import { LOW_STOCK } from "@/lib/marketplace";
 import { SITE_OG_IMAGE, jsonLd, snippet } from "@/lib/structured-data";
 import { siteOrigin } from "@/lib/site-origin";
+import { AI_SENDER, STAFF_SENDER } from "@/lib/conversations";
+import { loadAiSettings } from "@/lib/ai-server";
 
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ slug: string }> };
@@ -99,6 +101,15 @@ export default async function ProductDetailPage({ params }: Props) {
     isCustomer ? prisma.orderItem.findFirst({ where: { productId: product.id, order: { customerId: user.id, status: "DELIVERED" } }, select: { id: true } }) : null,
     isCustomer ? prisma.productReview.findUnique({ where: { productId_userId: { productId: product.id, userId: user.id } }, select: { id: true } }) : null
   ]);
+
+  // Questions without a public answer: what was written in their conversation, for the asker and staff only.
+  const open = questions.filter(question => !question.answer);
+  const [threads, aiMode] = await Promise.all([
+    open.length ? prisma.portalConversation.findMany({ where: { sourceType: "PRODUCT_QUESTION", sourceId: { in: open.map(question => question.id) } }, select: { sourceId: true, messages: { where: { sender: { in: [AI_SENDER, STAFF_SENDER] } }, orderBy: { createdAt: "asc" }, take: 20, select: { sender: true, body: true } } } }) : [],
+    isCustomer ? loadAiSettings().then(settings => settings.chat, () => "OFF" as const) : "OFF" as const
+  ]);
+  const replyTo = (id: string) => { const messages = threads.find(thread => thread.sourceId === id)?.messages ?? []; return messages.find(message => message.sender === STAFF_SENDER) ?? messages[0]; };
+  const isFresh = (date: Date) => Date.now() - date.getTime() < 60_000;
 
   const getMedia = await catalogMedia([product, ...related]);
   const assets = getMedia(product.media);
@@ -247,14 +258,17 @@ export default async function ProductDetailPage({ params }: Props) {
         count: questions.length,
         content: <section>
           <h2><S id="questions" /></h2>
-          {isCustomer && <QuestionForm productId={product.id} />}
+          {isCustomer && <QuestionForm productId={product.id} assistant={aiMode !== "OFF"} />}
           {!user && <p className="small muted"><Link href={`/login?next=${encodeURIComponent(`/products/${product.slug}`)}`}><S id="signInQuestion" /></Link></p>}
           {questions.length === 0 ? <p className="muted"><S id="noQuestions" /></p> : <div className="shop-review-list">
-            {questions.map((q) => <article key={q.id} className="shop-review">
+            {questions.map((q) => { const reply = q.answer ? undefined : replyTo(q.id); return <article key={q.id} className="shop-review">
               <header><strong>{maskName(q.user.name)}</strong><span className="muted small">{formatDate(q.createdAt)}</span></header>
               <p>{q.question}</p>
-              {q.answer ? <p className="shop-answer"><b>Tecsecure:</b> {q.answer}</p> : canAnswer ? <AnswerForm productId={product.id} questionId={q.id} /> : <p className="small muted"><S id="awaitingAnswer" /></p>}
-            </article>)}
+              {(q.answer || reply?.sender === STAFF_SENDER) && <p className="shop-answer"><b>Tecsecure:</b> {q.answer ?? reply?.body}</p>}
+              {reply?.sender === AI_SENDER && <HelperAnswer body={reply.body} />}
+              {!q.answer && canAnswer && <AnswerForm productId={product.id} questionId={q.id} />}
+              {!q.answer && !canAnswer && !reply && (aiMode === "AUTO" && isFresh(q.createdAt) ? <AnswerComing /> : <p className="small muted"><S id="awaitingAnswer" /></p>)}
+            </article>; })}
           </div>}
         </section>
       }

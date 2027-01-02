@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ChatAiNote, ChatText, aiBadge } from "@/components/chat-parts";
 import { ToastMessage } from "@/components/toast-provider";
 import { useSitePreferences } from "@/components/site-preferences";
 import { shopCopy } from "@/lib/shop-copy";
@@ -42,7 +43,33 @@ export function ReviewForm({ productId }: { productId: string }) {
   </form>;
 }
 
-export function QuestionForm({ productId }: { productId: string }) {
+const writing = { uz: "AI yordamchi javob yozyapti…", ru: "AI-помощник пишет ответ…", en: "The AI helper is writing an answer…" } as const;
+/** How long a fresh question is watched for the helper's answer, and how often the page looks. */
+const WATCH_MS = 60_000, LOOK_MS = 4_000;
+
+/** Stands in place of the answer while the helper writes it; the page shows the answer as soon as it is there. */
+export function AnswerComing() {
+  const router = useRouter();
+  const { locale } = useSitePreferences();
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - started > WATCH_MS) { clearInterval(timer); setLate(true); return; }
+      if (document.visibilityState === "visible") router.refresh();
+    }, LOOK_MS);
+    return () => clearInterval(timer);
+  }, [router]);
+  return <p className="small muted" role="status">{late ? shopCopy[locale].awaitingAnswer : writing[locale]}</p>;
+}
+
+/** The helper's answer to a product question: only the asker and staff see it until staff answer. */
+export function HelperAnswer({ body }: { body: string }) {
+  const { locale } = useSitePreferences();
+  return <div className="shop-answer"><b>{aiBadge(locale)}</b><ChatText body={body} /></div>;
+}
+
+export function QuestionForm({ productId, assistant }: { productId: string; assistant: boolean }) {
   const router = useRouter();
   const c = shopCopy[useSitePreferences().locale];
   const [question, setQuestion] = useState("");
@@ -58,6 +85,7 @@ export function QuestionForm({ productId }: { productId: string }) {
   return <form className="shop-review-form" onSubmit={submit}>
     <strong>{c.askQuestion}</strong>
     <textarea placeholder={c.yourQuestion} required minLength={5} maxLength={500} rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} />
+    {assistant && <ChatAiNote />}
     <ToastMessage message={error} variant="error" />
     <button className="button" disabled={busy}>{busy ? c.sending : c.askQuestion}</button>
   </form>;

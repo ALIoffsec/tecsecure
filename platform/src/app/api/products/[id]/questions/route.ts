@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { escapeTelegramHtml, notifyTelegramAdmins, notifyTelegramUser } from "@/lib/telegram";
 import { schedulePushFlush } from "@/lib/push-server";
+import { scheduleChatAgent } from "@/lib/ai-chat";
 import { mailReply } from "@/lib/reply-mail";
 
 export const runtime = "nodejs";
@@ -27,11 +28,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!product) return Response.json({ error: "Mahsulot topilmadi." }, { status: 404 });
   const reference = `QST-${new Date().getUTCFullYear()}-${randomBytes(5).toString("hex").toUpperCase()}`;
   const phone = await prisma.user.findUnique({ where: { id: user.id }, select: { phone: true } });
-  const question = await prisma.$transaction(async (tx) => {
+  const { question, conversationId } = await prisma.$transaction(async (tx) => {
     const created = await tx.productQuestion.create({
       data: { productId: id, userId: user.id, question: parsed.data.question }
     });
-    await tx.portalConversation.create({
+    const conversation = await tx.portalConversation.create({
+      select: { id: true },
       data: {
         reference,
         category: "PRODUCT",
@@ -60,7 +62,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         }))
       });
     }
-    return created;
+    return { question: created, conversationId: conversation.id };
   });
   await notifyTelegramAdmins([
     "<b>Mahsulot bo‘yicha savol</b>",
@@ -71,6 +73,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     "",
     `Javob: <code>/reply ${escapeTelegramHtml(reference)} matn</code>`
   ].join("\n"), reference);
+  scheduleChatAgent(conversationId);
   return Response.json({ ok: true, questionId: question.id, reference }, { status: 201 });
 }
 

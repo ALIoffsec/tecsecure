@@ -62,7 +62,7 @@ function specLine(value: unknown): string {
 type Fact = { code: string; name: string; path: string };
 
 /** What the model may say: the closest products, every service, and how to reach the company. */
-async function loadFacts(question: string, locale: "uz" | "ru" | "en"): Promise<{ text: string; items: Fact[] }> {
+async function loadFacts(question: string, locale: "uz" | "ru" | "en", productId?: string): Promise<{ text: string; items: Fact[]; asked: Fact | null }> {
   const [ids, services, company, rates, modules, paths] = await Promise.all([
     searchSentence(question, locale, 24),
     prisma.service.findMany({ where: { status: "PUBLISHED", availability: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], take: 60, select: { slug: true, name: true, description: true, translations: true, pricingType: true, startingPriceMinor: true, currency: true } }),
@@ -71,12 +71,14 @@ async function loadFacts(question: string, locale: "uz" | "ru" | "en"): Promise<
     getPublishedLearningDocuments("module").catch(() => []),
     getPublishedLearningDocuments("path").catch(() => [])
   ]);
-  const rows = await prisma.product.findMany({ where: { id: { in: ids }, status: "PUBLISHED" }, select: { id: true, name: true, slug: true, brand: true, description: true, specifications: true, translations: true, priceMinor: true, currency: true, stockStatus: true } });
-  const matched = ids.flatMap(id => rows.filter(row => row.id === id));
+  const rows = await prisma.product.findMany({ where: { id: { in: productId ? [productId, ...ids] : ids }, status: "PUBLISHED" }, select: { id: true, name: true, slug: true, brand: true, description: true, specifications: true, translations: true, priceMinor: true, currency: true, stockStatus: true } });
+  // The product whose page the question comes from stands first, as P1.
+  const own = rows.find(row => row.id === productId);
+  const matched = ids.filter(id => id !== productId).flatMap(id => rows.filter(row => row.id === id));
   const inSom = (row: (typeof rows)[number]) => row.priceMinor === null ? Infinity : row.currency === "UZS" ? row.priceMinor : toUzsMinor(row.priceMinor, row.currency, rates) ?? Infinity;
   // The closest matches, and the cheapest of the wider circle for "what is the cheapest" and "how much from".
   const close = matched.slice(0, 8);
-  const ordered = [...close, ...matched.slice(8).filter(row => inSom(row) < Infinity).sort((a, b) => inSom(a) - inSom(b)).slice(0, 4)];
+  const ordered = [...(own ? [own] : []), ...close, ...matched.slice(8).filter(row => inSom(row) < Infinity).sort((a, b) => inSom(a) - inSom(b)).slice(0, 4)];
   const price = (minor: number | null, currency: string) => {
     if (minor === null) return "price on request";
     const som = currency === "UZS" ? null : toUzsMinor(minor, currency, rates);
@@ -95,6 +97,7 @@ async function loadFacts(question: string, locale: "uz" | "ru" | "en"): Promise<
     return `${serviceItems[index].code}. ${own.name}: ${service.startingPriceMinor === null ? "price on request" : `from ${price(service.startingPriceMinor, service.currency)}`}. ${shortDescription(own.description, 120)}`;
   });
   return {
+    asked: own ? products[0] : null,
     items: [...products, ...serviceItems, ...lessonItems],
     text: `${company}\n\nPRODUCTS CLOSEST TO THE QUESTION (the shop has more)\n${productLines.join("\n") || "none found"}\n\nSERVICE PRICES\n${serviceLines.join("\n")}\n\nLESSONS\n${lessonItems.map((item, index) => `${item.code}. ${item.name} (${lessons[index].kind})`).join("\n") || "none"}`
   };
@@ -104,16 +107,17 @@ type ChatLine = { sender: string; body: string };
 type PreparedAnswer = { reply: string; text: string; handoff: boolean; problem: ReturnType<typeof replyProblem>; locale: "uz" | "ru" | "en" };
 
 /** The model's answer to the last customer line, checked against the facts. Also behind the trial box in admin. */
-export async function answerChat(lines: ChatLine[], settings: AiSettings, agent: "CHAT" | "TEST" = "CHAT", about = ""): Promise<PreparedAnswer> {
+export async function answerChat(lines: ChatLine[], settings: AiSettings, agent: "CHAT" | "TEST" = "CHAT", about = "", productId?: string): Promise<PreparedAnswer> {
   const recent = lines.slice(-12);
   const asked = recent.filter(line => line.sender === CUSTOMER_SENDER).slice(-3).map(line => hidePersonal(line.body)).join("\n");
   const locale = messageLocale(recent[recent.length - 1]?.body ?? "");
-  const facts = await loadFacts(asked, locale);
+  const facts = await loadFacts(asked, locale, productId);
+  const context = facts.asked ? `The customer asks on the page of ${facts.asked.code}, ${facts.asked.name}: "it" and "this" mean that product. It is on their screen already, so leave ${facts.asked.code} out of cards. Any question about this product that FACTS does not answer goes to staff.` : about;
   const transcript = recent.map(line => `${line.sender === CUSTOMER_SENDER ? "Customer" : "Tecsecure"}: ${hidePersonal(line.body).slice(0, 1200)}`).join("\n");
-  const answer = await askAi(agent, settings, { system, schema: answerSchema, check: answerCheck.refine(value => inLanguage(value.reply, locale)), backup: true, timeoutMs: CHAT_WAIT_MS, user: `FACTS\n${facts.text}${about ? `\n\n${about}` : ""}\n\nCONVERSATION\n${transcript}\n\nANSWER LANGUAGE: ${answerLanguage[locale]}${locale === "uz" ? /[а-яёўқғҳ]/i.test(recent[recent.length - 1]?.body ?? "") ? ", in Cyrillic letters" : ", in Latin letters" : ""}` });
+  const answer = await askAi(agent, settings, { system, schema: answerSchema, check: answerCheck.refine(value => inLanguage(value.reply, locale)), backup: true, timeoutMs: CHAT_WAIT_MS, user: `FACTS\n${facts.text}${context ? `\n\n${context}` : ""}\n\nCONVERSATION\n${transcript}\n\nANSWER LANGUAGE: ${answerLanguage[locale]}${locale === "uz" ? /[а-яёўқғҳ]/i.test(recent[recent.length - 1]?.body ?? "") ? ", in Cyrillic letters" : ", in Latin letters" : ""}` });
   // The codes are ours; a customer reads the product's name.
   const text = answer.reply.trim().replace(/\b(?:P|SRV|EDU)\d{1,2}\b/g, code => facts.items.find(item => item.code === code)?.name ?? code);
-  const chosen = facts.items.filter(item => answer.cards.includes(item.code)).slice(0, 3);
+  const chosen = facts.items.filter(item => item !== facts.asked && answer.cards.includes(item.code)).slice(0, 3);
   return {
     text, locale, handoff: answer.handoff,
     // Only the facts count: a price the customer named is not a price we agreed to.
@@ -124,7 +128,7 @@ export async function answerChat(lines: ChatLine[], settings: AiSettings, agent:
 
 const lastMessages = (id: string) => prisma.portalConversation.findUnique({
   where: { id },
-  select: { id: true, reference: true, sourceType: true, status: true, messages: { orderBy: { createdAt: "desc" }, take: 30, select: { id: true, sender: true, body: true, createdAt: true } } }
+  select: { id: true, reference: true, sourceType: true, sourceId: true, status: true, messages: { orderBy: { createdAt: "desc" }, take: 30, select: { id: true, sender: true, body: true, createdAt: true } } }
 });
 
 /**
@@ -156,9 +160,11 @@ export async function runChatAgent(conversationId: string): Promise<void> {
   const sentToday = history.filter(message => message.sender === AI_SENDER && Date.now() - message.createdAt.getTime() < 24 * HOUR).length;
   const maySend = settings.chat === "AUTO" && !staffHere && sentToday < AI_REPLIES_PER_DAY;
 
+  const productQuestion = conversation.sourceType === "PRODUCT_QUESTION";
   let answer: PreparedAnswer | null = null;
   try {
-    answer = await answerChat(visible, settings, "CHAT", CHAT_SOURCES.includes(conversation.sourceType) ? "" : "This conversation belongs to an order or request the customer already made. You cannot see its details: questions about it go to staff.");
+    const product = productQuestion ? await prisma.productQuestion.findUnique({ where: { id: conversation.sourceId }, select: { productId: true } }) : null;
+    answer = await answerChat(visible, settings, "CHAT", productQuestion || CHAT_SOURCES.includes(conversation.sourceType) ? "" : "This conversation belongs to an order or request the customer already made. You cannot see its details: questions about it go to staff.", product?.productId);
   } catch (error) {
     console.error("AI chat helper failed", error instanceof Error ? error.message : "UnknownError");
     // The customer is not left without a word: the question goes to staff.
