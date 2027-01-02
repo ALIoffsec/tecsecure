@@ -460,7 +460,12 @@ export function CartCheckout({ canOrder = false, signedIn = false, customer, wal
                 {regionCodes.map(code => <option key={code} value={code}>{regionNames[locale][code]}</option>)}
               </select>
             </label>
-            {(delivery !== "PICKUP" || hasServices) && <DeliveryMap value={coords} address={form.address} onChange={(point, address) => { setCoords(point); setForm((f) => ({ ...f, address: address ?? f.address })); }} />}
+            {(delivery !== "PICKUP" || hasServices) && <DeliveryMap value={coords} address={form.address} onChange={(point, address, place) => {
+              setCoords(point);
+              // The point decides the region (and so the delivery price) and the town; the street stays the customer's.
+              if (place) { setRegion(place.region); setError(""); }
+              setForm((f) => ({ ...f, address: address ?? f.address, city: place?.town || f.city }));
+            }} />}
             <div className="shop-field-row">
               <label className="shop-field"><span>{d.city}</span><input required minLength={2} value={form.city} onChange={update("city")} maxLength={80} autoComplete="address-level2" /></label>
               {(delivery !== "PICKUP" || hasServices) && <label className="shop-field"><span>{d.address}</span><input required={hasServices} minLength={hasServices ? 5 : undefined} placeholder={d.addressPlaceholder} value={form.address} onChange={update("address")} maxLength={300} autoComplete="street-address" /></label>}

@@ -3,17 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import { SiteDialog } from "./site-dialog";
 import { MAP_FRAME_PATH, MAP_MESSAGE, readMapEvent, type MapCoords } from "@/lib/map-frame";
+import { useSitePreferences } from "./site-preferences";
+import { loadUzMap, placeAt, type PointPlace } from "@/lib/uz-places";
 
 type Coords = MapCoords;
 
 export function DeliveryMap({ value, address, onChange }: {
   value: Coords | null;
   address: string;
-  onChange: (coords: Coords, address?: string) => void;
+  /** `place` is the region and town of a newly chosen point, when the point is in the country. */
+  onChange: (coords: Coords, address?: string, place?: PointPlace) => void;
 }) {
+  const { locale } = useSitePreferences();
   const container = useRef<HTMLIFrameElement>(null);
   const onChangeRef = useRef(onChange);
   const valueRef = useRef(value);
+  const localeRef = useRef(locale);
+  /** Counts chosen points, so a slow answer for an earlier one is dropped. */
+  const turn = useRef(0);
+  const [found, setFound] = useState("");
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [apiKey, setApiKey] = useState("");
@@ -24,7 +32,7 @@ export function DeliveryMap({ value, address, onChange }: {
   /** Raised by "try again": a new frame starts from nothing. */
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => { onChangeRef.current = onChange; valueRef.current = value; }, [onChange, value]);
+  useEffect(() => { onChangeRef.current = onChange; valueRef.current = value; localeRef.current = locale; }, [onChange, value, locale]);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,11 +59,29 @@ export function DeliveryMap({ value, address, onChange }: {
     if (!open || !apiKey) return;
     setState("loading");
     setError("");
+    void loadUzMap().catch(() => undefined);
+    const choose = (coords: Coords) => {
+      const mine = ++turn.current;
+      setError("");
+      setFound("");
+      onChangeRef.current(coords);
+      loadUzMap().then(map => {
+        if (mine !== turn.current) return;
+        const place = placeAt(map, coords[0], coords[1], localeRef.current);
+        if (!place) { setError("Bu nuqta O‘zbekiston hududida emas. Boshqa nuqtani tanlang."); return; }
+        setFound(place.label);
+        onChangeRef.current(coords, undefined, place);
+      }, () => { if (mine === turn.current) setError("Viloyat va tumanni aniqlab bo‘lmadi. Ularni qo‘lda kiriting."); });
+    };
     const listen = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || !container.current || event.source !== container.current.contentWindow) return;
       const message = readMapEvent(event.data);
       if (!message) return;
-      if (message.type === "point") { setError(""); onChangeRef.current(message.coords, message.address ?? undefined); return; }
+      if (message.type === "point") {
+        // The frame sends a point at once, and a second time if Yandex knows its street.
+        if (message.address) onChangeRef.current(message.coords, message.address); else choose(message.coords);
+        return;
+      }
       setState(message.type);
       if (message.type === "ready" && valueRef.current) tellMap("show", valueRef.current);
     };
@@ -102,7 +128,7 @@ export function DeliveryMap({ value, address, onChange }: {
       <div className="shop-map-summary">
         <span className="shop-map-pin" aria-hidden="true">⌖</span>
         <div>
-          <strong>{address || (value ? "Xaritadagi nuqta tanlangan" : "Manzil tanlanmagan")}</strong>
+          <strong>{address || found || (value ? "Xaritadagi nuqta tanlangan" : "Manzil tanlanmagan")}</strong>
           <span className="small muted">{value ? "Yetkazish nuqtasi belgilandi" : "Xaritadan yoki joriy joylashuvingizdan tanlang"}</span>
         </div>
       </div>
@@ -112,7 +138,7 @@ export function DeliveryMap({ value, address, onChange }: {
     </div>
     {open && <SiteDialog className="shop-map-dialog" title="Yetkazish manzilini tanlang" onClose={() => setOpen(false)}>
         <div className="shop-map-toolbar">
-          <p className="small muted">Xaritada nuqtani bosing yoki qidiruvdan foydalaning.</p>
+          <p className="small muted">Uyingiz yoki ofisingiz turgan joyni bosing: viloyat va tuman o‘zi to‘ladi. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Chegaralar: © OpenStreetMap</a></p>
         </div>
         {state === "error" && <p className="shop-map-error" role="alert">Xarita yuklanmadi. Manzilni qo‘lda yozsangiz ham bo‘ladi. <button className="text-link" type="button" onClick={() => setAttempt(count => count + 1)}>Qayta urinish</button></p>}
         <div className="shop-map-canvas-wrap">
@@ -124,7 +150,7 @@ export function DeliveryMap({ value, address, onChange }: {
           {error && <p className="shop-map-status" role="alert">{error}</p>}
         </div>
         <footer className="shop-map-dialog-foot">
-          <span className="small muted">{value ? "Tanlangan nuqtani tekshirib tasdiqlang." : "Nuqta tanlanmaguncha tasdiqlash mumkin emas."}</span>
+          <span className="small muted">{value ? (found || "Tanlangan nuqtani tekshirib tasdiqlang.") : "Nuqta tanlanmaguncha tasdiqlash mumkin emas."}</span>
           <button className="button" type="button" disabled={!value} onClick={() => setOpen(false)}>Manzilni tasdiqlash</button>
         </footer>
     </SiteDialog>}

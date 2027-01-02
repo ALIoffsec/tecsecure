@@ -154,6 +154,8 @@ export function ServiceCheckout({ canOrder, signedIn, defaultPhone, paymentCard,
   const lines = useServiceCart();
   const { totalMinor, unpriced } = serviceCartTotals(lines);
   const [address, setAddress] = useState(draft?.address ?? "");
+  /** What the map last wrote into the address, so a new point replaces only that and never the customer's words. */
+  const filled = useRef("");
   const [coords, setCoords] = useState<[number, number] | null>(draft?.coords ?? null);
   const [visitDate, setVisitDate] = useState(draft?.visitDate ?? "");
   const [visitSlot, setVisitSlot] = useState<ServiceVisitSlot>(draft?.visitSlot ?? "09-12");
@@ -216,7 +218,14 @@ export function ServiceCheckout({ canOrder, signedIn, defaultPhone, paymentCard,
 
     <section className="panel-card stack">
       <h2>{w.visitTitle}</h2>
-      <DeliveryMap value={coords} address={address} onChange={(point, found) => { setCoords(point); if (found) setAddress(found); }} />
+      <DeliveryMap value={coords} address={address} onChange={(point, found, place) => {
+        setCoords(point);
+        const text = found ?? (place && `${place.label}, `);
+        if (!text) return;
+        const last = filled.current;
+        filled.current = text;
+        setAddress(current => !current.trim() || (last && current.startsWith(last)) ? text + current.slice(last.length) : found ?? current);
+      }} />
       <label className="shop-field"><span>{w.address}</span><input required minLength={5} maxLength={500} value={address} placeholder={w.addressPlaceholder} onChange={(event) => setAddress(event.target.value)} autoComplete="street-address" /></label>
       <ServiceWhen visitDate={visitDate} visitSlot={visitSlot} onDate={setVisitDate} onSlot={setVisitSlot} />
     </section>
