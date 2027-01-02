@@ -90,9 +90,12 @@ export function replyProblem(reply: string, facts: string): "empty" | "link" | "
   return null;
 }
 
+/** Uzbek typed on a Russian keyboard has none of its own letters ("Салом, уйимга камера керак"): these words and endings are not Russian. */
+const UZBEK_CYRILLIC = /(?<!\p{L})(?:(?:ас)?салом(?:у)?|алайкум|керак(?:ми|мас)?|борми|йук(?:ми)?|канча(?:дан|га)?|канака|кандай|кайси|каерда|качон|нима|неча|нарх(?:и|лари)?|менга|бизга|сизда|сизларда|учун|билан|рахмат|яхши|арзон|киммат|дукон\p{L}*|буюртма\p{L}*|урнат\p{L}*|етказиб|\p{L}+(?:имга|имизга|ингиз|япти|мокчиман|мокчимиз))(?!\p{L})/iu;
+
 /** The language a message is written in, as far as the letters and a few common words tell. */
 export function messageLocale(text: string): "uz" | "ru" | "en" {
-  if (/[ўқғҳ]/i.test(text)) return "uz";
+  if (/[ўқғҳ]/i.test(text) || UZBEK_CYRILLIC.test(text)) return "uz";
   if (/[а-яё]/i.test(text)) return "ru";
   return /\b(the|is|are|how|what|hello|price|need|please|want|do you)\b/i.test(text) ? "en" : "uz";
 }

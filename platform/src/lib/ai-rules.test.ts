@@ -44,6 +44,8 @@ test("a reply with a sum, a discount or a link the facts do not hold waits for a
 test("the language of a message and the model's JSON are recognised", () => {
   assert.equal(messageLocale("Сколько стоит камера?"), "ru");
   assert.equal(messageLocale("Камера қанча туради?"), "uz");
+  for (const text of ["Салом, уйимга камера керак", "Канча туради?", "Дуконимга 4 та камера", "Урнатиб берасизми", "Камера олмокчиман"]) assert.equal(messageLocale(text), "uz", text);
+  for (const text of ["Здравствуйте, нужна камера для дома", "Есть ли доставка в Самарканд?", "Камера на 4 канала, сколько долларов?", "Мне нужен учет и монтаж", "Посоветуйте недорогую камеру"]) assert.equal(messageLocale(text), "ru", text);
   assert.equal(messageLocale("how much is the camera"), "en");
   assert.equal(messageLocale("kamera qancha"), "uz");
   assert.deepEqual(jsonFrom('```json\n{"a":1}\n```'), { a: 1 });
