@@ -7,7 +7,7 @@ import { formatDate, formatTime } from "@/lib/format";
 import { translateMessage } from "@/lib/server-messages";
 import { MESSAGE_MAX } from "@/lib/conversations";
 import { mergeNew, pollCursor, serialQueue } from "@/lib/chat-poll";
-import { ChatGreeting, useChatPoll } from "./chat-parts";
+import { ChatAiNote, ChatGreeting, ChatText, aiBadge, useChatPoll } from "./chat-parts";
 
 const words = {
   uz: { list: "Suhbatlar", newChat: "Yangi suhbat", newTitle: "Yangi suhbat", back: "Suhbatlar", placeholder: "Xabar yozing…", send: "Yuborish", sending: "yuborilmoqda…", retry: "Qayta yuborish", failed: "Yuborilmadi", today: "Bugun", yesterday: "Kecha", none: "Hali suhbat yo‘q. Savolingizni yozing.", loading: "Yuklanmoqda…", closed: "Suhbat yopilgan; yozsangiz qayta ochiladi.", unread: (n: number) => `${n} ta yangi`, you: "Siz", staff: "Tecsecure", brand: "Tecsecure yordam", staffRole: "Xodim" },
@@ -15,7 +15,7 @@ const words = {
   en: { list: "Conversations", newChat: "New conversation", newTitle: "New conversation", back: "Conversations", placeholder: "Write a message…", send: "Send", sending: "sending…", retry: "Send again", failed: "Not sent", today: "Today", yesterday: "Yesterday", none: "No conversations yet. Write your question.", loading: "Loading…", closed: "This conversation is closed; writing opens it again.", unread: (n: number) => `${n} new`, you: "You", staff: "Tecsecure", brand: "Tecsecure support", staffRole: "Staff" }
 } as const;
 
-type Message = { id: string; fromStaff: boolean; body: string; mediaId?: string | null; createdAt: string; state?: "sending" | "failed" };
+type Message = { id: string; fromStaff: boolean; ai?: boolean; body: string; mediaId?: string | null; createdAt: string; state?: "sending" | "failed" };
 type Conversation = { id: string; reference: string; subject: string; status: string; lastMessageAt: string; unread: number; messages: Message[] };
 
 const dayKey = (value: string) => new Date(value).toDateString();
@@ -47,6 +47,7 @@ export function ChatView({ scope = "panel" }: { scope?: "panel" | "page" }) {
   const [pending, setPending] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [assistant, setAssistant] = useState(false);
   const thread = useRef<HTMLOListElement>(null);
   // Sends go out one at a time, to the conversation in the ref (the one a first send just created, too).
   const queue = useRef(serialQueue());
@@ -61,6 +62,7 @@ export function ChatView({ scope = "panel" }: { scope?: "panel" | "page" }) {
     const data = response?.ok ? await response.json().catch(() => null) : null;
     const list: Conversation[] = Array.isArray(data?.conversations) ? data.conversations : [];
     setConversations(list);
+    setAssistant(data?.assistant === true);
     return list;
   }, [scope]);
 
@@ -176,16 +178,17 @@ export function ChatView({ scope = "panel" }: { scope?: "panel" | "page" }) {
           {newDay && <div className="chat-day"><span>{dayLabel(message.createdAt, w)}</span></div>}
           <div className={`chat-bubble ${message.fromStaff ? "from-staff" : "from-me"}${message.state === "failed" ? " is-failed" : ""}`}>
             <span className="sr-only">{message.fromStaff ? w.staff : w.you}: </span>
-            <p>{message.body}</p>
+            {message.fromStaff ? <ChatText body={message.body} /> : <p>{message.body}</p>}
             {/* A picture staff attached to the reply. */}
             {message.mediaId && <a className="chat-photo" href={`/api/media/${message.mediaId}`} target="_blank" rel="noreferrer"><img src={`/api/media/${message.mediaId}?w=640`} alt="" loading="lazy" /></a>}
-            <small>{message.state === "sending" ? w.sending : message.state === "failed" ? w.failed : message.fromStaff ? `${formatTime(message.createdAt)} · ${w.staffRole}` : formatTime(message.createdAt)}</small>
+            <small>{message.state === "sending" ? w.sending : message.state === "failed" ? w.failed : message.fromStaff ? `${formatTime(message.createdAt)} · ${message.ai ? aiBadge(locale) : w.staffRole}` : formatTime(message.createdAt)}</small>
           </div>
           {message.state === "failed" && <button type="button" className="text-link chat-retry" onClick={() => retry(message)}>{w.retry}</button>}
         </li>;
       })}
     </ol>
     {open?.status === "CLOSED" && <p className="small muted chat-note">{w.closed}</p>}
+    {assistant && <ChatAiNote />}
     {error && <p className="notice error" role="alert">{error}</p>}
     <form className="chat-composer" onSubmit={event => { event.preventDefault(); send(); }}>
       <label className="sr-only" htmlFor={`chat-input-${scope}`}>{w.placeholder}</label>

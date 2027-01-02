@@ -51,6 +51,7 @@ export const adminNav: AdminNavItem[] = [
   { key: "services", group: "content", href: "/admin?section=services", icon: "toolbox", tone: "blue", access: "SERVICES", label: { uz: "Xizmatlar", ru: "Услуги", en: "Services" } },
   { key: "news", group: "content", href: "/admin?section=news", icon: "newspaper", tone: "red", access: "NEWS", label: { uz: "Yangiliklar", ru: "Новости", en: "News" } },
   { key: "content", group: "content", href: "/admin?section=content", icon: "layout", tone: "violet", access: "CONTENT", label: { uz: "Sayt bloklari", ru: "Блоки сайта", en: "Site blocks" } },
+  { key: "ai", group: "content", href: "/admin/ai", icon: "toolbox", tone: "violet", access: "privileged", label: { uz: "AI yordamchilar", ru: "AI-помощники", en: "AI helpers" } },
   { key: "portfolio", group: "content", href: "/admin?section=portfolio", icon: "briefcase", tone: "orange", access: "PORTFOLIO", label: { uz: "Portfolio", ru: "Портфолио", en: "Portfolio" } },
 
   { key: "learning", group: "learning", href: "/admin?section=learning", icon: "book", tone: "violet", access: "CONTENT", label: { uz: "Darslar", ru: "Уроки", en: "Lessons" } },

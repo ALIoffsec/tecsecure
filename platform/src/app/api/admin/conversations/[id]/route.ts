@@ -56,6 +56,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   await prisma.$transaction(async (tx) => {
     await tx.portalMessage.create({ data: { conversationId: id, sender: STAFF_SENDER, body, mediaId } });
     await tx.portalConversation.update({ where: { id }, data: afterMessage(STAFF_SENDER) });
+    // Answered by a person: the helper's prepared reply has done its work.
+    await tx.aiDraft.updateMany({ where: { agent: "CHAT", targetId: id, status: "PENDING" }, data: { status: "SENT", decidedById: actor.id, decidedAt: new Date() } });
     if (conversation.sourceType === "SERVICE_REQUEST") await markFirstResponse(tx, conversation.sourceId);
     if (conversation.customerId) {
       schedulePushFlush();

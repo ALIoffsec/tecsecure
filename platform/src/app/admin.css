@@ -566,3 +566,23 @@ html[data-tma="staff"], html[data-tma="staff"] body { overflow-x: hidden; }
   #app-shell .crm-board-scroll .crm-board { grid-auto-columns: min(82vw, 300px); }
   #app-shell .crm-column { scroll-snap-align: start; }
 }
+/* AI helpers: settings page and the prepared reply in a conversation. */
+#app-shell .admin-ai { display: grid; gap: 16px; }
+#app-shell .admin-ai-modes { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
+#app-shell .admin-ai-modes legend { margin-bottom: 8px; font-weight: 700; }
+#app-shell .admin-ai-modes label { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+#app-shell .admin-ai-modes label.is-active { border-color: var(--accent); }
+#app-shell .admin-ai-modes input { width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; }
+#app-shell .admin-ai-modes span { display: grid; gap: 3px; }
+#app-shell .admin-ai-modes small { color: var(--muted); font-weight: 400; line-height: 1.45; }
+#app-shell .admin-ai-error { color: var(--danger); overflow-wrap: anywhere; }
+#app-shell .admin-ai-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 12px; }
+#app-shell .admin-ai-facts div { padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+#app-shell .admin-ai-facts dt { color: var(--muted); font-size: .82rem; }
+#app-shell .admin-ai-facts dd { margin: 4px 0 0; font-size: 1.35rem; font-weight: 700; }
+#app-shell .admin-ai-drafts { display: grid; gap: 14px; margin: 14px 0 0; padding: 0; list-style: none; }
+#app-shell .admin-ai-drafts > li { padding: 14px; border: 1px solid var(--line); border-radius: 14px; }
+#app-shell .admin-ai-drafts h3 { margin: 0; font-size: 1rem; }
+#app-shell .admin-ai-suggestion { display: grid; justify-items: start; gap: 6px; margin: 12px 0; padding: 12px; border: 1px dashed var(--accent); border-radius: 14px; }
+#app-shell .admin-ai-suggestion p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+#app-shell .admin-ai .form + .small { margin-top: 14px; }

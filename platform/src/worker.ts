@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { MONITORING_INTERVAL_MS, parseMonitoringTarget, runTcpCheck } from "@/lib/monitoring";
 import { nextDeviceStatus } from "@/lib/monitoring-rules";
 import { runCrmRound } from "@/lib/crm-desk";
+import { runContentRound } from "@/lib/ai-content";
 
 const POLL_INTERVAL_MS = 15_000;
 const BATCH_SIZE = 50;
@@ -115,6 +116,15 @@ async function runCrm() {
   }
 }
 
+/** The content helper's step, guarded the same way; it paces itself and does nothing while switched off. */
+async function runContent() {
+  try {
+    await runContentRound();
+  } catch (error) {
+    console.error("AI content round failed", error instanceof Error ? error.message : "UnknownError");
+  }
+}
+
 async function main() {
   console.info("Tecsecure worker started. TCP monitoring runs for opted-in devices; external notification providers are not configured.");
   while (true) {
@@ -124,6 +134,7 @@ async function main() {
       console.error("Worker cycle failed", error);
     }
     await runCrm();
+    await runContent();
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
 }

@@ -21,5 +21,7 @@ export default async function AdminInboxThreadPage({ params }: { params: Promise
   });
   if (!conversation) notFound();
   await prisma.portalConversation.update({ where: { id }, data: { staffReadAt: new Date() } });
-  return <AdminInboxThread conversation={conversation} />;
+  const draft = await prisma.aiDraft.findFirst({ where: { agent: "CHAT", targetId: id, status: "PENDING" }, orderBy: { createdAt: "desc" }, select: { id: true, payload: true } });
+  const prepared = draft ? draft.payload as { reply?: unknown; handoff?: unknown; problem?: unknown } : null;
+  return <AdminInboxThread conversation={conversation} suggestion={typeof prepared?.reply === "string" ? { text: prepared.reply, check: Boolean(prepared.problem), handoff: prepared.handoff === true } : null} />;
 }

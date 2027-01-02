@@ -15,7 +15,7 @@ const legalDocuments: Record<Locale, { privacy: LegalDocumentContent; terms: Leg
   uz: {
     privacy: {
       title: "Maxfiylik siyosati",
-      updated: "Oxirgi yangilanish: 2026-yil 4-aprel",
+      updated: "Oxirgi yangilanish: 2027-yil 2-yanvar",
       notice: "Muhim: Saytda operatorning to‘liq yuridik nomi va STIRi, rasmiy manzili, ma’lumotlar bazasi joylashuvi va aniq saqlash muddatlari ko‘rsatilmagan. Ushbu ma’lumotlar mas’ul shaxs tomonidan tasdiqlanib e’lon qilinmaguncha, siyosatni yakuniy yuridik hujjat deb hisoblamang.",
       sections: [
         {
@@ -60,7 +60,8 @@ const legalDocuments: Record<Locale, { privacy: LegalDocumentContent; terms: Leg
           title: "6. Kimlarga uzatilishi mumkin",
           paragraphs: [
             "Ma’lumotlardan Tecsecure nomidan xizmatni yuritadigan vakolatli xodimlar va texnik xizmat ko‘rsatuvchilar zarur doirada foydalanadi. Hosting, ma’lumotlar bazasi va tarmoq provayderlari saytni ishlatish uchun texnik ma’lumotlarni qayta ishlashi mumkin.",
-            "Siz tanlagan OAuth provayderi bilan autentifikatsiya, Yandex xaritasi va Google Fonts brauzer so‘rovlari, shuningdek administrator Telegram botini yoqqanida murojaat tafsilotlarining xususiy Telegram chatiga yuborilishi uchinchi tomon xizmatlarini jalb qiladi. Tecsecure ma’lumotlarni sotmaydi; qonun talab qilganda yoki huquqni himoya qilish uchun vakolatli idoralarga berilishi mumkin."
+            "Siz tanlagan OAuth provayderi bilan autentifikatsiya, Yandex xaritasi va Google Fonts brauzer so‘rovlari, shuningdek administrator Telegram botini yoqqanida murojaat tafsilotlarining xususiy Telegram chatiga yuborilishi uchinchi tomon xizmatlarini jalb qiladi. Tecsecure ma’lumotlarni sotmaydi; qonun talab qilganda yoki huquqni himoya qilish uchun vakolatli idoralarga berilishi mumkin.",
+            "Chatda AI yordamchi yoqilganda savolingiz matni va suhbatning oxirgi xabarlari javob tayyorlash uchun Google Gemini xizmatiga yuboriladi. Yuborishdan oldin telefon, email va karta raqamlari avtomatik yashiriladi, ism va hisob ma’lumotlari qo‘shilmaydi. Google bu matnlarni o‘z xizmatlarini yaxshilash uchun ishlatishi va ularni xodimlari ko‘rishi mumkin, shuning uchun chatga maxfiy ma’lumot yozmang. AI yozgan javoblar chatda belgilanadi."
           ]
         },
         {
@@ -120,7 +121,7 @@ const legalDocuments: Record<Locale, { privacy: LegalDocumentContent; terms: Leg
   ru: {
     privacy: {
       title: "Политика конфиденциальности",
-      updated: "Обновлено: 4 апреля 2026 г.",
+      updated: "Обновлено: 2 января 2027 г.",
       notice: "Важно: на сайте не указаны полное юридическое наименование и ИНН оператора, зарегистрированный адрес, местонахождение базы данных и точные сроки хранения. До подтверждения и публикации этих сведений ответственным лицом не считайте политику окончательным юридическим документом.",
       sections: [
         { title: "1. Оператор и связь", paragraphs: ["Сайт работает под именем Tecsecure. По вопросам персональных данных напишите на email или используйте другой способ связи на странице «Контакты». Укажите, какие данные и для какой цели вас интересуют; для защиты учетной записи может потребоваться подтверждение личности.", "Полное наименование юридического лица-оператора, ИНН и зарегистрированный адрес пока не опубликованы. Оператор должен подтвердить их и разместить на странице контактов."] },
@@ -130,7 +131,7 @@ const legalDocuments: Record<Locale, { privacy: LegalDocumentContent; terms: Leg
         },
         { title: "4. Цели обработки", paragraphs: ["Данные используются для ответа на обращения, ведения предложений и заказов, предоставления портала и учетной записи, проверки ручных платежей, работы карт, каталога и обучения, обеспечения безопасности и исполнения законных обязанностей. Данные не продаются и не используются для рекламного профилирования."] },
         { title: "5. Cookie и необязательные настройки", paragraphs: ["Необходимая cookie хранит сессию входа и ваш выбор по cookie. При выборе «Только необходимые cookie» язык и тема не сохраняются после завершения сессии. «Сохранять язык и тему» запоминает эти две настройки в необязательной cookie; отозвать выбор можно в любое время через «Настройки cookie» внизу страницы. При удалении cookie применяются настройки по умолчанию."] , cookieSettings: true },
-        { title: "6. Кому могут передаваться данные", paragraphs: ["Уполномоченные сотрудники и поставщики технических услуг, действующие от имени Tecsecure, получают доступ в необходимом объеме. Провайдеры хостинга, базы данных и сети могут обрабатывать технические данные для работы сайта.", "Аутентификация через выбранного OAuth-провайдера, запросы браузера к Yandex Maps и Google Fonts, а также отправка деталей обращения в закрытый чат Telegram администратора при включенном боте задействуют сторонние сервисы. Tecsecure не продает данные; они могут быть переданы компетентным органам в случаях, предусмотренных законом, или для защиты прав."]
+        { title: "6. Кому могут передаваться данные", paragraphs: ["Уполномоченные сотрудники и поставщики технических услуг, действующие от имени Tecsecure, получают доступ в необходимом объеме. Провайдеры хостинга, базы данных и сети могут обрабатывать технические данные для работы сайта.", "Аутентификация через выбранного OAuth-провайдера, запросы браузера к Yandex Maps и Google Fonts, а также отправка деталей обращения в закрытый чат Telegram администратора при включенном боте задействуют сторонние сервисы. Tecsecure не продает данные; они могут быть переданы компетентным органам в случаях, предусмотренных законом, или для защиты прав.", "Когда в чате включён AI-помощник, текст вашего вопроса и последние сообщения диалога отправляются в сервис Google Gemini для подготовки ответа. Перед отправкой номера телефонов, email и номера карт автоматически скрываются, имя и данные аккаунта не добавляются. Google может использовать эти тексты для улучшения своих сервисов, и их могут просматривать его сотрудники, поэтому не пишите в чат конфиденциальные данные. Ответы, написанные AI, помечаются в чате."]
         },
         { title: "7. Международная передача и место хранения", paragraphs: ["В зависимости от провайдеров хостинга, базы данных и интеграций данные могут обрабатываться или передаваться за пределами Узбекистана. Названия текущих production-провайдеров, местонахождение серверов, договоры и основания трансграничной передачи на этой странице не подтверждены. Оператор должен проверить эти сведения, соблюсти действующее право и точно уведомить пользователей."] },
         { title: "8. Хранение, исправление и удаление", paragraphs: ["Данные следует хранить только в течение срока, необходимого для заявленной цели и выполнения законных обязанностей. Конкретные сроки на сайте не опубликованы; оператору необходимо утвердить сроки для заявок, сессий, журналов аудита, финансовых документов, учебных данных и загруженных файлов.", "Удаление учетной записи клиента можно запросить в настройках; существующая функция обезличивает часть заявок и сообщений, но финансовые и аудиторские записи могут сохраняться для расчетов или в силу закона. Это не означает немедленное и безвозвратное удаление всех записей. По гостевой заявке, исправлению или удалению обратитесь через страницу «Контакты»."]
@@ -171,7 +172,7 @@ const legalDocuments: Record<Locale, { privacy: LegalDocumentContent; terms: Leg
   en: {
     privacy: {
       title: "Privacy policy",
-      updated: "Last updated: 4 April 2026",
+      updated: "Last updated: 2 January 2027",
       notice: "Important: The site does not publish the operator’s full legal name and tax ID, registered address, database location, or exact retention periods. Do not treat this policy as a final legal instrument until the responsible operator verifies and publishes those details.",
       sections: [
         { title: "1. Operator and contact", paragraphs: ["The site operates under the Tecsecure name. For a personal-data request, use the email or another contact method on the Contact page. Identify the data and purpose you are asking about; we may ask you to verify your identity to protect an account.", "The operator’s full legal entity name, tax ID, and registered address are not currently published. The operator should verify and publish them on the Contact page."]

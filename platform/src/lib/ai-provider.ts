@@ -1,0 +1,66 @@
+/**
+ * The one place that talks to the language model: Google Gemini through its chat-completions address, which has
+ * a free tier. Another provider means another function with this shape; nothing else in the app knows who answers.
+ */
+const BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
+/** Asked when the chosen model is out of its free quota for the moment or overloaded; each model has its own quota. */
+export const AI_BACKUP_MODEL = "gemini-3.5-flash-lite";
+
+/** key: refused key; model: unknown model; limit: out of quota; failed: anything else. */
+export type AiErrorKind = "no-key" | "key" | "model" | "limit" | "daily-limit" | "failed";
+export class AiError extends Error {
+  constructor(readonly kind: AiErrorKind, readonly detail = "") { super(`AI ${kind}${detail ? `: ${detail}` : ""}`); }
+}
+
+export type AiAnswer = { text: string; model: string; inputTokens: number; outputTokens: number };
+type AskInput = { apiKey: string; model: string; system: string; user: string; schema: Record<string, unknown>; timeoutMs?: number };
+
+const errorText = async (response: Response) => (await response.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+
+function kindOf(status: number, detail: string): AiErrorKind {
+  if (status === 401 || status === 403 || /api key not valid|API_KEY_INVALID/i.test(detail)) return "key";
+  if (status === 404) return "model";
+  if (status === 429) return "limit";
+  return "failed";
+}
+
+async function post(apiKey: string, body: unknown, timeoutMs: number): Promise<Response> {
+  try {
+    return await fetch(`${BASE}/chat/completions`, {
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(timeoutMs),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` }, body: JSON.stringify(body)
+    });
+  } catch (error) {
+    throw new AiError("failed", error instanceof Error ? error.name : "network");
+  }
+}
+
+export async function askGemini({ apiKey, model, system, user, schema, timeoutMs = 45_000 }: AskInput): Promise<AiAnswer> {
+  const plain = { model, messages: [{ role: "system", content: system }, { role: "user", content: user }] };
+  const shaped = { ...plain, reasoning_effort: "low", response_format: { type: "json_schema", json_schema: { name: "answer", schema } } };
+  let response = await post(apiKey, shaped, timeoutMs);
+  if (response.status === 400) {
+    const detail = await errorText(response);
+    if (kindOf(400, detail) === "key") throw new AiError("key", detail);
+    // A model that does not take the extra settings still answers in JSON when the prompt asks for it.
+    response = await post(apiKey, plain, timeoutMs);
+  }
+  if (!response.ok) {
+    const detail = `${response.status} ${await errorText(response)}`;
+    throw new AiError(kindOf(response.status, detail), detail);
+  }
+  const data = await response.json().catch(() => null) as { choices?: { message?: { content?: unknown } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } } | null;
+  const text = data?.choices?.[0]?.message?.content;
+  if (typeof text !== "string" || !text.trim()) throw new AiError("failed", "empty answer");
+  return { text, model, inputTokens: data?.usage?.prompt_tokens ?? 0, outputTokens: data?.usage?.completion_tokens ?? 0 };
+}
+
+/** Text models this key may use, newest names first. */
+export async function listGeminiModels(apiKey: string): Promise<string[]> {
+  const response = await fetch(`${BASE}/models`, { cache: "no-store", signal: AbortSignal.timeout(15_000), headers: { Authorization: `Bearer ${apiKey}` } }).catch(() => null);
+  if (!response) throw new AiError("failed", "network");
+  if (!response.ok) { const detail = `${response.status} ${await errorText(response)}`; throw new AiError(kindOf(response.status, detail), detail); }
+  const data = await response.json().catch(() => null) as { data?: { id?: unknown }[] } | null;
+  return (data?.data ?? []).map(item => typeof item.id === "string" ? item.id.replace(/^models\//, "") : "")
+    .filter(id => /^gem(ini|ma)-/.test(id) && !/(image|tts|audio|live|embedding|vision|transcribe|robotics|computer)/.test(id)).sort().reverse();
+}

@@ -5,7 +5,7 @@ import { getPublishedLearningDocuments } from "@/lib/learning-content";
 import { serviceJourneys } from "@/lib/service-journeys";
 import { searchPages } from "@/lib/search-pages";
 import type { Locale } from "@/lib/messages";
-import { completionsFor, prepareSearchDocument, scoreSearchDocument, searchTokens, type PreparedSearchDocument } from "@/lib/search-text";
+import { completionsFor, prepareSearchDocument, rankForSentence, scoreSearchDocument, searchTokens, type PreparedSearchDocument } from "@/lib/search-text";
 
 export const searchGroups = ["product", "service", "learning", "news", "page"] as const;
 export type SearchGroup = (typeof searchGroups)[number];
@@ -110,6 +110,12 @@ export async function searchCatalog(rawQuery: string, locale: Locale, options: {
     .map(group => ({ group, items: ranked.filter(result => result.entry.item.group === group).slice(0, perGroup).map(result => result.entry.item) }))
     .filter(group => group.items.length > 0);
   return { query, total: ranked.length, groups, completions: completionsFor(query, ranked.slice(0, 20).map(result => result.entry.item.title)) };
+}
+
+/** The titles and ids closest to a whole sentence, such as a customer's question; best first. */
+export async function searchSentence(sentence: string, locale: Locale, limit: number): Promise<string[]> {
+  const index = (await getIndex(locale)).filter(entry => entry.item.group === "product");
+  return rankForSentence(sentence, index.map(entry => ({ id: entry.item.id.replace("product:", ""), doc: entry.doc })), limit);
 }
 
 /** The same matching for the shop's own list, so a typo finds a product there too. */

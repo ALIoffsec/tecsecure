@@ -2,7 +2,8 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { rateLimit, tooManyAttempts } from "@/lib/rate-limit";
-import { CUSTOMER_SENDER, MESSAGE_MAX, afterMessage } from "@/lib/conversations";
+import { scheduleChatAgent } from "@/lib/ai-chat";
+import { AI_SENDER, CUSTOMER_SENDER, MESSAGE_MAX, afterMessage } from "@/lib/conversations";
 import { escapeTelegramHtml, notifyTelegramAdmins } from "@/lib/telegram";
 
 export const runtime = "nodejs";
@@ -25,6 +26,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     prisma.portalConversation.update({ where: { id }, data: afterMessage(CUSTOMER_SENDER) })
   ]);
   await notifyTelegramAdmins(`<b>💬 Mijoz yozdi</b> · <code>${escapeTelegramHtml(conversation.reference)}</code>\n${escapeTelegramHtml(user.name)}\n\n${escapeTelegramHtml(parsed.data.message)}\n\nJavob: <code>/reply ${escapeTelegramHtml(conversation.reference)} matn</code>`, conversation.reference);
+  scheduleChatAgent(id);
   return Response.json({ ok: true }, { status: 201 });
 }
 
@@ -42,7 +44,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     orderBy: { createdAt: "asc" }, take: 100,
     select: { id: true, sender: true, body: true, mediaId: true, createdAt: true }
   });
-  return Response.json({ status: conversation.status, messages: messages.map(message => ({ id: message.id, fromStaff: message.sender !== CUSTOMER_SENDER, body: message.body, mediaId: message.mediaId, createdAt: message.createdAt })) }, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json({ status: conversation.status, messages: messages.map(message => ({ id: message.id, fromStaff: message.sender !== CUSTOMER_SENDER, ai: message.sender === AI_SENDER, body: message.body, mediaId: message.mediaId, createdAt: message.createdAt })) }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 /** The customer opened their messages: staff replies so far count as read. */

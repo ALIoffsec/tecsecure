@@ -10,6 +10,25 @@ export const chatStartWords = {
   en: { hello: "Hello! How can we help?", questions: ["Camera installation price", "Where is my order?", "Help choosing a product"] }
 } as const;
 
+const aiWords = {
+  uz: { badge: "AI yordamchi", note: "Bu yerda AI yordamchi ham bor. Unga savolingiz matni ko‘rinadi, maxfiy ma’lumot yozmang.", more: "Batafsil" },
+  ru: { badge: "AI-помощник", note: "Здесь помогает и AI. Ему виден текст вашего вопроса, не пишите конфиденциальные данные.", more: "Подробнее" },
+  en: { badge: "AI helper", note: "An AI helper works here too. It sees the text of your question, so do not write confidential details.", more: "Details" }
+} as const;
+export const aiBadge = (locale: keyof typeof aiWords) => aiWords[locale].badge;
+
+/** Told before the first message, for as long as the helper is on. */
+export function ChatAiNote() {
+  const { locale } = useSitePreferences();
+  return <p className="small muted chat-note">{aiWords[locale].note} <a className="text-link" href="/privacy">{aiWords[locale].more}</a></p>;
+}
+
+const OWN_LINK = /(https:\/\/(?:www\.)?tecsecure\.uz\/[^\s<>"]+)/;
+/** A message as plain text; only links to this site's own pages can be pressed. */
+export function ChatText({ body }: { body: string }) {
+  return <p>{body.split(OWN_LINK).map((part, index) => index % 2 ? <a key={index} className="text-link" href={part}>{part.replace(/^https:\/\/(www\.)?/, "")}</a> : part)}</p>;
+}
+
 /** An empty chat: a greeting bubble and three ready questions. A question fills the box; it is not sent by itself. */
 export function ChatGreeting({ onPick }: { onPick: (text: string) => void }) {
   const { locale } = useSitePreferences();

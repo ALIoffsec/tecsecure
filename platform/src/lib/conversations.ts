@@ -4,6 +4,8 @@
  */
 export const CUSTOMER_SENDER = "CUSTOMER";
 export const STAFF_SENDER = "ADMIN";
+/** An answer the AI helper sent by itself. Staff still see the customer's message as unread. */
+export const AI_SENDER = "AI";
 export const MESSAGE_MAX = 3000;
 
 type Message = { sender: string; createdAt: Date | string };
@@ -25,6 +27,7 @@ export function unreadForStaff(messages: Message[], staffReadAt: Date | string |
  * and a customer writing into a closed conversation opens it again.
  */
 export function afterMessage(sender: string, now = new Date()): { lastMessageAt: Date; status?: "OPEN"; customerReadAt?: Date; staffReadAt?: Date } {
+  if (sender === AI_SENDER) return { lastMessageAt: now };
   return sender === CUSTOMER_SENDER
     ? { lastMessageAt: now, status: "OPEN", customerReadAt: now }
     : { lastMessageAt: now, staffReadAt: now };

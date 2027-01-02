@@ -159,6 +159,7 @@ async function handleAdminReply(update: TelegramUpdateBody, reference: string, b
       data: { conversationId: conversation.id, sender: "ADMIN", body }
     });
     await tx.portalConversation.update({ where: { id: conversation.id }, data: afterMessage("ADMIN") });
+    await tx.aiDraft.updateMany({ where: { agent: "CHAT", targetId: conversation.id, status: "PENDING" }, data: { status: "SENT", decidedAt: new Date() } });
     if (conversation.sourceType === "SERVICE_REQUEST") await markFirstResponse(tx, conversation.sourceId);
     if (conversation.sourceType === "PRODUCT_QUESTION") {
       await tx.productQuestion.updateMany({

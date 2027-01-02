@@ -8,7 +8,8 @@ import { normalizePhone } from "@/lib/phone";
 import { siteOrigin } from "@/lib/site-origin";
 import { escapeTelegramHtml, notifyTelegramAdmins } from "@/lib/telegram";
 import { schedulePushFlush } from "@/lib/push-server";
-import { CUSTOMER_SENDER, MESSAGE_MAX, afterMessage, unreadForCustomer } from "@/lib/conversations";
+import { chatHelperOn, scheduleChatAgent } from "@/lib/ai-chat";
+import { AI_SENDER, CUSTOMER_SENDER, MESSAGE_MAX, afterMessage, unreadForCustomer } from "@/lib/conversations";
 import { GUEST_LIMITS, GUEST_NAME, guestCookie, guestKeyFrom, hashGuestKey, newGuestKey, sameSiteWrite } from "@/lib/guest-chat";
 
 export const runtime = "nodejs";
@@ -42,10 +43,10 @@ async function signedIn() {
  * `?scope=count` only the number of unread staff replies.
  */
 export async function GET(request: Request) {
-  if (!guestKeyFrom(request.headers.get("cookie"))) return json({ conversation: null, unread: 0 });
+  if (!guestKeyFrom(request.headers.get("cookie"))) return json({ conversation: null, unread: 0, assistant: await chatHelperOn() });
   const query = new URL(request.url).searchParams;
   const conversation = await ownConversation(request, query.get("id") ?? undefined);
-  if (!conversation) return query.get("id") ? json({ error: "Suhbat topilmadi." }, 404) : json({ conversation: null, unread: 0 });
+  if (!conversation) return query.get("id") ? json({ error: "Suhbat topilmadi." }, 404) : json({ conversation: null, unread: 0, assistant: await chatHelperOn() });
   const afterRaw = query.get("after");
   const after = afterRaw && !Number.isNaN(Date.parse(afterRaw)) ? new Date(afterRaw) : null;
   const messages = await prisma.portalMessage.findMany({
@@ -58,9 +59,10 @@ export async function GET(request: Request) {
   if (query.get("scope") === "count") return json({ unread });
   return json({
     unread,
+    ...(after ? {} : { assistant: await chatHelperOn() }),
     conversation: {
       id: conversation.id, status: conversation.status, hasPhone: Boolean(conversation.customerPhone),
-      messages: messages.map(message => ({ id: message.id, fromStaff: message.sender !== CUSTOMER_SENDER, body: message.body, mediaId: message.mediaId, createdAt: message.createdAt }))
+      messages: messages.map(message => ({ id: message.id, fromStaff: message.sender !== CUSTOMER_SENDER, ai: message.sender === AI_SENDER, body: message.body, mediaId: message.mediaId, createdAt: message.createdAt }))
     }
   });
 }
@@ -88,6 +90,7 @@ export async function POST(request: Request) {
       return created;
     });
     await notifyTelegramAdmins(`<b>💬 Mehmon yozdi</b> · <code>${escapeTelegramHtml(existing.reference)}</code>${existing.customerPhone ? `\nTelefon (tasdiqlanmagan): ${escapeTelegramHtml(existing.customerPhone)}` : ""}\n\n${escapeTelegramHtml(body)}\n\nJavob: <code>/reply ${escapeTelegramHtml(existing.reference)} matn</code>`, existing.reference);
+    scheduleChatAgent(existing.id);
     return json({ id: existing.id, message: { id: message.id, createdAt: message.createdAt } }, 201);
   }
 
@@ -119,6 +122,7 @@ export async function POST(request: Request) {
     "",
     `Javob: <code>/reply ${escapeTelegramHtml(reference)} matn</code>`
   ].join("\n"), reference);
+  scheduleChatAgent(created.id);
   return json({ id: created.id, message: created.messages[0] }, 201, { "Set-Cookie": guestCookie(key, secure()) });
 }
 

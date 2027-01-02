@@ -26,6 +26,8 @@ export type OAuthCredentials = {
 export type YandexMapsCredentials = { apiKey: string };
 /** Eskiz (notify.eskiz.uz) account that sends sign-in and reset codes by SMS. */
 export type SmsCredentials = { eskizEmail: string; eskizPassword: string; eskizFrom: string };
+/** The language model behind the AI helpers (Google Gemini). */
+export type AiCredentials = { apiKey: string };
 /** Telegram Gateway (gatewayapi.telegram.org): sends verification codes into Telegram by phone number. */
 export type GatewayCredentials = { token: string };
 /** The mailbox that sends codes and notices: Gmail by default (smtp.gmail.com with an app password). */
@@ -66,8 +68,10 @@ const mailSchema = z.object({
 const webPushSchema = z.object({ publicKey: z.string().min(1).max(200), privateKey: z.string().min(1).max(200) }).strict();
 
 const gatewaySchema = z.object({ token: z.string().max(1024) }).strict();
+const aiSchema = z.object({ apiKey: z.string().max(512) }).strict();
 
 const credentialStorageKeys = {
+  ai: "integration:ai",
   gateway: "integration:telegram-gateway",
   mail: "integration:mail",
   telegram: "integration:telegram",
@@ -226,6 +230,10 @@ export async function getGatewayCredentials(): Promise<GatewayCredentials> {
   return readStoredConfig(credentialStorageKeys.gateway, gatewaySchema, { token: process.env.TELEGRAM_GATEWAY_TOKEN ?? "" });
 }
 
+export async function getAiCredentials(): Promise<AiCredentials> {
+  return readStoredConfig(credentialStorageKeys.ai, aiSchema, { apiKey: process.env.GEMINI_API_KEY ?? "" });
+}
+
 export type IntegrationStatus = {
   gateway: { configured: boolean };
   mail: { address: string; host: string; port: number; senderName: string; hasPassword: boolean; configured: boolean };
@@ -299,6 +307,7 @@ export async function getIntegrationStatus(): Promise<IntegrationStatus> {
 }
 
 export type IntegrationCredentialUpdates = {
+  ai?: AiCredentials;
   gateway?: GatewayCredentials;
   mail?: MailCredentials;
   sms?: SmsCredentials;
@@ -312,6 +321,10 @@ export async function saveIntegrationCredentials(
   actorId: string
 ): Promise<void> {
   const records: { key: string; value: string }[] = [];
+  if (updates.ai) {
+    const key = credentialStorageKeys.ai;
+    records.push({ key, value: encryptIntegrationCredential(JSON.stringify(aiSchema.parse(updates.ai)), key, getMasterSecret()) });
+  }
   if (updates.gateway) {
     const key = credentialStorageKeys.gateway;
     records.push({ key, value: encryptIntegrationCredential(JSON.stringify(gatewaySchema.parse(updates.gateway)), key, getMasterSecret()) });

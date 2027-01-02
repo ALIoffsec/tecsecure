@@ -1460,3 +1460,36 @@ model PromoRedemption {
   @@index([userId, releasedAt])
   @@index([phone, releasedAt])
 }
+
+/// One call to the language model, for the daily limit and the admin's log. Never holds what was said.
+model AiRun {
+  id           String   @id @default(cuid())
+  /// CHAT, CONTENT or TEST.
+  agent        String
+  /// OK or ERROR.
+  status       String
+  model        String
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  durationMs   Int      @default(0)
+  error        String?
+  createdAt    DateTime @default(now())
+
+  @@index([agent, createdAt])
+}
+
+/// What an AI helper prepared: a chat reply (targetId = conversation) or product texts (targetId = product).
+model AiDraft {
+  id          String    @id @default(cuid())
+  agent       String
+  targetId    String
+  /// PENDING waits for staff; SENT, HANDOFF, APPLIED, REJECTED, NONE and STALE are finished.
+  status      String    @default("PENDING")
+  payload     Json
+  decidedById String?
+  decidedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([agent, status, createdAt])
+  @@index([agent, targetId])
+}

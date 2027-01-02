@@ -91,6 +91,34 @@ export function scoreSearchDocument(query: string[], doc: PreparedSearchDocument
   return total;
 }
 
+/** The same word with another ending: "kamera" and "kameralar", "kameru"; codes and short words only when equal. */
+function sameStem(a: string, b: string): boolean {
+  if (a === b) return true;
+  let shared = 0;
+  while (shared < a.length && shared < b.length && a[shared] === b[shared]) shared++;
+  return shared >= 4 && shared >= Math.min(a.length, b.length) - 1;
+}
+
+/**
+ * Documents closest to a whole sentence. Unlike a search box, most words of a sentence match nothing, so each
+ * word counts alone, and a word found in few documents counts more than one found everywhere.
+ */
+export function rankForSentence(sentence: string, docs: { id: string; doc: PreparedSearchDocument }[], limit: number): string[] {
+  const words = [...new Set(searchTokens(sentence))].filter(word => word.length >= 3 || /\d/.test(word)).slice(0, 40);
+  const scores = new Map<string, number>();
+  for (const word of words) {
+    const hits: { id: string; weight: number }[] = [];
+    for (const { id, doc } of docs) {
+      const weight = doc.title.some(item => sameStem(word, item)) ? 3 : doc.keywords.some(item => sameStem(word, item)) ? 1.5 : 0;
+      if (weight) hits.push({ id, weight });
+    }
+    if (!hits.length) continue;
+    const rarity = Math.log(1 + docs.length / hits.length);
+    for (const hit of hits) scores.set(hit.id, (scores.get(hit.id) ?? 0) + hit.weight * rarity);
+  }
+  return [...scores].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([id]) => id);
+}
+
 /**
  * Whole phrases to offer while someone is still typing: from the word they are on, up to three words
  * of a matching title, kept after whatever they have already finished typing.

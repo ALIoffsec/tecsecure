@@ -4,7 +4,8 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { escapeTelegramHtml, notifyTelegramAdmins } from "@/lib/telegram";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
-import { unreadForCustomer } from "@/lib/conversations";
+import { chatHelperOn, scheduleChatAgent } from "@/lib/ai-chat";
+import { AI_SENDER, unreadForCustomer } from "@/lib/conversations";
 import { schedulePushFlush } from "@/lib/push-server";
 import { claimable, clearGuestCookie, guestKeyFrom, hashGuestKey } from "@/lib/guest-chat";
 import { siteOrigin } from "@/lib/site-origin";
@@ -66,11 +67,11 @@ export async function GET(request: Request) {
   const unread = rows.reduce((sum, row) => sum + unreadForCustomer(row.messages, row.customerReadAt), 0);
   if (countOnly) return Response.json({ guest: false, unread }, { headers });
   return Response.json({
-    guest: false, unread,
+    guest: false, unread, assistant: await chatHelperOn(),
     conversations: rows.map(row => ({
       id: row.id, reference: row.reference, subject: row.subject, status: row.status, lastMessageAt: row.lastMessageAt,
       unread: unreadForCustomer(row.messages, row.customerReadAt),
-      messages: [...row.messages].reverse().map(message => ({ id: message.id, fromStaff: message.sender !== "CUSTOMER", body: message.body, mediaId: message.mediaId, createdAt: message.createdAt }))
+      messages: [...row.messages].reverse().map(message => ({ id: message.id, fromStaff: message.sender !== "CUSTOMER", ai: message.sender === AI_SENDER, body: message.body, mediaId: message.mediaId, createdAt: message.createdAt }))
     }))
   }, { headers });
 }
@@ -139,6 +140,7 @@ export async function POST(request: Request) {
       `Javob: <code>/reply ${escapeTelegramHtml(conversation.reference)} matn</code>`
     ].join("\n"), conversation.reference);
 
+    scheduleChatAgent(conversation.id);
     return Response.json({ reference: conversation.reference, telegramSent }, { status: 201 });
   } catch (error) {
     console.error("Customer portal message submission failed", error);

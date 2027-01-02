@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSitePreferences } from "./site-preferences";
 import { UiIcon } from "./ui-icon";
-import { ChatGreeting, useChatPoll } from "./chat-parts";
+import { ChatAiNote, ChatGreeting, ChatText, aiBadge, useChatPoll } from "./chat-parts";
 import { formatTime } from "@/lib/format";
 import { translateMessage } from "@/lib/server-messages";
 import { MESSAGE_MAX } from "@/lib/conversations";
@@ -15,7 +15,7 @@ const words = {
   en: { placeholder: "Write a message", send: "Send", sending: "sending…", failed: "Not sent", retry: "Send again", loading: "Loading…", you: "You", staff: "Tecsecure", staffRole: "Staff", phoneAsk: "If you would also like the answer by phone, leave your number.", phoneLabel: "Phone number", save: "Save", saved: "Number saved.", badPhone: "Enter the full number with +998." }
 } as const;
 
-type Message = { id: string; fromStaff: boolean; body: string; mediaId?: string | null; createdAt: string; state?: "sending" | "failed" };
+type Message = { id: string; fromStaff: boolean; ai?: boolean; body: string; mediaId?: string | null; createdAt: string; state?: "sending" | "failed" };
 type Conversation = { id: string; status: string; hasPhone: boolean; messages: Message[] };
 
 const enterSends = () => typeof window !== "undefined" && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches === true;
@@ -32,6 +32,7 @@ export function GuestChatView({ onUnread }: { onUnread?: (count: number) => void
   const [pending, setPending] = useState<Message[]>([]);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const [assistant, setAssistant] = useState(false);
   const [phone, setPhone] = useState("");
   const [phoneNote, setPhoneNote] = useState("");
   const thread = useRef<HTMLOListElement>(null);
@@ -55,8 +56,9 @@ export function GuestChatView({ onUnread }: { onUnread?: (count: number) => void
 
   useEffect(() => {
     let live = true;
-    void fetch("/api/chat/guest", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((data: { conversation: Conversation | null; unread: number } | null) => {
+    void fetch("/api/chat/guest", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then((data: { conversation: Conversation | null; unread: number; assistant?: boolean } | null) => {
       if (!live) return;
+      setAssistant(data?.assistant === true);
       setConversation(data?.conversation ?? null);
       if (data?.conversation) {
         conversationId.current = data.conversation.id;
@@ -146,9 +148,9 @@ export function GuestChatView({ onUnread }: { onUnread?: (count: number) => void
       {shown.map(message => <li key={message.id} className="chat-item">
         <div className={`chat-bubble ${message.fromStaff ? "from-staff" : "from-me"}${message.state === "failed" ? " is-failed" : ""}`}>
           <span className="sr-only">{message.fromStaff ? w.staff : w.you}: </span>
-          <p>{message.body}</p>
+          {message.fromStaff ? <ChatText body={message.body} /> : <p>{message.body}</p>}
           {message.mediaId && <a className="chat-photo" href={`/api/media/${message.mediaId}`} target="_blank" rel="noreferrer"><img src={`/api/media/${message.mediaId}?w=640`} alt="" loading="lazy" /></a>}
-          <small>{message.state === "sending" ? w.sending : message.state === "failed" ? w.failed : message.fromStaff ? `${formatTime(message.createdAt)} · ${w.staffRole}` : formatTime(message.createdAt)}</small>
+          <small>{message.state === "sending" ? w.sending : message.state === "failed" ? w.failed : message.fromStaff ? `${formatTime(message.createdAt)} · ${message.ai ? aiBadge(locale) : w.staffRole}` : formatTime(message.createdAt)}</small>
         </div>
         {message.state === "failed" && <button type="button" className="text-link chat-retry" onClick={() => { setPending(list => list.map(item => item.id === message.id ? { ...item, state: "sending" } : item)); void deliver(message.body, message.id); }}>{w.retry}</button>}
       </li>)}
@@ -164,6 +166,7 @@ export function GuestChatView({ onUnread }: { onUnread?: (count: number) => void
         </form>}
       </li>}
     </ol>
+    {assistant && <ChatAiNote />}
     {error && <p className="notice error" role="alert">{error}</p>}
     <form className="chat-composer" onSubmit={event => { event.preventDefault(); send(); }}>
       <label className="sr-only" htmlFor="guest-chat-input">{w.placeholder}</label>

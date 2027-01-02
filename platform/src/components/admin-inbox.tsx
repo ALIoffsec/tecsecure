@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useSitePreferences } from "./site-preferences";
 import { ToastMessage } from "./toast-provider";
 import { formatDateTime } from "@/lib/format";
-import { MESSAGE_MAX } from "@/lib/conversations";
+import { AI_SENDER, MESSAGE_MAX } from "@/lib/conversations";
 import { MediaUploader } from "./media-uploader";
 import { AssignControl, QuickReplies, ReplyTemplatesEditor } from "./staff-work-tools";
 import { translateMessage } from "@/lib/server-messages";
@@ -15,6 +15,12 @@ const words = {
   uz: { title: "Xabarlar qutisi", back: "Boshqaruv paneli", inbox: "Xabarlar qutisi", open: "Ochiq", closed: "Yopilgan", all: "Hammasi", empty: "Suhbat yo‘q.", unread: (n: number) => `${n} ta yangi`, customer: "Mijoz", staff: "Xodim", reply: "Javob", send: "Yuborish", sending: "Yuborilmoqda…", close: "Suhbatni yopish", reopen: "Qayta ochish", failed: "Yuborilmadi.", filters: "Suhbatlarni saralash" },
   ru: { title: "Входящие", back: "Панель управления", inbox: "Входящие", open: "Открытые", closed: "Закрытые", all: "Все", empty: "Диалогов нет.", unread: (n: number) => `новых: ${n}`, customer: "Клиент", staff: "Сотрудник", reply: "Ответ", send: "Отправить", sending: "Отправляется…", close: "Закрыть диалог", reopen: "Открыть снова", failed: "Не отправлено.", filters: "Фильтр диалогов" },
   en: { title: "Inbox", back: "Admin panel", inbox: "Inbox", open: "Open", closed: "Closed", all: "All", empty: "No conversations.", unread: (n: number) => `${n} new`, customer: "Customer", staff: "Staff", reply: "Reply", send: "Send", sending: "Sending…", close: "Close conversation", reopen: "Reopen", failed: "Not sent.", filters: "Filter conversations" }
+} as const;
+
+const aiWords = {
+  uz: { sender: "AI yordamchi", title: "AI tayyorlagan javob", use: "Javobga qo‘yish", check: "Narx, va’da yoki havolani tekshirib yuboring.", handoff: "AI bu savolga xodim javob bersin deb hisobladi." },
+  ru: { sender: "AI-помощник", title: "Ответ, подготовленный AI", use: "Вставить в ответ", check: "Проверьте цену, обещание или ссылку перед отправкой.", handoff: "AI считает, что на этот вопрос должен ответить сотрудник." },
+  en: { sender: "AI helper", title: "Reply prepared by AI", use: "Use as reply", check: "Check the price, promise or link before sending.", handoff: "AI thinks a person should answer this." }
 } as const;
 
 const mine = { uz: "Menga", ru: "Мои", en: "Mine" } as const;
@@ -48,7 +54,7 @@ type Thread = {
 };
 
 /** One conversation: messages as plain text (never HTML), a reply box, and close/reopen. */
-export function AdminInboxThread({ conversation }: { conversation: Thread }) {
+export function AdminInboxThread({ conversation, suggestion = null }: { conversation: Thread; suggestion?: { text: string; check: boolean; handoff: boolean } | null }) {
   const { locale } = useSitePreferences();
   const w = words[locale];
   const router = useRouter();
@@ -73,11 +79,18 @@ export function AdminInboxThread({ conversation }: { conversation: Thread }) {
     <ToastMessage message={error} variant="error" />
     <section className="panel-card">
       <ol className="admin-thread">{conversation.messages.map(item => <li key={item.id} className={item.sender === "CUSTOMER" ? "is-customer" : "is-staff"}>
-        <small className="muted">{item.sender === "CUSTOMER" ? w.customer : w.staff} · {formatDateTime(item.createdAt)}</small>
+        <small className="muted">{item.sender === "CUSTOMER" ? w.customer : item.sender === AI_SENDER ? aiWords[locale].sender : w.staff} · {formatDateTime(item.createdAt)}</small>
         <p>{item.body}</p>
         {item.mediaId && <a href={`/api/media/${item.mediaId}`} target="_blank" rel="noreferrer"><img className="admin-thread-photo" src={`/api/media/${item.mediaId}?w=480`} alt="" loading="lazy" /></a>}
       </li>)}</ol>
       <AssignControl kind="conversation" id={conversation.id} assigneeId={conversation.assigneeId ?? null} />
+      {suggestion && <div className="admin-ai-suggestion">
+        <strong>{aiWords[locale].title}</strong>
+        <p>{suggestion.text}</p>
+        {suggestion.check && <small className="admin-ai-error">{aiWords[locale].check}</small>}
+        {suggestion.handoff && <small className="muted">{aiWords[locale].handoff}</small>}
+        <button type="button" className="button secondary small" onClick={() => setMessage(suggestion.text.slice(0, MESSAGE_MAX))}>{aiWords[locale].use}</button>
+      </div>}
       <QuickReplies onPick={text => setMessage(current => current ? `${current}
 ${text}` : text)} />
       <form className="form" onSubmit={async event => { event.preventDefault(); if (await post({ message: message.trim(), mediaId: media[media.length - 1] ?? null })) { setMessage(""); setMedia([]); } }}>
