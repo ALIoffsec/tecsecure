@@ -13,11 +13,16 @@ export const AI_KNOWLEDGE_KEY = "ai:knowledge";
 export const AI_KNOWLEDGE_MAX = 6000;
 
 export const AI_DEFAULT_MODEL = "gemini-3.8-flash";
+/** Answers in a second or two; a waiting customer needs that more than longer thought. */
+export const AI_CHAT_MODEL = "gemini-3.5-flash-lite";
+const modelName = z.string().trim().regex(/^[a-z0-9][a-z0-9.\-]{2,60}$/);
 
 export const aiSettingsSchema = z.object({
   chat: z.enum(AI_CHAT_MODES).default("OFF"),
   content: z.boolean().default(false),
-  model: z.string().trim().regex(/^[a-z0-9][a-z0-9.\-]{2,60}$/).default(AI_DEFAULT_MODEL),
+  /** For product texts. */
+  model: modelName.default(AI_DEFAULT_MODEL),
+  chatModel: modelName.default(AI_CHAT_MODEL),
   /** Model calls a day, so the free quota (or a paid one) is never used up by surprise. */
   chatPerDay: z.number().int().min(1).max(5000).default(150),
   contentPerDay: z.number().int().min(1).max(2000).default(40)
@@ -63,7 +68,7 @@ export function unknownNumbers(text: string, sources: string[]): string[] {
 /** Picture sizes are everyday words about cameras, not facts about our goods. */
 const COMMON_NUMBERS = ["1080", "1440", "2160"];
 /** A promise goes out only when the facts speak of the same thing. */
-const PROMISES = [/chegirma|skidka|скидк|discount/i, /bepul|tekin|бесплатн|for free|free of charge/i, /kafolat beraman|kafolatlayman|гарантирую|i guarantee/i];
+const PROMISES = [/chegirma|skidka|скидк|discount/i, /bepul|tekin|бесплатн|for free|free of charge/i, /omborda (bor|mavjud)|есть на складе|в наличии|in stock/i, /kafolat beraman|kafolatlayman|гарантирую|i guarantee/i];
 
 const MONEY = /(\d[\d\s\u00a0.,]*)\s*(mln|million|ming|mingta|тыс|млн|thousand|so[‘’ʻ'`]?m|сум|uzs|usd|dollar|доллар|\$|%|foiz|процент)/gi;
 

@@ -18,6 +18,9 @@ export async function rateLimit(
     where: { key },
     create: { key, count: 0, resetAt },
     update: {}
+  }).catch((error: unknown) => {
+    // Two first requests at once: the other one has just created the row, which is all this step wants.
+    if ((error as { code?: unknown } | null)?.code !== "P2002") throw error;
   });
   const reset = await prisma.authRateLimit.updateMany({
     where: { key, resetAt: { lte: now } },

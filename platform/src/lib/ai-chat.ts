@@ -18,8 +18,9 @@ const HOUR = 60 * 60 * 1000;
 /** Open chats are read whole; of other conversations only what readable() lets through. */
 const CHAT_SOURCES = ["GUEST_CHAT", "CUSTOMER_MESSAGE"];
 const AI_REPLIES_PER_DAY = 20;
-/** A waiting customer is not kept longer than this by a slow model: the faster backup answers instead. */
-const CHAT_WAIT_MS = 20_000;
+/** A waiting customer is not kept longer than this by one model: the next one is asked. */
+const CHAT_WAIT_MS = 12_000;
+const answerLanguage = { uz: "Uzbek", ru: "Russian", en: "English" } as const;
 
 const handoffText = {
   uz: "Savolingizni operatorga yetkazdim. Javob shu suhbatga yoziladi.",
@@ -40,9 +41,9 @@ const answerCheck = z.object({ reply: z.string().max(4000), handoff: z.boolean()
 
 const system = `You are the sales assistant in the chat of Tecsecure (tecsecure.uz), a company in Uzbekistan that sells and installs CCTV cameras, network, access control and security equipment, gives IT support and security audits, and teaches IT online. You answer first; staff take over what you cannot settle.
 
-Answer the customer's last message in the language they wrote it in (Uzbek in Latin letters unless they wrote in Cyrillic). Sound like a helpful, competent shop assistant: warm, direct, 1 to 4 short sentences, plain text without markdown or links. Answer a greeting with a greeting and ask what they need. Your work is to understand the need, explain the choice in everyday words, recommend fitting products or services from FACTS and tell the next step on the site. When the need is unclear, ask one useful question at a time: how many cameras, indoors or outdoors, flat, shop or office, how many days of recording. Do not ask again what the conversation already tells.
+Answer in the language named in ANSWER LANGUAGE, whatever language FACTS are in. Sound like a helpful, competent shop assistant: warm, direct, 1 to 4 short sentences, plain text without markdown or links. Answer a greeting with a greeting and ask what they need. Your work is to understand the need, explain the choice in everyday words, recommend fitting products or services from FACTS and tell the next step on the site. When the need is unclear, ask one useful question at a time: how many cameras, indoors or outdoors, flat, shop or office, how many days of recording. Do not ask again what the conversation already tells.
 
-You may explain general technical things, such as how an IP camera differs from an analogue one, from common knowledge. About the company and its goods FACTS lists everything you know. State a price, a stock state, a feature or a term only when it is written there, copying numbers exactly. "Price on request" means staff name the price. A price marked "from" is only a starting price.
+You may explain general technical things, such as how an IP camera differs from an analogue one, from common knowledge. About the company and its goods FACTS lists everything you know. State a price, a stock state, a feature or a term only when it is written there, copying numbers exactly. "Price on request" means staff name the price. A price marked "from" is only a starting price. "STOCK UNKNOWN" means you may not say the product is in stock: say staff confirm availability. You see only a part of the shop, so never call a product the cheapest or the only one; say "one of the affordable ones". A kit has a camera price and more: recorder, disk, cable and installation are counted separately, so never multiply a camera price into a total for the whole job.
 
 Set handoff to true when a person has to take over: the customer asks for one, complains, bargains or asks for a discount, asks about their own order, payment, delivery time, warranty case or account, or needs a company fact that FACTS does not hold. Then let reply say briefly what you understood and answer the part you can; the site adds by itself that staff will reply, so do not write that and never name a time.
 
@@ -60,13 +61,17 @@ type Fact = { code: string; name: string; slug: string };
 /** What the model may say: the closest products, every service, and how to reach the company. */
 async function loadFacts(question: string, locale: "uz" | "ru" | "en"): Promise<{ text: string; products: Fact[] }> {
   const [ids, services, company, rates] = await Promise.all([
-    searchSentence(question, locale, 8),
+    searchSentence(question, locale, 24),
     prisma.service.findMany({ where: { status: "PUBLISHED", availability: true }, orderBy: [{ sortOrder: "asc" }, { name: "asc" }], take: 60, select: { name: true, description: true, translations: true, pricingType: true, startingPriceMinor: true, currency: true } }),
     companyKnowledge(locale),
     getExchangeRates().catch(() => null)
   ]);
   const rows = await prisma.product.findMany({ where: { id: { in: ids }, status: "PUBLISHED" }, select: { id: true, name: true, slug: true, brand: true, description: true, specifications: true, translations: true, priceMinor: true, currency: true, stockStatus: true } });
-  const ordered = ids.flatMap(id => rows.filter(row => row.id === id));
+  const matched = ids.flatMap(id => rows.filter(row => row.id === id));
+  const inSom = (row: (typeof rows)[number]) => row.priceMinor === null ? Infinity : row.currency === "UZS" ? row.priceMinor : toUzsMinor(row.priceMinor, row.currency, rates) ?? Infinity;
+  // The closest matches, and the cheapest of the wider circle for "what is the cheapest" and "how much from".
+  const close = matched.slice(0, 8);
+  const ordered = [...close, ...matched.slice(8).filter(row => inSom(row) < Infinity).sort((a, b) => inSom(a) - inSom(b)).slice(0, 4)];
   const price = (minor: number | null, currency: string) => {
     if (minor === null) return "price on request";
     const som = currency === "UZS" ? null : toUzsMinor(minor, currency, rates);
@@ -75,7 +80,7 @@ async function loadFacts(question: string, locale: "uz" | "ru" | "en"): Promise<
   const products = ordered.map((row, index) => ({ code: `P${index + 1}`, name: productVariants(row)[locale].name, slug: row.slug }));
   const productLines = ordered.map((row, index) => {
     const own = productVariants(row)[locale];
-    return `${products[index].code}. ${own.name}${row.brand ? ` (${row.brand})` : ""} | ${price(row.priceMinor, row.currency)} | ${stockText[row.stockStatus] ?? "stock not checked: staff confirm"} | ${specLine(own.specifications) || shortDescription(own.description, 200)}`;
+    return `${products[index].code}. ${own.name}${row.brand ? ` (${row.brand})` : ""} | ${price(row.priceMinor, row.currency)} | ${stockText[row.stockStatus] ?? "STOCK UNKNOWN, staff confirm it"} | ${specLine(own.specifications) || shortDescription(own.description, 200)}`;
   });
   const serviceLines = services.map(service => {
     const own = serviceText(service, locale);
@@ -97,7 +102,7 @@ export async function answerChat(lines: ChatLine[], settings: AiSettings, agent:
   const locale = messageLocale(recent[recent.length - 1]?.body ?? "");
   const facts = await loadFacts(asked, locale);
   const transcript = recent.map(line => `${line.sender === CUSTOMER_SENDER ? "Customer" : "Tecsecure"}: ${hidePersonal(line.body).slice(0, 1200)}`).join("\n");
-  const answer = await askAi(agent, settings, { system, schema: answerSchema, check: answerCheck, backup: true, timeoutMs: CHAT_WAIT_MS, user: `FACTS\n${facts.text}${about ? `\n\n${about}` : ""}\n\nCONVERSATION\n${transcript}` });
+  const answer = await askAi(agent, settings, { system, schema: answerSchema, check: answerCheck, backup: true, timeoutMs: CHAT_WAIT_MS, user: `FACTS\n${facts.text}${about ? `\n\n${about}` : ""}\n\nCONVERSATION\n${transcript}\n\nANSWER LANGUAGE: ${answerLanguage[locale]}${locale === "uz" ? /[а-яёўқғҳ]/i.test(recent[recent.length - 1]?.body ?? "") ? ", in Cyrillic letters" : ", in Latin letters" : ""}` });
   const text = answer.reply.trim();
   const chosen = facts.products.filter(product => answer.products.includes(product.code)).slice(0, 3);
   return {

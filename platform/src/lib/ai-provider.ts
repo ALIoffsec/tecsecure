@@ -3,8 +3,8 @@
  * a free tier. Another provider means another function with this shape; nothing else in the app knows who answers.
  */
 const BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
-/** Asked when the chosen model is out of its free quota for the moment or overloaded; each model has its own quota. */
-export const AI_BACKUP_MODEL = "gemini-3.5-flash-lite";
+/** Asked in this order when the chosen model is out of its free quota, slow or gone; all have a free tier. */
+export const AI_BACKUP_MODELS = ["gemini-3.5-flash-lite", "gemini-helium", "gemini-3.8-flash", "gemini-3.1-flash-lite"];
 
 /** key: refused key; model: unknown model; limit: out of quota; busy: overloaded or too slow; failed: anything else. */
 export type AiErrorKind = "no-key" | "key" | "model" | "limit" | "daily-limit" | "busy" | "failed";
@@ -15,7 +15,13 @@ export class AiError extends Error {
 export type AiAnswer = { text: string; model: string; inputTokens: number; outputTokens: number };
 type AskInput = { apiKey: string; model: string; system: string; user: string; schema: Record<string, unknown>; timeoutMs?: number };
 
-const errorText = async (response: Response) => (await response.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+/** The provider's message in one line, with the quota it names first: that is what tells an admin what ran out. */
+async function errorText(response: Response): Promise<string> {
+  const raw = (await response.text().catch(() => "")).replace(/\s+/g, " ");
+  const field = (name: string) => new RegExp(`"${name}": ?"?([^",}]+)`).exec(raw)?.[1]?.trim();
+  const quota = [field("quotaId"), field("quotaValue") && `limit ${field("quotaValue")}`, field("retryDelay") && `retry ${field("retryDelay")}`].filter(Boolean).join(", ");
+  return `${quota ? `[${quota}] ` : ""}${/"message": ?"((?:[^"\\]|\\.)*)"/.exec(raw)?.[1] ?? raw}`.slice(0, 300);
+}
 
 function kindOf(status: number, detail: string): AiErrorKind {
   if (status === 401 || status === 403 || /api key not valid|API_KEY_INVALID/i.test(detail)) return "key";

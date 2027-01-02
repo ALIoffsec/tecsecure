@@ -87,3 +87,9 @@ test("our own address may be named, another one may not", () => {
   assert.equal(replyProblem("olx.uz dan oling", ""), "link");
   assert.equal(replyProblem("soxta-tecsecure.uz ga kiring", ""), "link");
 });
+
+test("in stock is said only when the facts say so, and the chat has its own faster model", () => {
+  assert.equal(replyProblem("Bu kamera omborda bor.", "P1. Kamera | STOCK UNKNOWN, staff confirm it"), "promise");
+  assert.equal(replyProblem("Bu kamera omborda bor.", "P1. Kamera | omborda bor"), null);
+  assert.equal(parseAiSettings('{"chat":"DRAFT","model":"gemini-3.8-flash"}').chatModel, "gemini-3.5-flash-lite");
+});

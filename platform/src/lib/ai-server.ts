@@ -2,7 +2,7 @@ import type { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAiCredentials } from "@/lib/integration-credentials";
 import { jsonFrom, parseAiSettings, type AiSettings } from "@/lib/ai-rules";
-import { AI_BACKUP_MODEL, AiError, askGemini, type AiAnswer } from "@/lib/ai-provider";
+import { AI_BACKUP_MODELS, AiError, askGemini, type AiAnswer } from "@/lib/ai-provider";
 
 export const AI_SETTINGS_KEY = "ai:settings";
 export type AiAgent = "CHAT" | "CONTENT" | "TEST";
@@ -19,6 +19,14 @@ export function startOfDay(now = new Date()): Date {
 
 export const runsToday = (agent: AiAgent) => prisma.aiRun.count({ where: { agent, createdAt: { gte: startOfDay() } } });
 
+const MINUTE = 60_000;
+/** Models that just refused or kept us waiting, and until when they are left alone. Lost on restart, which is fine. */
+const resting = new Map<string, number>();
+function rest(model: string, error: AiError): void {
+  const wait = error.kind === "model" || /PerDay/i.test(error.detail) ? 60 * MINUTE : error.kind === "limit" ? 2 * MINUTE : MINUTE;
+  resting.set(model, Date.now() + wait);
+}
+
 /**
  * One question to the model, answered in the given shape. Counts against the agent's daily limit and is logged
  * without its text. Throws AiError; callers decide what silence means for them.
@@ -33,7 +41,7 @@ export async function askAi<T>(agent: AiAgent, settings: AiSettings, input: { sy
     const started = Date.now();
     let answer: AiAnswer | null = null;
     try {
-      answer = await askGemini({ apiKey, model, system: input.system, user: input.user, schema: input.schema, timeoutMs: model === settings.model ? input.timeoutMs : undefined });
+      answer = await askGemini({ apiKey, model, system: input.system, user: input.user, schema: input.schema, timeoutMs: input.timeoutMs });
       const parsed = input.check.safeParse(jsonFrom(answer.text));
       if (!parsed.success) throw new AiError("failed", "unexpected answer shape");
       await log("OK", answer);
@@ -48,14 +56,20 @@ export async function askAi<T>(agent: AiAgent, settings: AiSettings, input: { sy
     }
   };
 
-  try {
-    return await ask(settings.model);
-  } catch (error) {
-    // The test button must report the chosen model itself, never the backup's success.
-    const retry = error instanceof AiError && ["limit", "busy", "failed"].includes(error.kind) && (input.backup ?? agent !== "TEST") && settings.model !== AI_BACKUP_MODEL;
-    if (!retry) throw error;
-    try { return await ask(AI_BACKUP_MODEL); } catch { throw error; }
+  const chosen = agent === "CONTENT" ? settings.model : settings.chatModel;
+  // The test button must report the chosen model itself, never a backup's success.
+  if (!(input.backup ?? agent !== "TEST")) return ask(chosen);
+  const all = [...new Set([chosen, ...AI_BACKUP_MODELS])];
+  const awake = all.filter(model => (resting.get(model) ?? 0) <= Date.now());
+  let first: unknown;
+  for (const model of (awake.length ? awake : all).slice(0, 3)) {
+    try { return await ask(model); } catch (error) {
+      first ??= error;
+      if (!(error instanceof AiError) || error.kind === "key") throw error;
+      if (error.kind !== "failed") rest(model, error);
+    }
   }
+  throw first;
 }
 
 /** Old log lines and prepared chat replies are not kept: the conversation itself is the record. */
